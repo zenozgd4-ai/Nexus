@@ -109,10 +109,11 @@ Chaque compte a un compteur d'utilisation et un plafond de coût, pour que le co
 
 ## État actuel : dashboard v0
 
-Le dossier `src/` contient la première version du dashboard, déployée sur Cloudflare Workers :
+Le dossier `src/` contient la première version de l'interface, servie par un Worker Cloudflare :
 
-- `src/page.html` : la carte des agents (canvas animé, filtres par projet, fiche détaillée d'un agent au toucher, synchronisation automatique toutes les 60 s).
-- `src/index.js` : le Worker qui sert la page et le proxy `/api/agents` vers le Google Sheet.
+- `src/app.html` (route `/`) : l'interface principale, un chat avec Nexus dans le style de claude.ai. Barre latérale (nouvelle mission, missions en cours, agents actifs, conversations), carte « Équipe proposée » avec le niveau d'autonomie de chaque agent, et bouton **NEXUS** en haut qui ouvre la carte. Les réponses de Nexus sont encore des réponses de démonstration.
+- `src/page.html` (route `/nexus`) : la carte des agents (canvas animé, filtres par projet, fiche détaillée d'un agent au toucher, synchronisation automatique toutes les 60 s).
+- `src/index.js` : le Worker qui sert les deux pages et le proxy `/api/agents` vers le Google Sheet.
 
 Le Google Sheet doit être partagé en lecture (« Tous les utilisateurs disposant du lien ») et contenir un onglet `agents` avec les colonnes : Nom, Mission, Statut, Dernière activité, Situation, Prochaine exécution, Projet.
 

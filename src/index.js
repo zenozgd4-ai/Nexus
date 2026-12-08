@@ -1,8 +1,20 @@
-// Nexus — Worker Cloudflare du dashboard (v0)
-// Sert la page de la carte des agents et un proxy /api/agents vers le Google Sheet.
-// La page vit dans page.html (importée comme texte) : plus besoin d'échapper
-// les backticks ou les ${...} du script de la page.
-import HTML from "./page.html";
+// Nexus — Worker Cloudflare
+//   /          → interface chat (app.html)
+//   /nexus     → carte des agents (page.html), ouverte par le bouton NEXUS du chat
+//   /api/agents → proxy vers le Google Sheet (données de la carte v0)
+// Les pages sont importées comme texte : plus besoin d'échapper
+// les backticks ou les ${...} de leurs scripts.
+import APP_HTML from "./app.html";
+import MAP_HTML from "./page.html";
+
+const html = (body) =>
+  new Response(body, {
+    status: 200,
+    headers: {
+      "content-type": "text/html;charset=UTF-8",
+      "cache-control": "no-cache"
+    }
+  });
 
 const DEFAULT_SHEET_ID = "18K-kzG22Df7V55aZMhpe_NUpPGWNghBDyR2i_u4Y3Nw";
 
@@ -44,12 +56,7 @@ export default {
       }
     }
 
-    return new Response(HTML, {
-      status: 200,
-      headers: {
-        "content-type": "text/html;charset=UTF-8",
-        "cache-control": "no-cache"
-      }
-    });
+    if (url.pathname === "/nexus" || url.pathname === "/nexus/") return html(MAP_HTML);
+    return html(APP_HTML);
   }
 };

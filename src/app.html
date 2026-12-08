@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="theme-color" content="#0b0d0f" />
+<title>Nexus</title>
+<style>
+  :root {
+    --bg: #0b0d0f;
+    --bg-side: #0e1114;
+    --panel: #12161b;
+    --panel-2: #171c22;
+    --border: rgba(255, 255, 255, 0.07);
+    --border-strong: rgba(255, 255, 255, 0.12);
+    --border-amber: rgba(224, 159, 90, 0.35);
+    --amber: #e09f5a;
+    --amber-bright: #f2b872;
+    --amber-soft: rgba(224, 159, 90, 0.1);
+    --slate: #7c8ea3;
+    --slate-soft: rgba(124, 142, 163, 0.14);
+    --text: #e6eaef;
+    --muted: #8b96a5;
+    --dim: #5d6775;
+    --mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+    --side-w: 280px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  html, body {
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    overflow: hidden;
+  }
+
+  button { font: inherit; color: inherit; background: none; border: none; cursor: pointer; }
+
+  .app { display: flex; height: 100dvh; }
+
+  /* ---------- Sidebar ---------- */
+  .sidebar {
+    width: var(--side-w);
+    flex-shrink: 0;
+    background: var(--bg-side);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    padding: max(14px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom));
+    gap: 14px;
+    z-index: 40;
+    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), margin 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .side-head { display: flex; align-items: center; justify-content: space-between; padding: 2px 4px; }
+
+  .logo { display: flex; align-items: center; gap: 10px; }
+  .logo-mark {
+    width: 30px; height: 30px; border-radius: 9px;
+    border: 1px solid var(--border-amber);
+    background: var(--amber-soft);
+    display: grid; place-items: center; color: var(--amber);
+  }
+  .logo-text { font-size: 13px; font-weight: 700; letter-spacing: 0.24em; }
+
+  .icon-btn {
+    width: 34px; height: 34px; border-radius: 10px;
+    display: grid; place-items: center;
+    color: var(--muted);
+    transition: background 0.15s, color 0.15s;
+  }
+  .icon-btn:hover { background: rgba(255, 255, 255, 0.05); color: var(--text); }
+
+  .new-mission {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 12px; border-radius: 12px;
+    border: 1px solid var(--border-amber);
+    background: var(--amber-soft);
+    color: var(--amber-bright);
+    font-size: 14px; font-weight: 600;
+    transition: background 0.15s;
+  }
+  .new-mission:hover { background: rgba(224, 159, 90, 0.16); }
+
+  .search {
+    display: flex; align-items: center; gap: 8px;
+    padding: 8px 12px; border-radius: 10px;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid var(--border);
+    color: var(--dim); font-size: 13px;
+  }
+  .search input { flex: 1; background: none; border: none; outline: none; color: var(--text); font: inherit; min-width: 0; }
+
+  .side-scroll { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 18px; scrollbar-width: none; }
+  .side-scroll::-webkit-scrollbar { display: none; }
+
+  .side-label {
+    font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.12em;
+    color: var(--dim); font-weight: 600; padding: 0 8px 6px;
+  }
+
+  .side-item {
+    width: 100%; text-align: left;
+    display: flex; align-items: center; gap: 10px;
+    padding: 8px; border-radius: 9px;
+    font-size: 13.5px; color: #c4cbd4;
+    transition: background 0.15s;
+  }
+  .side-item:hover { background: rgba(255, 255, 255, 0.04); }
+  .side-item.active { background: rgba(255, 255, 255, 0.06); color: var(--text); }
+  .side-item .label { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .side-item .meta { font-family: var(--mono); font-size: 10.5px; color: var(--dim); }
+
+  .hex-dot { width: 14px; height: 14px; flex-shrink: 0; }
+
+  .badge {
+    font-size: 10px; font-weight: 600; padding: 2px 6px; border-radius: 5px;
+    border: 1px solid var(--border-amber); color: var(--amber-bright); background: var(--amber-soft);
+  }
+  .badge.slate { border-color: rgba(124, 142, 163, 0.35); color: #a9b7c7; background: var(--slate-soft); }
+
+  .account {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 8px; border-top: 1px solid var(--border);
+  }
+  .avatar {
+    width: 32px; height: 32px; border-radius: 50%;
+    background: linear-gradient(135deg, #3a4654, #1d242c);
+    display: grid; place-items: center; font-size: 13px; font-weight: 600;
+  }
+  .account .who { flex: 1; min-width: 0; }
+  .account .name { font-size: 13.5px; font-weight: 600; }
+  .account .acct-plan { font-size: 11.5px; color: var(--muted); }
+
+  /* ---------- Main ---------- */
+  .main { flex: 1; min-width: 0; display: flex; flex-direction: column; position: relative;
+    background: radial-gradient(circle at 50% -10%, rgba(224, 159, 90, 0.06) 0%, rgba(11, 13, 15, 0) 45%), var(--bg); }
+
+  .topbar {
+    display: flex; align-items: center; gap: 8px;
+    padding: max(10px, env(safe-area-inset-top)) 12px 10px;
+    border-bottom: 1px solid transparent;
+  }
+  .topbar .title { flex: 1; min-width: 0; font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .nexus-btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    height: 36px; padding: 0 12px 0 10px; border-radius: 11px;
+    border: 1px solid var(--border-amber);
+    background: rgba(224, 159, 90, 0.07);
+    color: var(--amber-bright); font-size: 13px; font-weight: 600; letter-spacing: 0.04em;
+    transition: background 0.15s, box-shadow 0.15s;
+  }
+  .nexus-btn:hover { background: rgba(224, 159, 90, 0.14); box-shadow: 0 0 18px rgba(224, 159, 90, 0.18); }
+  .nexus-btn .core { position: relative; width: 16px; height: 16px; }
+  .nexus-btn .core::before, .nexus-btn .core::after {
+    content: ""; position: absolute; inset: 0; border-radius: 50%; border: 1.5px solid var(--amber-bright);
+  }
+  .nexus-btn .core::after { inset: 5px; background: var(--amber); border: none; }
+  .nexus-btn .live {
+    font-family: var(--mono); font-size: 11px; color: var(--muted); font-weight: 500; letter-spacing: 0;
+    padding-left: 8px; border-left: 1px solid var(--border-amber);
+  }
+
+  .pulse { animation: pulse 2.4s ease-in-out infinite; }
+  @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
+
+  .thread { flex: 1; overflow-y: auto; padding: 8px 16px 24px; scroll-behavior: smooth; }
+  .thread-inner { max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; gap: 22px; }
+
+  /* Empty state */
+  .welcome { max-width: 760px; margin: 0 auto; padding: 8vh 4px 12px; text-align: center; }
+  .welcome-core { width: 74px; height: 74px; margin: 0 auto 22px; position: relative; }
+  .welcome-core .ring { position: absolute; inset: 0; border-radius: 50%; border: 1.8px solid var(--amber-bright); }
+  .welcome-core .ring2 { position: absolute; inset: 11px; border-radius: 50%; border: 1px solid rgba(224, 159, 90, 0.45); }
+  .welcome-core .dot { position: absolute; inset: 29px; border-radius: 50%; background: var(--amber); }
+  .welcome-core .glow { position: absolute; inset: -26px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(224, 159, 90, 0.28) 0%, rgba(224, 159, 90, 0) 65%);
+    animation: breathe 3.2s ease-in-out infinite; }
+  @keyframes breathe { 0%, 100% { transform: scale(0.94); opacity: 0.8; } 50% { transform: scale(1.06); opacity: 1; } }
+  .welcome h1 { font-size: 26px; font-weight: 600; letter-spacing: -0.01em; margin-bottom: 8px; }
+  .welcome p { color: var(--muted); font-size: 14.5px; line-height: 1.5; }
+
+  .chips { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 28px; text-align: left; }
+  .chip {
+    text-align: left;
+    padding: 12px 14px; border-radius: 14px;
+    background: var(--panel); border: 1px solid var(--border);
+    transition: border-color 0.15s, background 0.15s;
+  }
+  .chip:hover { border-color: var(--border-amber); background: var(--panel-2); }
+  .chip .t { font-size: 13.5px; font-weight: 600; margin-bottom: 3px; display: flex; align-items: center; gap: 7px; }
+  .chip .d { font-size: 12.5px; color: var(--muted); line-height: 1.4; }
+
+  /* Messages */
+  .msg-user { align-self: flex-end; max-width: 82%;
+    background: var(--panel-2); border: 1px solid var(--border);
+    padding: 10px 14px; border-radius: 18px 18px 6px 18px;
+    font-size: 15px; line-height: 1.5; white-space: pre-wrap; word-wrap: break-word; }
+
+  .msg-nexus { display: flex; gap: 12px; align-items: flex-start; }
+  .msg-nexus .av { width: 28px; height: 28px; flex-shrink: 0; margin-top: 1px; }
+  .msg-nexus .body { flex: 1; min-width: 0; font-size: 15px; line-height: 1.6; }
+  .msg-nexus .body p + p { margin-top: 10px; }
+  .msg-nexus .who { font-size: 12px; font-weight: 700; letter-spacing: 0.14em; color: var(--amber); margin-bottom: 4px; }
+
+  .typing { display: inline-flex; gap: 5px; padding: 8px 0; }
+  .typing span { width: 6px; height: 6px; border-radius: 50%; background: var(--amber); animation: blink 1.2s infinite; }
+  .typing span:nth-child(2) { animation-delay: 0.2s; }
+  .typing span:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes blink { 0%, 80%, 100% { opacity: 0.2; } 40% { opacity: 1; } }
+
+  /* Mission plan card */
+  .plan {
+    margin-top: 12px; border-radius: 16px; overflow: hidden;
+    border: 1px solid var(--border-amber);
+    background: linear-gradient(180deg, rgba(224, 159, 90, 0.06), rgba(224, 159, 90, 0.01)), var(--panel);
+  }
+  .plan-head { display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 12px 14px; border-bottom: 1px solid var(--border); }
+  .plan-head .k { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.12em; color: var(--dim); font-weight: 600; }
+  .plan-head .n { font-size: 15px; font-weight: 600; margin-top: 2px; }
+  .plan-agents { display: flex; flex-direction: column; }
+  .plan-agent { display: flex; align-items: center; gap: 12px; padding: 11px 14px; border-bottom: 1px solid var(--border); }
+  .plan-agent .code { font-family: var(--mono); font-size: 11px; color: var(--amber-bright); font-weight: 600; }
+  .plan-agent .info { flex: 1; min-width: 0; }
+  .plan-agent .nm { font-size: 14px; font-weight: 600; }
+  .plan-agent .ds { font-size: 12.5px; color: var(--muted); margin-top: 1px; }
+  .autonomy { display: flex; gap: 3px; margin-top: 6px; align-items: center; }
+  .autonomy i { width: 16px; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, 0.1); }
+  .autonomy i.on { background: var(--amber); }
+  .autonomy em { font-style: normal; font-size: 11px; color: var(--dim); margin-left: 6px; }
+  .plan-actions { display: flex; gap: 8px; padding: 12px 14px; }
+  .btn-primary {
+    flex: 1; height: 40px; border-radius: 11px;
+    background: var(--amber); color: #1a1208; font-weight: 700; font-size: 14px;
+    transition: background 0.15s;
+  }
+  .btn-primary:hover { background: var(--amber-bright); }
+  .btn-ghost {
+    height: 40px; padding: 0 16px; border-radius: 11px;
+    border: 1px solid var(--border-strong); color: var(--text); font-size: 14px; font-weight: 500;
+  }
+  .btn-ghost:hover { background: rgba(255, 255, 255, 0.04); }
+
+  .activity {
+    margin-top: 10px; display: flex; align-items: center; gap: 8px;
+    font-size: 12.5px; color: var(--muted);
+    padding: 8px 10px; border-radius: 10px; background: rgba(255, 255, 255, 0.025); border: 1px solid var(--border);
+  }
+  .activity .code { font-family: var(--mono); font-size: 11px; color: var(--amber-bright); }
+
+  /* Composer */
+  .composer-wrap { padding: 8px 14px max(14px, env(safe-area-inset-bottom)); }
+  .composer {
+    max-width: 760px; margin: 0 auto;
+    background: var(--panel); border: 1px solid var(--border-strong);
+    border-radius: 22px; padding: 12px 12px 10px 16px;
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  .composer:focus-within { border-color: var(--border-amber); box-shadow: 0 0 0 4px rgba(224, 159, 90, 0.06); }
+  .composer textarea {
+    width: 100%; resize: none; border: none; outline: none; background: none;
+    color: var(--text); font: inherit; font-size: 15.5px; line-height: 1.5; max-height: 180px;
+  }
+  .composer textarea::placeholder { color: var(--dim); }
+  .composer-row { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+  .tool-btn {
+    height: 34px; min-width: 34px; padding: 0 10px; border-radius: 10px;
+    border: 1px solid var(--border); color: var(--muted); font-size: 12.5px;
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .tool-btn:hover { color: var(--text); border-color: var(--border-strong); }
+  .tool-btn.on { color: var(--amber-bright); border-color: var(--border-amber); background: var(--amber-soft); }
+  .send {
+    margin-left: auto; width: 36px; height: 36px; border-radius: 11px;
+    background: var(--amber); color: #1a1208; display: grid; place-items: center;
+    transition: opacity 0.15s, background 0.15s;
+  }
+  .send:disabled { opacity: 0.35; cursor: default; }
+  .send:not(:disabled):hover { background: var(--amber-bright); }
+  .foot-note { text-align: center; font-size: 11px; color: var(--dim); margin-top: 8px; }
+
+  /* ---------- Nexus map overlay ---------- */
+  .map-overlay {
+    position: fixed; inset: 0; z-index: 60;
+    background: var(--bg);
+    opacity: 0; pointer-events: none; transform: scale(0.985);
+    transition: opacity 0.25s ease, transform 0.25s ease;
+  }
+  .map-overlay.open { opacity: 1; pointer-events: auto; transform: scale(1); }
+  .map-overlay iframe { width: 100%; height: 100%; border: 0; display: block; }
+  .map-close {
+    position: fixed; z-index: 61;
+    right: 16px; bottom: max(78px, calc(env(safe-area-inset-bottom) + 70px));
+    height: 44px; padding: 0 16px 0 12px; border-radius: 14px;
+    display: inline-flex; align-items: center; gap: 8px;
+    background: rgba(16, 19, 23, 0.92); border: 1px solid var(--border-amber);
+    color: var(--amber-bright); font-weight: 600; font-size: 13.5px;
+    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+  }
+
+  .scrim { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.5); z-index: 35; opacity: 0; pointer-events: none; transition: opacity 0.25s; }
+
+  /* Desktop: collapsible sidebar */
+  @media (min-width: 900px) {
+    .app.side-collapsed .sidebar { margin-left: calc(-1 * var(--side-w)); }
+    .only-mobile { display: none !important; }
+  }
+
+  /* Mobile: drawer */
+  @media (max-width: 899px) {
+    .sidebar { position: fixed; top: 0; bottom: 0; left: 0; width: min(86vw, 320px); transform: translateX(-102%); box-shadow: 20px 0 40px rgba(0, 0, 0, 0.5); }
+    .app.side-open .sidebar { transform: translateX(0); }
+    .app.side-open .scrim { opacity: 1; pointer-events: auto; }
+    .only-desktop { display: none !important; }
+    .chips { grid-template-columns: 1fr; }
+    .welcome { padding-top: 5vh; }
+    .welcome h1 { font-size: 23px; }
+    .nexus-btn .live { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Icône hexagone réutilisable -->
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <symbol id="hex" viewBox="0 0 24 24">
+      <path d="M12 2.5 20.2 7.25v9.5L12 21.5 3.8 16.75v-9.5Z" fill="#101317" stroke="currentColor" stroke-width="1.6" />
+      <circle cx="12" cy="12" r="3.2" fill="currentColor" />
+    </symbol>
+  </defs>
+</svg>
+
+<div class="app" id="app">
+
+  <aside class="sidebar" id="sidebar">
+    <div class="side-head">
+      <div class="logo">
+        <div class="logo-mark">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="7" y="7" width="10" height="10" rx="2"/><path d="M9 1v3M15 1v3M9 20v3M15 20v3M1 9h3M1 15h3M20 9h3M20 15h3"/></svg>
+        </div>
+        <span class="logo-text">NEXUS</span>
+      </div>
+      <button class="icon-btn" id="collapseBtn" title="Fermer le panneau" aria-label="Fermer le panneau">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/></svg>
+      </button>
+    </div>
+
+    <button class="new-mission" id="newMissionBtn">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 5v14M5 12h14"/></svg>
+      Nouvelle mission
+    </button>
+
+    <label class="search">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input type="text" placeholder="Rechercher" />
+    </label>
+
+    <div class="side-scroll">
+      <div>
+        <div class="side-label">Missions en cours</div>
+        <div id="missionList"></div>
+      </div>
+      <div>
+        <div class="side-label">Agents actifs</div>
+        <div id="agentList"></div>
+      </div>
+      <div>
+        <div class="side-label">Conversations récentes</div>
+        <div id="convList"></div>
+      </div>
+    </div>
+
+    <div class="account">
+      <div class="avatar">Z</div>
+      <div class="who">
+        <div class="name">Mon compte</div>
+        <div class="acct-plan">Forfait Pro</div>
+      </div>
+      <button class="icon-btn" title="Réglages" aria-label="Réglages">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg>
+      </button>
+    </div>
+  </aside>
+
+  <div class="scrim" id="scrim"></div>
+
+  <main class="main">
+    <header class="topbar">
+      <button class="icon-btn" id="menuBtn" title="Ouvrir le panneau" aria-label="Ouvrir le panneau">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M4 12h11M4 17h16"/></svg>
+      </button>
+      <div class="title" id="convTitle">Nouvelle conversation</div>
+      <button class="nexus-btn" id="openMapBtn" title="Ouvrir la carte Nexus">
+        <span class="core pulse"></span>
+        NEXUS
+        <span class="live" id="liveCount">13 agents</span>
+      </button>
+    </header>
+
+    <section class="thread" id="thread">
+      <div class="welcome" id="welcome">
+        <div class="welcome-core"><div class="glow"></div><div class="ring"></div><div class="ring2"></div><div class="dot"></div></div>
+        <h1>Quelle mission aujourd'hui ?</h1>
+        <p>Décris un objectif. Nexus forme l'équipe d'agents,<br />te la montre, et attend ton accord avant de la lancer.</p>
+        <div class="chips" id="chips"></div>
+      </div>
+      <div class="thread-inner" id="threadInner"></div>
+    </section>
+
+    <div class="composer-wrap">
+      <div class="composer">
+        <textarea id="input" rows="1" placeholder="Donne une mission à Nexus…"></textarea>
+        <div class="composer-row">
+          <button class="tool-btn" title="Joindre" aria-label="Joindre">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+          </button>
+          <button class="tool-btn on" id="missionMode" title="Mode mission">
+            <svg width="13" height="13" viewBox="0 0 24 24"><use href="#hex"/></svg>
+            Mission
+          </button>
+          <button class="tool-btn" id="autonomyBtn" title="Autonomie par défaut">Autonomie · Suggérer</button>
+          <button class="send" id="sendBtn" disabled aria-label="Envoyer">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="foot-note">Lecture seule par défaut · Nexus demande ton accord avant toute action sensible</div>
+    </div>
+  </main>
+</div>
+
+<!-- Carte Nexus en superposition -->
+<div class="map-overlay" id="mapOverlay" aria-hidden="true">
+  <iframe id="mapFrame" title="Carte Nexus" loading="lazy"></iframe>
+</div>
+<button class="map-close" id="closeMapBtn" style="display:none">
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 0 1-11.5 7.2L4 21l1.8-5.5A8 8 0 1 1 21 12Z"/></svg>
+  Retour au chat
+</button>
+
+<script>
+// ---------- Données de démonstration (remplacées plus tard par l'API) ----------
+const MISSIONS = [
+  { name: "Zéro panne en décembre", meta: "3 agents" },
+  { name: "Brief du matin", meta: "permanent" },
+  { name: "Lancement Product Hunt", meta: "48 h" }
+];
+const AGENTS = [
+  { code: "AG-03", name: "Moniteur OnControl 24/7", perm: true },
+  { code: "AG-04", name: "Audit Stripe OnControl", perm: false },
+  { code: "AG-06", name: "Veille emails", perm: true },
+  { code: "AG-07", name: "Cloudflare quotidien", perm: true },
+  { code: "AG-13", name: "OnControl réglages et 2FA", perm: false }
+];
+const CONVERSATIONS = ["Pourquoi le site était lent hier ?", "Préparer l'update investisseurs", "Paiements échoués de novembre"];
+const SUGGESTIONS = [
+  { t: "Surveille mon site 24/7", d: "Alerte en cas de panne confirmée, diagnostic inclus" },
+  { t: "Brief du matin", d: "Site, paiements, trafic et emails importants chaque jour" },
+  { t: "Garde mes paiements Stripe", d: "Échecs, litiges et anomalies de revenus" },
+  { t: "Prépare mon lancement", d: "Une équipe temporaire de 48 h pour le jour J" }
+];
+
+const $ = id => document.getElementById(id);
+const esc = s => s.replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const hex = (color) => `<svg class="hex-dot" viewBox="0 0 24 24" style="color:${color}"><use href="#hex"/></svg>`;
+
+// ---------- Barre latérale ----------
+$("missionList").innerHTML = MISSIONS.map(m =>
+  `<button class="side-item">${hex("#e09f5a")}<span class="label">${esc(m.name)}</span><span class="meta">${esc(m.meta)}</span></button>`).join("");
+$("agentList").innerHTML = AGENTS.map(a =>
+  `<button class="side-item">${hex(a.perm ? "#7c8ea3" : "#e09f5a")}<span class="label">${esc(a.name)}</span><span class="meta">${a.code}</span></button>`).join("");
+$("convList").innerHTML = CONVERSATIONS.map(c =>
+  `<button class="side-item"><span class="label">${esc(c)}</span></button>`).join("");
+
+const app = $("app");
+const isMobile = () => window.matchMedia("(max-width: 899px)").matches;
+function openSide() { isMobile() ? app.classList.add("side-open") : app.classList.remove("side-collapsed"); }
+function closeSide() { isMobile() ? app.classList.remove("side-open") : app.classList.add("side-collapsed"); }
+$("menuBtn").addEventListener("click", () => {
+  if (isMobile()) openSide();
+  else app.classList.toggle("side-collapsed");
+});
+$("collapseBtn").addEventListener("click", closeSide);
+$("scrim").addEventListener("click", closeSide);
+
+// ---------- Carte Nexus ----------
+const overlay = $("mapOverlay");
+function openMap() {
+  if (!$("mapFrame").src) $("mapFrame").src = "/nexus";
+  overlay.classList.add("open");
+  overlay.setAttribute("aria-hidden", "false");
+  $("closeMapBtn").style.display = "inline-flex";
+}
+function closeMap() {
+  overlay.classList.remove("open");
+  overlay.setAttribute("aria-hidden", "true");
+  $("closeMapBtn").style.display = "none";
+}
+$("openMapBtn").addEventListener("click", openMap);
+$("closeMapBtn").addEventListener("click", closeMap);
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeMap(); });
+
+// ---------- Chat ----------
+const input = $("input");
+const thread = $("thread");
+const inner = $("threadInner");
+
+$("chips").innerHTML = SUGGESTIONS.map((s, i) =>
+  `<button class="chip" data-i="${i}"><div class="t">${hex("#e09f5a")}${esc(s.t)}</div><div class="d">${esc(s.d)}</div></button>`).join("");
+$("chips").addEventListener("click", e => {
+  const c = e.target.closest(".chip");
+  if (c) send(SUGGESTIONS[+c.dataset.i].t);
+});
+
+function autosize() {
+  input.style.height = "auto";
+  input.style.height = Math.min(input.scrollHeight, 180) + "px";
+  $("sendBtn").disabled = !input.value.trim();
+}
+input.addEventListener("input", autosize);
+input.addEventListener("keydown", e => {
+  if (e.key === "Enter" && !e.shiftKey && !isMobile()) { e.preventDefault(); send(input.value); }
+});
+$("sendBtn").addEventListener("click", () => send(input.value));
+$("newMissionBtn").addEventListener("click", () => {
+  inner.innerHTML = "";
+  $("welcome").style.display = "";
+  $("convTitle").textContent = "Nouvelle conversation";
+  closeSide();
+  input.focus();
+});
+
+const AUTONOMY = ["Observer", "Suggérer", "Agir avec accord", "Agir seul"];
+let autonomyLevel = 1;
+$("autonomyBtn").addEventListener("click", () => {
+  autonomyLevel = (autonomyLevel + 1) % AUTONOMY.length;
+  $("autonomyBtn").textContent = "Autonomie · " + AUTONOMY[autonomyLevel];
+});
+
+const scrollDown = () => { thread.scrollTop = thread.scrollHeight; };
+
+function addUser(text) {
+  const el = document.createElement("div");
+  el.className = "msg-user";
+  el.textContent = text;
+  inner.appendChild(el);
+}
+
+function addNexus(html) {
+  const el = document.createElement("div");
+  el.className = "msg-nexus";
+  el.innerHTML = `<svg class="av" viewBox="0 0 24 24" style="color:#e09f5a"><use href="#hex"/></svg>
+    <div class="body"><div class="who">NEXUS</div>${html}</div>`;
+  inner.appendChild(el);
+  return el;
+}
+
+function autonomyBar(level) {
+  return `<div class="autonomy">${[0, 1, 2, 3].map(i => `<i class="${i <= level ? "on" : ""}"></i>`).join("")}<em>${AUTONOMY[level]}</em></div>`;
+}
+
+// Plan de démonstration : en production, c'est l'orchestrateur qui le compose.
+function demoPlan(text) {
+  const t = text.toLowerCase();
+  if (t.includes("lancement")) return {
+    name: "Lancement Product Hunt", kind: "Temporaire · 48 h",
+    agents: [
+      { code: "AG-14", nm: "Vigie trafic", ds: "Visites et inscriptions heure par heure", perm: false, lvl: 0 },
+      { code: "AG-15", nm: "Lecteur de commentaires", ds: "Résume les retours et prépare des réponses", perm: false, lvl: 1 },
+      { code: "AG-16", nm: "Chasseur de bugs", ds: "Relie chaque erreur au code sur GitHub", perm: false, lvl: 1 }
+    ]
+  };
+  if (t.includes("stripe") || t.includes("paiement")) return {
+    name: "Gardien des paiements", kind: "Permanent",
+    agents: [
+      { code: "AG-14", nm: "Gardien Stripe", ds: "Paiements échoués et litiges, toutes les heures", perm: true, lvl: 1 },
+      { code: "AG-15", nm: "Sentinelle désabonnement", ds: "Repère les clients à risque, prépare un email", perm: true, lvl: 1 }
+    ]
+  };
+  if (t.includes("brief") || t.includes("matin")) return {
+    name: "Brief du matin", kind: "Permanent · 8 h",
+    agents: [
+      { code: "AG-14", nm: "Rédacteur du brief", ds: "Site, paiements, trafic, emails importants", perm: true, lvl: 2 }
+    ]
+  };
+  return {
+    name: "Zéro panne", kind: "Permanent",
+    agents: [
+      { code: "AG-14", nm: "Moniteur 24/7", ds: "Test toutes les 5 min depuis 3 régions", perm: true, lvl: 2 },
+      { code: "AG-15", nm: "Diagnostic incident", ds: "Croise Cloudflare, GitHub et Stripe en cas de panne", perm: true, lvl: 1 },
+      { code: "AG-16", nm: "Testeur de parcours", ds: "Inscription et paiement testés chaque jour", perm: true, lvl: 0 }
+    ]
+  };
+}
+
+function planCard(plan) {
+  return `<div class="plan">
+    <div class="plan-head">
+      <div><div class="k">Équipe proposée</div><div class="n">${esc(plan.name)}</div></div>
+      <span class="badge${plan.kind.startsWith("Permanent") ? " slate" : ""}">${esc(plan.kind)}</span>
+    </div>
+    <div class="plan-agents">${plan.agents.map(a => `
+      <div class="plan-agent">
+        ${hex(a.perm ? "#7c8ea3" : "#e09f5a")}
+        <div class="info">
+          <div class="nm">${esc(a.nm)} <span class="code">${a.code}</span></div>
+          <div class="ds">${esc(a.ds)}</div>
+          ${autonomyBar(a.lvl)}
+        </div>
+      </div>`).join("")}
+    </div>
+    <div class="plan-actions">
+      <button class="btn-primary" data-act="launch">Lancer la mission</button>
+      <button class="btn-ghost" data-act="edit">Modifier</button>
+    </div>
+  </div>`;
+}
+
+let busy = false;
+function send(raw) {
+  const text = (raw || "").trim();
+  if (!text || busy) return;
+  busy = true;
+  $("welcome").style.display = "none";
+  if (!inner.children.length) $("convTitle").textContent = text.length > 42 ? text.slice(0, 42) + "…" : text;
+  addUser(text);
+  input.value = "";
+  autosize();
+
+  const pending = addNexus(`<div class="typing"><span></span><span></span><span></span></div>`);
+  scrollDown();
+
+  setTimeout(() => {
+    const plan = demoPlan(text);
+    pending.querySelector(".body").innerHTML = `<div class="who">NEXUS</div>
+      <p>Voici l'équipe que je propose pour cette mission. Chaque agent démarre avec un niveau d'autonomie prudent : tu pourras l'augmenter quand il aura fait ses preuves.</p>
+      ${planCard(plan)}`;
+    busy = false;
+    scrollDown();
+  }, 900);
+}
+
+// Actions sur les cartes de plan (démo)
+inner.addEventListener("click", e => {
+  const b = e.target.closest("[data-act]");
+  if (!b) return;
+  const card = b.closest(".plan");
+  if (b.dataset.act === "launch") {
+    card.querySelector(".plan-actions").innerHTML =
+      `<div class="activity" style="margin:0;flex:1"><span class="pulse" style="color:#e09f5a">●</span>Mission lancée · les agents apparaissent sur la carte</div>
+       <button class="btn-ghost" data-act="map">Voir</button>`;
+  } else if (b.dataset.act === "map") {
+    openMap();
+  } else if (b.dataset.act === "edit") {
+    input.value = "Modifie la mission : ";
+    autosize();
+    input.focus();
+  }
+});
+</script>
+</body>
+</html>
