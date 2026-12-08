@@ -198,7 +198,7 @@
     text-align: center; padding: 0 24px 6vh; }
   .welcome-core { width: 72px; height: 72px; position: relative; margin-bottom: 18px; }
   .welcome-core img { position: absolute; inset: 0; width: 100%; height: 100%; animation: floaty 5s ease-in-out infinite;
-    filter: drop-shadow(0 10px 14px rgba(0,0,0,0.6)); }
+    filter: drop-shadow(0 6px 10px rgba(0,0,0,0.45)); }
   @keyframes floaty { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
   @media (prefers-reduced-motion: reduce) { .welcome-core img, .welcome-core .glow { animation: none; } }
   .welcome-core .ring { position: absolute; inset: 0; border-radius: 50%; border: 1.6px solid var(--amber-bright); }
@@ -300,8 +300,10 @@
   }
   @media (max-width: 899px) {
     .sidebar { position: fixed; top: 0; bottom: 0; left: 0; width: min(86vw, 320px); transform: translateX(-102%);
+      visibility: hidden; transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0.28s; }
+    .app.side-open .sidebar { transform: translateX(0); visibility: visible; transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s;
       box-shadow: 20px 0 40px rgba(0, 0, 0, 0.5); }
-    .app.side-open .sidebar { transform: translateX(0); }
+    .suggestions { margin: 0 -12px 10px; padding: 0 12px; scroll-padding: 0 12px; }
     .app.side-open .scrim { opacity: 1; pointer-events: auto; }
     .nexus-btn { padding: 0; width: 40px; }
     .nexus-btn .lbl { display: none; }
@@ -375,7 +377,7 @@
 
     <div class="thread-wrap">
       <div class="welcome" id="welcome">
-        <div class="welcome-core"><div class="glow"></div><img src="/logo.webp" alt="" /></div>
+        <div class="welcome-core"><img src="/logo.webp" alt="" /></div>
         <h1 id="greeting">Bonsoir</h1>
         <p>Quelle mission confies-tu à Nexus ?</p>
       </div>
