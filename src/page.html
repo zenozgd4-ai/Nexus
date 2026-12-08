@@ -1,0 +1,1465 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>NEXUS · Multi-Agent Topology</title>
+<style>
+  :root {
+    --bg-base: #0b0d0f;
+    --bg-panel: rgba(16, 19, 23, 0.88);
+    --border-subtle: rgba(255, 255, 255, 0.08);
+    --border-amber: rgba(224, 159, 90, 0.35);
+    --amber: #e09f5a;
+    --amber-bright: #f2b872;
+    --amber-glow: rgba(224, 159, 90, 0.16);
+    --slate-line: #4a5868;
+    --text-main: #e6eaef;
+    --text-muted: #8b96a5;
+    --text-dim: #5d6775;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    height: 100dvh;
+    overflow: hidden;
+    background-color: var(--bg-base);
+    color: var(--text-main);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+  }
+
+  #canvas-container {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    height: 100dvh;
+    z-index: 1;
+    background: radial-gradient(circle at 12% 10%, rgba(110, 127, 145, 0.14) 0%, rgba(11, 13, 15, 0) 48%), #0b0d0f;
+  }
+
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+    cursor: grab;
+  }
+
+  canvas:active {
+    cursor: grabbing;
+  }
+
+  /* Top HUD */
+  .top-hud {
+    position: fixed;
+    top: max(12px, env(safe-area-inset-top));
+    left: 12px;
+    right: 12px;
+    z-index: 10;
+    background: var(--bg-panel);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid var(--border-subtle);
+    border-radius: 16px;
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    max-width: 960px;
+    margin: 0 auto;
+  }
+
+  .hud-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .brand-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    border: 1px solid var(--border-amber);
+    background: rgba(224, 159, 90, 0.08);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--amber);
+    flex-shrink: 0;
+  }
+
+  .brand-text {
+    min-width: 0;
+  }
+
+  .brand-title {
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.22em;
+    color: var(--text-main);
+    white-space: nowrap;
+  }
+
+  .brand-sub {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-top: 2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .dot-live {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--amber);
+    box-shadow: 0 0 8px var(--amber);
+    flex-shrink: 0;
+  }
+
+  .hud-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .btn-hud {
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid var(--border-subtle);
+    color: var(--text-main);
+    border-radius: 10px;
+    height: 32px;
+    padding: 0 10px;
+    font-size: 12px;
+    font-weight: 500;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    text-decoration: none;
+  }
+
+  .btn-hud:hover {
+    border-color: var(--border-amber);
+    background: rgba(224, 159, 90, 0.08);
+    color: var(--amber-bright);
+  }
+
+  .btn-icon-only {
+    width: 32px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .spin {
+    animation: spin 0.9s linear infinite;
+  }
+
+  @keyframes spin {
+    to { transform: rotate(360deg); }
+  }
+
+  /* Project filters */
+  .filters-bar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding-bottom: 2px;
+  }
+
+  .filters-bar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .filter-pill {
+    background: transparent;
+    border: 1px solid transparent;
+    color: var(--text-muted);
+    font-size: 12px;
+    padding: 5px 10px;
+    border-radius: 8px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.2s ease;
+  }
+
+  .filter-pill:hover {
+    color: var(--text-main);
+    background: rgba(255, 255, 255, 0.04);
+  }
+
+  .filter-pill.active {
+    color: var(--amber-bright);
+    background: rgba(224, 159, 90, 0.1);
+    border-color: var(--border-amber);
+  }
+
+  /* Bottom Legend */
+  .bottom-hud {
+    position: fixed;
+    bottom: max(14px, env(safe-area-inset-bottom));
+    left: 12px;
+    right: 12px;
+    z-index: 10;
+    max-width: 540px;
+    margin: 0 auto;
+    background: var(--bg-panel);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid var(--border-subtle);
+    border-radius: 14px;
+    padding: 9px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 11.5px;
+    color: var(--text-muted);
+  }
+
+  .legend-group {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-shrink: 0;
+  }
+
+  .legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+  }
+
+  .legend-dot-amber {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--amber);
+    box-shadow: 0 0 8px var(--amber);
+  }
+
+  .legend-dot-slate {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #6e7f91;
+  }
+
+  .legend-hint {
+    color: var(--text-dim);
+    font-size: 11px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Hover Tooltip */
+  .tooltip {
+    position: fixed;
+    z-index: 15;
+    pointer-events: none;
+    background: rgba(14, 17, 21, 0.94);
+    border: 1px solid var(--border-amber);
+    border-radius: 8px;
+    padding: 6px 10px;
+    font-size: 12px;
+    color: var(--text-main);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+    opacity: 0;
+    transform: translateY(4px);
+    transition: opacity 0.15s ease, transform 0.15s ease;
+    white-space: nowrap;
+  }
+
+  .tooltip.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  .tooltip-code {
+    color: var(--amber);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-weight: 600;
+    margin-right: 6px;
+  }
+
+  /* Inspector Drawer / Panel */
+  .inspector-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.45);
+    z-index: 20;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s ease;
+  }
+
+  .inspector-backdrop.open {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .inspector-panel {
+    position: fixed;
+    z-index: 25;
+    background: #101317;
+    border: 1px solid var(--border-subtle);
+    box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.7);
+    transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Mobile bottom sheet */
+  @media (max-width: 767px) {
+    .inspector-panel {
+      left: 0;
+      right: 0;
+      bottom: 0;
+      max-height: 78dvh;
+      border-radius: 20px 20px 0 0;
+      border-bottom: none;
+      transform: translateY(105%);
+      padding-bottom: max(16px, env(safe-area-inset-bottom));
+    }
+    .inspector-panel.open {
+      transform: translateY(0);
+    }
+  }
+
+  /* Desktop right drawer */
+  @media (min-width: 768px) {
+    .inspector-panel {
+      top: 16px;
+      right: 16px;
+      bottom: 16px;
+      width: 390px;
+      border-radius: 18px;
+      transform: translateX(110%);
+    }
+    .inspector-panel.open {
+      transform: translateX(0);
+    }
+  }
+
+  .sheet-handle {
+    width: 36px;
+    height: 4px;
+    border-radius: 99px;
+    background: rgba(255, 255, 255, 0.16);
+    margin: 10px auto 2px;
+  }
+
+  @media (min-width: 768px) {
+    .sheet-handle {
+      display: none;
+    }
+  }
+
+  .panel-header {
+    padding: 16px 18px 14px;
+    border-bottom: 1px solid var(--border-subtle);
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .panel-badges {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 6px;
+    flex-wrap: wrap;
+  }
+
+  .badge-code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--amber-bright);
+    background: rgba(224, 159, 90, 0.12);
+    border: 1px solid var(--border-amber);
+    padding: 2px 7px;
+    border-radius: 6px;
+  }
+
+  .badge-project {
+    font-size: 11px;
+    color: var(--text-muted);
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid var(--border-subtle);
+    padding: 2px 8px;
+    border-radius: 6px;
+  }
+
+  .panel-title {
+    font-size: 17px;
+    font-weight: 650;
+    color: var(--text-main);
+    line-height: 1.3;
+  }
+
+  .btn-close {
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    border: 1px solid var(--border-subtle);
+    background: rgba(255, 255, 255, 0.04);
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  .btn-close:hover {
+    color: var(--text-main);
+    border-color: var(--border-amber);
+  }
+
+  .panel-body {
+    padding: 16px 18px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .status-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: rgba(224, 159, 90, 0.07);
+    border: 1px solid var(--border-amber);
+    border-radius: 12px;
+    padding: 10px 12px;
+  }
+
+  .status-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--amber-bright);
+  }
+
+  .status-schedule {
+    font-size: 11.5px;
+    color: var(--text-muted);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+
+  .info-block {
+    background: rgba(255, 255, 255, 0.025);
+    border: 1px solid var(--border-subtle);
+    border-radius: 12px;
+    padding: 12px;
+  }
+
+  .info-label {
+    font-size: 10.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--text-dim);
+    margin-bottom: 6px;
+    font-weight: 600;
+  }
+
+  .info-text {
+    font-size: 13.5px;
+    line-height: 1.5;
+    color: var(--text-main);
+  }
+
+  .meta-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .meta-card {
+    background: rgba(255, 255, 255, 0.025);
+    border: 1px solid var(--border-subtle);
+    border-radius: 12px;
+    padding: 10px 12px;
+  }
+
+  .meta-value {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-main);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    margin-top: 3px;
+  }
+</style>
+</head>
+<body>
+
+<div id="canvas-container">
+  <canvas id="topologyCanvas"></canvas>
+</div>
+
+<!-- Top HUD -->
+<header class="top-hud" id="topHud">
+  <div class="hud-row">
+    <div class="brand">
+      <div class="brand-icon" aria-hidden="true">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="7" y="7" width="10" height="10" rx="2"></rect>
+          <path d="M9 1v3M15 1v3M9 20v3M15 20v3M1 9h3M1 15h3M20 9h3M20 15h3"></path>
+        </svg>
+      </div>
+      <div class="brand-text">
+        <div class="brand-title">NEXUS</div>
+        <div class="brand-sub">
+          <span class="dot-live"></span>
+          <span id="syncStatusText">Synchronisation en cours…</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="hud-actions">
+      <button class="btn-hud" id="syncBtn" title="Synchroniser le Google Sheet">
+        <svg id="syncIcon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+          <path d="M3 3v5h5"></path>
+          <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"></path>
+          <path d="M16 16h5v5"></path>
+        </svg>
+        <span>Sync</span>
+      </button>
+      <button class="btn-hud btn-icon-only" id="recenterBtn" title="Recentrer la vue">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="7"></circle>
+          <circle cx="12" cy="12" r="2"></circle>
+        </svg>
+      </button>
+      <a class="btn-hud btn-icon-only" href="https://docs.google.com/spreadsheets/d/18K-kzG22Df7V55aZMhpe_NUpPGWNghBDyR2i_u4Y3Nw/edit" target="_blank" rel="noopener" title="Ouvrir le Google Sheet">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+          <polyline points="15 3 21 3 21 9"></polyline>
+          <line x1="10" y1="14" x2="21" y2="3"></line>
+        </svg>
+      </a>
+    </div>
+  </div>
+
+  <div class="filters-bar" id="filtersBar"></div>
+</header>
+
+<!-- Bottom Legend -->
+<div class="bottom-hud" id="bottomHud">
+  <div class="legend-group">
+    <span class="legend-item"><span class="legend-dot-amber"></span>En cours</span>
+  </div>
+  <span class="legend-hint">Toucher un nœud pour inspecter</span>
+</div>
+
+<!-- Tooltip -->
+<div class="tooltip" id="tooltip"></div>
+
+<!-- Detail Inspector Panel -->
+<div class="inspector-backdrop" id="backdrop"></div>
+<aside class="inspector-panel" id="inspectorPanel" aria-hidden="true">
+  <div class="sheet-handle"></div>
+  <div class="panel-header">
+    <div>
+      <div class="panel-badges">
+        <span class="badge-code" id="panelCode">AG-01</span>
+        <span class="badge-project" id="panelProject">Projet</span>
+      </div>
+      <h2 class="panel-title" id="panelName">Nom de l'agent</h2>
+    </div>
+    <button class="btn-close" id="closePanelBtn" aria-label="Fermer">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <line x1="18" y1="6" x2="6" y2="18"></line>
+        <line x1="6" y1="6" x2="18" y2="18"></line>
+      </svg>
+    </button>
+  </div>
+  <div class="panel-body">
+    <div class="status-banner">
+      <div class="status-left">
+        <span class="dot-live"></span>
+        <span id="panelStatus">En cours</span>
+      </div>
+      <span class="status-schedule" id="panelSchedule">08/12 08:00</span>
+    </div>
+
+    <div class="info-block">
+      <div class="info-label">Mission &amp; Fonction</div>
+      <div class="info-text" id="panelMission">—</div>
+    </div>
+
+    <div class="info-block">
+      <div class="info-label">Situation &amp; Dernier résultat</div>
+      <div class="info-text" id="panelSituation">—</div>
+    </div>
+
+    <div class="meta-grid">
+      <div class="meta-card">
+        <div class="info-label">Dernière activité</div>
+        <div class="meta-value" id="panelLastActivity">—</div>
+      </div>
+      <div class="meta-card">
+        <div class="info-label">Prochaine exécution</div>
+        <div class="meta-value" id="panelNextRun">—</div>
+      </div>
+    </div>
+  </div>
+</aside>
+
+<script>
+const SHEET_ID = "18K-kzG22Df7V55aZMhpe_NUpPGWNghBDyR2i_u4Y3Nw";
+
+const DEFAULT_AGENTS = [
+  {
+    code: "AG-01",
+    name: "Croissance VotexPay",
+    mission: "Fait grandir les comptes VotexPay (X, Instagram, Threads, Reddit, LinkedIn) : commentaires et abonnements ciblés, 10 passages par jour",
+    status: "En cours",
+    lastActivity: "08/12 00:14",
+    situation: "Passage de minuit en cours ; résumé quotidien envoyé",
+    nextRun: "08/12 08:00",
+    project: "VotexPay"
+  },
+  {
+    code: "AG-02",
+    name: "Campagne Collyo",
+    mission: "Balaye les commentaires (TikTok, YouTube, Instagram, Facebook) et répond au nom de Adam AI ; prépare les vidéos de démo",
+    status: "En cours",
+    lastActivity: "07/12 22:49",
+    situation: "Rapport quotidien Collyo envoyé (10 passages)",
+    nextRun: "08/12 08:30",
+    project: "Collyo"
+  },
+  {
+    code: "AG-03",
+    name: "Moniteur OnControl 24/7",
+    mission: "Surveille oncontrol.app en continu (test toutes les 15 min + alertes email) et alerte en cas de panne confirmée",
+    status: "En cours",
+    lastActivity: "08/12 00:05",
+    situation: "Surveillance active ; site accessible",
+    nextRun: "08/12 00:20",
+    project: "OnControl"
+  },
+  {
+    code: "AG-04",
+    name: "Audit Stripe OnControl",
+    mission: "Vérifie les webhooks Stripe de OnControl en lecture seule (tâche ponctuelle)",
+    status: "En cours",
+    lastActivity: "07/12 21:54",
+    situation: "Vérification de cohérence de la base faite ; audit en cours",
+    nextRun: "08/12 08:00",
+    project: "OnControl"
+  },
+  {
+    code: "AG-05",
+    name: "Stats croissance",
+    mission: "Remplit le tableau Growth Tracker après chaque passage des agents de croissance",
+    status: "En cours",
+    lastActivity: "08/12 00:08",
+    situation: "Tableau mis à jour après le passage de minuit",
+    nextRun: "08/12 01:03",
+    project: "Général"
+  },
+  {
+    code: "AG-06",
+    name: "Veille emails",
+    mission: "Lit les boîtes mail en lecture seule et envoie un rapport matin et soir ; signale les urgences immédiatement",
+    status: "En cours",
+    lastActivity: "07/12 21:11",
+    situation: "Rapport de 20h envoyé (5 comptes lus, rien de urgent)",
+    nextRun: "08/12 08:00",
+    project: "Général"
+  },
+  {
+    code: "AG-07",
+    name: "Cloudflare quotidien",
+    mission: "Rapport quotidien du tableau de bord Cloudflare : trafic, domaines, sécurité, erreurs",
+    status: "En cours",
+    lastActivity: "07/12 09:40",
+    situation: "Rapport Cloudflare du matin envoyé",
+    nextRun: "08/12 09:00",
+    project: "Général"
+  },
+  {
+    code: "AG-08",
+    name: "Nettoyage boîte mail",
+    mission: "Vide les catégories Spam, Promotions, Social et Updates de la boîte mail principale",
+    status: "En cours",
+    lastActivity: "07/12 23:54",
+    situation: "Relancé ; tournée de nettoyage en cours",
+    nextRun: "08/12 00:27",
+    project: "Général"
+  },
+  {
+    code: "AG-09",
+    name: "Tableau des agents",
+    mission: "Met à jour ce tableau chaque heure à partir de la liste des agents actifs",
+    status: "En cours",
+    lastActivity: "08/12 00:18",
+    situation: "Mise à jour horaire faite ; nouvel agent ajouté",
+    nextRun: "08/12 vers 00:54",
+    project: "Général"
+  },
+  {
+    code: "AG-10",
+    name: "Instinct à Instinct",
+    mission: "Coordonne les échanges avec les Instincts des autres personnes (agent plateforme)",
+    status: "En cours",
+    lastActivity: "—",
+    situation: "Écoute inter-instances active en continu",
+    nextRun: "Permanent",
+    project: "Général"
+  },
+  {
+    code: "AG-11",
+    name: "Notifications Agent Mail",
+    mission: "Gère les notifications de la boîte mail de Instinct (agent plateforme)",
+    status: "En cours",
+    lastActivity: "—",
+    situation: "Flux de notifications plateforme actif",
+    nextRun: "Permanent",
+    project: "Général"
+  },
+  {
+    code: "AG-12",
+    name: "Valeur proactive",
+    mission: "Propose des idées et des avancées utiles de façon proactive (agent plateforme)",
+    status: "En cours",
+    lastActivity: "—",
+    situation: "Analyse proactive en veille",
+    nextRun: "08/12 07:37",
+    project: "Général"
+  },
+  {
+    code: "AG-13",
+    name: "OnControl réglages et 2FA",
+    mission: "Ajoute une page réglages/profil, changement de mot de passe, double authentification (TOTP) et gestion du jeton agent dans OnControl (tâche ponctuelle)",
+    status: "En cours",
+    lastActivity: "08/12 00:17",
+    situation: "Lecture du code et conception de la solution",
+    nextRun: "08/12 00:25",
+    project: "OnControl"
+  }
+];
+
+const CORE_NODE = {
+  id: "CORE",
+  code: "CORE",
+  name: "Nexus Core · Orchestrateur",
+  mission: "Supervise, synchronise et coordonne l'ensemble des 13 agents autonomes connectés à Agents Dashboard.",
+  status: "En cours",
+  lastActivity: "Temps réel",
+  situation: "Topologie active · 13 agents synchronisés",
+  nextRun: "Permanent",
+  project: "Plateforme",
+  isCore: true
+};
+
+let agentsData = [...DEFAULT_AGENTS];
+let activeProject = "Tous";
+let nodes = [];
+let pulses = [];
+let selectedNode = null;
+let hoveredNode = null;
+
+// Viewport & Pan/Zoom
+const canvas = document.getElementById("topologyCanvas");
+const ctx = canvas.getContext("2d");
+let width = window.innerWidth;
+let height = window.innerHeight;
+let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+let panX = 0;
+let panY = 0;
+let zoom = 1;
+let isDraggingCanvas = false;
+let draggedNode = null;
+let dragStartX = 0;
+let dragStartY = 0;
+let pointerDownX = 0;
+let pointerDownY = 0;
+let hasMoved = false;
+
+function resizeCanvas() {
+  const container = document.getElementById("canvas-container");
+  const rect = container.getBoundingClientRect();
+  width = rect.width || window.innerWidth || document.documentElement.clientWidth || 360;
+  height = rect.height || window.innerHeight || document.documentElement.clientHeight || 640;
+  dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = Math.floor(width * dpr);
+  canvas.height = Math.floor(height * dpr);
+  layoutNodes();
+}
+
+function getSafeCenter() {
+  const topHud = document.getElementById("topHud");
+  const bottomHud = document.getElementById("bottomHud");
+  const topH = topHud ? topHud.getBoundingClientRect().bottom + 10 : 120;
+  const botH = bottomHud ? window.innerHeight - bottomHud.getBoundingClientRect().top + 10 : 64;
+  const usableH = Math.max(220, height - topH - botH);
+  return {
+    cx: width / 2,
+    cy: topH + usableH / 2,
+    maxRadius: Math.min(width * 0.41, usableH * 0.43, 270)
+  };
+}
+
+function layoutNodes() {
+  const { cx, cy, maxRadius } = getSafeCenter();
+  const rInner = Math.max(66, maxRadius * 0.52);
+  const rOuter = Math.max(126, maxRadius * 0.96);
+
+  const core = {
+    ...CORE_NODE,
+    x: cx,
+    y: cy,
+    baseX: cx,
+    baseY: cy,
+    radius: 20,
+    ring: 0,
+    angle: 0
+  };
+
+  const innerCount = Math.min(5, agentsData.length);
+  const outerCount = Math.max(0, agentsData.length - innerCount);
+
+  const mapped = agentsData.map((agent, idx) => {
+    const isInner = idx < innerCount;
+    const ringIdx = isInner ? idx : idx - innerCount;
+    const countInRing = isInner ? innerCount : outerCount;
+    const radius = isInner ? rInner : rOuter;
+    const angleOffset = isInner ? -Math.PI / 2 : -Math.PI / 2 + Math.PI / Math.max(1, countInRing);
+    const angle = angleOffset + (ringIdx * (2 * Math.PI)) / Math.max(1, countInRing);
+
+    const bx = cx + Math.cos(angle) * radius;
+    const by = cy + Math.sin(angle) * radius;
+
+    return {
+      ...agent,
+      id: agent.code,
+      x: bx,
+      y: by,
+      baseX: bx,
+      baseY: by,
+      radius: 14,
+      ring: isInner ? 1 : 2,
+      angle,
+      orbitRadius: radius
+    };
+  });
+
+  nodes = [core, ...mapped];
+  initPulses();
+}
+
+function initPulses() {
+  pulses = [];
+  for (let i = 1; i < nodes.length; i++) {
+    pulses.push({
+      nodeIndex: i,
+      progress: Math.random(),
+      speed: 0.0022 + Math.random() * 0.002,
+      reverse: i % 3 === 0
+    });
+  }
+}
+
+// 45-degree PCB orthogonal routing between core and target node
+function getPcbPoints(x1, y1, x2, y2) {
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+  const adx = Math.abs(dx);
+  const ady = Math.abs(dy);
+  const diag = Math.min(adx, ady) * 0.58;
+  const sx = Math.sign(dx);
+  const sy = Math.sign(dy);
+
+  const p1 = { x: x1 + sx * diag, y: y1 + sy * diag };
+  let p2;
+  if (adx > ady) {
+    p2 = { x: x2 - sx * diag, y: y1 + sy * diag };
+  } else {
+    p2 = { x: x1 + sx * diag, y: y2 - sy * diag };
+  }
+  return [{ x: x1, y: y1 }, p1, p2, { x: x2, y: y2 }];
+}
+
+function getPointAlongPolyline(pts, t) {
+  let total = 0;
+  const segs = [];
+  for (let i = 0; i < pts.length - 1; i++) {
+    const len = Math.hypot(pts[i + 1].x - pts[i].x, pts[i + 1].y - pts[i].y);
+    segs.push(len);
+    total += len;
+  }
+  if (total === 0) return pts[0];
+  let target = t * total;
+  for (let i = 0; i < segs.length; i++) {
+    if (target <= segs[i] || i === segs.length - 1) {
+      const localT = segs[i] === 0 ? 0 : target / segs[i];
+      return {
+        x: pts[i].x + (pts[i + 1].x - pts[i].x) * localT,
+        y: pts[i].y + (pts[i + 1].y - pts[i].y) * localT
+      };
+    }
+    target -= segs[i];
+  }
+  return pts[pts.length - 1];
+}
+
+function isNodeFilteredOut(node) {
+  if (node.isCore || activeProject === "Tous") return false;
+  return node.project !== activeProject;
+}
+
+function drawHexagon(x, y, r) {
+  ctx.beginPath();
+  for (let i = 0; i < 6; i++) {
+    const a = (Math.PI / 3) * i - Math.PI / 6;
+    const px = x + r * Math.cos(a);
+    const py = y + r * Math.sin(a);
+    if (i === 0) ctx.moveTo(px, py);
+    else ctx.lineTo(px, py);
+  }
+  ctx.closePath();
+}
+
+function render(time) {
+  ctx.save();
+  ctx.scale(dpr, dpr);
+  ctx.clearRect(0, 0, width, height);
+
+  ctx.translate(panX, panY);
+  ctx.scale(zoom, zoom);
+
+  const core = nodes[0];
+  if (core) {
+    const { maxRadius } = getSafeCenter();
+    const rInner = Math.max(66, maxRadius * 0.52);
+    const rOuter = Math.max(126, maxRadius * 0.96);
+
+    // Subtle concentric orbital rings
+    [rInner, rOuter].forEach((r, idx) => {
+      ctx.beginPath();
+      ctx.arc(core.x, core.y, r, 0, Math.PI * 2);
+      ctx.strokeStyle = idx === 0 ? "rgba(110, 127, 145, 0.16)" : "rgba(110, 127, 145, 0.11)";
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    });
+
+    // Ambient decorative PCB extensions on outer ring
+    const decorAngles = [-2.55, -0.55, 0.52, 2.62];
+    decorAngles.forEach(ang => {
+      const sx = core.x + Math.cos(ang) * rOuter;
+      const sy = core.y + Math.sin(ang) * rOuter;
+      const ex = sx + Math.cos(ang) * 34;
+      const ey = sy + Math.sin(ang) * 34;
+      const tx = ex + Math.sign(Math.cos(ang)) * 28;
+      ctx.beginPath();
+      ctx.moveTo(sx, sy);
+      ctx.lineTo(ex, ey);
+      ctx.lineTo(tx, ey);
+      ctx.strokeStyle = "rgba(74, 88, 104, 0.28)";
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(tx, ey, 2, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(110, 127, 145, 0.35)";
+      ctx.fill();
+    });
+
+    // PCB 45-degree traces from Core to each Agent
+    for (let i = 1; i < nodes.length; i++) {
+      const n = nodes[i];
+      const dimmed = isNodeFilteredOut(n);
+      const highlighted = selectedNode?.code === n.code || hoveredNode?.code === n.code;
+      const pts = getPcbPoints(core.x, core.y, n.x, n.y);
+
+      ctx.beginPath();
+      ctx.moveTo(pts[0].x, pts[0].y);
+      for (let j = 1; j < pts.length; j++) ctx.lineTo(pts[j].x, pts[j].y);
+
+      if (highlighted) {
+        ctx.strokeStyle = "rgba(242, 184, 114, 0.72)";
+        ctx.lineWidth = 1.6;
+      } else if (dimmed) {
+        ctx.strokeStyle = "rgba(74, 88, 104, 0.14)";
+        ctx.lineWidth = 1;
+      } else {
+        ctx.strokeStyle = "rgba(92, 109, 128, 0.42)";
+        ctx.lineWidth = 1.15;
+      }
+      ctx.stroke();
+    }
+
+    // Animated pulses along traces
+    pulses.forEach(p => {
+      p.progress += p.speed;
+      if (p.progress > 1) p.progress -= 1;
+      const n = nodes[p.nodeIndex];
+      if (!n || isNodeFilteredOut(n)) return;
+
+      const pts = getPcbPoints(core.x, core.y, n.x, n.y);
+      const t = p.reverse ? 1 - p.progress : p.progress;
+      const pos = getPointAlongPolyline(pts, t);
+
+      const grad = ctx.createRadialGradient(pos.x, pos.y, 0, pos.x, pos.y, 6);
+      grad.addColorStop(0, "rgba(242, 184, 114, 0.95)");
+      grad.addColorStop(1, "rgba(224, 159, 90, 0)");
+      ctx.beginPath();
+      ctx.arc(pos.x, pos.y, 6, 0, Math.PI * 2);
+      ctx.fillStyle = grad;
+      ctx.fill();
+    });
+
+    // Draw Agent Nodes
+    for (let i = 1; i < nodes.length; i++) {
+      const n = nodes[i];
+      const dimmed = isNodeFilteredOut(n);
+      const isSelected = selectedNode?.code === n.code;
+      const isHovered = hoveredNode?.code === n.code;
+      const isPermanent = n.nextRun.toLowerCase() === "permanent";
+      const alpha = dimmed ? 0.22 : 1;
+
+      ctx.save();
+      ctx.globalAlpha = alpha;
+
+      // Ambient glow
+      if (!dimmed) {
+        const glowR = isSelected || isHovered ? 28 : 20;
+        const glow = ctx.createRadialGradient(n.x, n.y, 2, n.x, n.y, glowR);
+        glow.addColorStop(0, isPermanent ? "rgba(130, 150, 175, 0.25)" : "rgba(224, 159, 90, 0.26)");
+        glow.addColorStop(1, "rgba(0, 0, 0, 0)");
+        ctx.beginPath();
+        ctx.arc(n.x, n.y, glowR, 0, Math.PI * 2);
+        ctx.fillStyle = glow;
+        ctx.fill();
+      }
+
+      // Outer hexagon frame
+      drawHexagon(n.x, n.y, n.radius);
+      ctx.fillStyle = "#101317";
+      ctx.fill();
+      ctx.lineWidth = isSelected || isHovered ? 2 : 1.3;
+      ctx.strokeStyle = isSelected || isHovered
+        ? "#f2b872"
+        : isPermanent
+          ? "#7c8ea3"
+          : "#e09f5a";
+      ctx.stroke();
+
+      // Inner core dot
+      ctx.beginPath();
+      ctx.arc(n.x, n.y, 4.2, 0, Math.PI * 2);
+      ctx.fillStyle = isPermanent ? "#9fb0c4" : "#e09f5a";
+      ctx.fill();
+
+      // Short label (AG-01 .. AG-13)
+      ctx.font = "600 10px ui-monospace, SFMono-Regular, Menlo, monospace";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "top";
+      ctx.fillStyle = isSelected || isHovered ? "#f2b872" : "#9aa6b5";
+      ctx.fillText(n.code, n.x, n.y + n.radius + 6);
+
+      ctx.restore();
+    }
+
+    // Draw Central Core Node
+    const coreSelected = selectedNode?.code === "CORE";
+    const coreHovered = hoveredNode?.code === "CORE";
+    const pulseScale = 1 + Math.sin(time * 0.003) * 0.05;
+
+    const coreGlow = ctx.createRadialGradient(core.x, core.y, 4, core.x, core.y, 42 * pulseScale);
+    coreGlow.addColorStop(0, "rgba(224, 159, 90, 0.34)");
+    coreGlow.addColorStop(1, "rgba(224, 159, 90, 0)");
+    ctx.beginPath();
+    ctx.arc(core.x, core.y, 42 * pulseScale, 0, Math.PI * 2);
+    ctx.fillStyle = coreGlow;
+    ctx.fill();
+
+    // Double concentric circle for CORE
+    ctx.beginPath();
+    ctx.arc(core.x, core.y, core.radius, 0, Math.PI * 2);
+    ctx.fillStyle = "#0e1115";
+    ctx.fill();
+    ctx.lineWidth = coreSelected || coreHovered ? 2.4 : 1.8;
+    ctx.strokeStyle = "#f2b872";
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(core.x, core.y, core.radius - 6, 0, Math.PI * 2);
+    ctx.strokeStyle = "rgba(224, 159, 90, 0.45)";
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(core.x, core.y, 6, 0, Math.PI * 2);
+    ctx.fillStyle = "#e09f5a";
+    ctx.fill();
+
+    ctx.font = "700 10.5px ui-monospace, SFMono-Regular, Menlo, monospace";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "top";
+    ctx.fillStyle = "#e6eaef";
+    ctx.fillText("CORE", core.x, core.y + core.radius + 7);
+  }
+
+  ctx.restore();
+  requestAnimationFrame(render);
+}
+
+// Hit testing
+function screenToWorld(clientX, clientY) {
+  const rect = canvas.getBoundingClientRect();
+  const sx = clientX - rect.left;
+  const sy = clientY - rect.top;
+  return {
+    x: (sx - panX) / zoom,
+    y: (sy - panY) / zoom
+  };
+}
+
+function findNodeAt(wx, wy) {
+  for (let i = nodes.length - 1; i >= 0; i--) {
+    const n = nodes[i];
+    const hitR = n.radius + 12;
+    if (Math.hypot(wx - n.x, wy - n.y) <= hitR) {
+      return n;
+    }
+  }
+  return null;
+}
+
+// Pointer Events
+canvas.addEventListener("pointerdown", e => {
+  canvas.setPointerCapture(e.pointerId);
+  pointerDownX = e.clientX;
+  pointerDownY = e.clientY;
+  hasMoved = false;
+
+  const { x, y } = screenToWorld(e.clientX, e.clientY);
+  const hit = findNodeAt(x, y);
+  if (hit && !hit.isCore) {
+    draggedNode = hit;
+  } else {
+    isDraggingCanvas = true;
+    dragStartX = e.clientX - panX;
+    dragStartY = e.clientY - panY;
+  }
+});
+
+canvas.addEventListener("pointermove", e => {
+  const dist = Math.hypot(e.clientX - pointerDownX, e.clientY - pointerDownY);
+  // Seuil plus large au doigt : un tap tremble souvent de quelques pixels
+  if (dist > (e.pointerType === "touch" ? 12 : 5)) hasMoved = true;
+
+  const { x, y } = screenToWorld(e.clientX, e.clientY);
+
+  if (draggedNode) {
+    draggedNode.x = x;
+    draggedNode.y = y;
+    hideTooltip();
+    return;
+  }
+
+  if (isDraggingCanvas) {
+    panX = e.clientX - dragStartX;
+    panY = e.clientY - dragStartY;
+    hideTooltip();
+    return;
+  }
+
+  const hit = findNodeAt(x, y);
+  hoveredNode = hit;
+  canvas.style.cursor = hit ? "pointer" : "grab";
+  if (hit) {
+    showTooltip(hit, e.clientX, e.clientY);
+  } else {
+    hideTooltip();
+  }
+});
+
+canvas.addEventListener("pointerup", e => {
+  if (!hasMoved) {
+    const { x, y } = screenToWorld(e.clientX, e.clientY);
+    const hit = findNodeAt(x, y);
+    if (hit) {
+      openInspector(hit);
+    } else {
+      closeInspector();
+    }
+  }
+  draggedNode = null;
+  isDraggingCanvas = false;
+});
+
+canvas.addEventListener("pointercancel", () => {
+  draggedNode = null;
+  isDraggingCanvas = false;
+});
+
+canvas.addEventListener("wheel", e => {
+  e.preventDefault();
+  const scaleFactor = e.deltaY < 0 ? 1.08 : 0.92;
+  const newZoom = Math.min(2.2, Math.max(0.6, zoom * scaleFactor));
+  const rect = canvas.getBoundingClientRect();
+  const mx = e.clientX - rect.left;
+  const my = e.clientY - rect.top;
+
+  panX = mx - ((mx - panX) / zoom) * newZoom;
+  panY = my - ((my - panY) / zoom) * newZoom;
+  zoom = newZoom;
+}, { passive: false });
+
+// Tooltip helpers
+const tooltipEl = document.getElementById("tooltip");
+function showTooltip(node, cx, cy) {
+  tooltipEl.innerHTML = `<span class="tooltip-code">${node.code}</span>${node.name}`;
+  tooltipEl.style.left = Math.min(window.innerWidth - 220, cx + 12) + "px";
+  tooltipEl.style.top = Math.max(12, cy - 34) + "px";
+  tooltipEl.classList.add("visible");
+}
+function hideTooltip() {
+  tooltipEl.classList.remove("visible");
+}
+
+// Inspector Panel
+const inspectorPanel = document.getElementById("inspectorPanel");
+const backdrop = document.getElementById("backdrop");
+
+let inspectorOpenedAt = 0;
+
+function openInspector(node) {
+  if (!inspectorPanel.classList.contains("open")) inspectorOpenedAt = performance.now();
+  selectedNode = node;
+  document.getElementById("panelCode").textContent = node.code;
+  document.getElementById("panelProject").textContent = node.project || "Général";
+  document.getElementById("panelName").textContent = node.name;
+  document.getElementById("panelStatus").textContent = node.status || "En cours";
+  document.getElementById("panelSchedule").textContent = node.nextRun || "—";
+  document.getElementById("panelMission").textContent = node.mission || "—";
+  document.getElementById("panelSituation").textContent = node.situation || "—";
+  document.getElementById("panelLastActivity").textContent = node.lastActivity || "—";
+  document.getElementById("panelNextRun").textContent = node.nextRun || "—";
+
+  inspectorPanel.classList.add("open");
+  inspectorPanel.setAttribute("aria-hidden", "false");
+  backdrop.classList.add("open");
+}
+
+function closeInspector() {
+  selectedNode = null;
+  inspectorPanel.classList.remove("open");
+  inspectorPanel.setAttribute("aria-hidden", "true");
+  backdrop.classList.remove("open");
+}
+
+document.getElementById("closePanelBtn").addEventListener("click", closeInspector);
+// Sur mobile, le "click" qui suit le tap tombe sur le fond qui vient d'apparaître :
+// on l'ignore pendant un court instant après l'ouverture
+backdrop.addEventListener("click", () => {
+  if (performance.now() - inspectorOpenedAt < 450) return;
+  closeInspector();
+});
+
+// Filters UI
+function buildFilters() {
+  const bar = document.getElementById("filtersBar");
+  const counts = { Tous: agentsData.length };
+  agentsData.forEach(a => {
+    const p = a.project || "Général";
+    counts[p] = (counts[p] || 0) + 1;
+  });
+
+  const orderedKeys = ["Tous", ...Object.keys(counts).filter(k => k !== "Tous")];
+  bar.innerHTML = "";
+  orderedKeys.forEach(key => {
+    const btn = document.createElement("button");
+    btn.className = "filter-pill" + (activeProject === key ? " active" : "");
+    btn.textContent = `${key} (${counts[key]})`;
+    btn.addEventListener("click", () => {
+      activeProject = key;
+      buildFilters();
+    });
+    bar.appendChild(btn);
+  });
+}
+
+// CSV Parser & Live Sync
+function parseCSV(text) {
+  const rows = [];
+  let row = [];
+  let cell = "";
+  let inQuotes = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    const next = text[i + 1];
+    if (c === '"' && inQuotes && next === '"') {
+      cell += '"';
+      i++;
+    } else if (c === '"') {
+      inQuotes = !inQuotes;
+    } else if (c === "," && !inQuotes) {
+      row.push(cell.trim());
+      cell = "";
+    } else if ((c === "\n" || (c === "\r" && next === "\n")) && !inQuotes) {
+      if (c === "\r") i++;
+      row.push(cell.trim());
+      rows.push(row);
+      row = [];
+      cell = "";
+    } else {
+      cell += c;
+    }
+  }
+  if (cell.length > 0 || row.length > 0) {
+    row.push(cell.trim());
+    rows.push(row);
+  }
+  return rows;
+}
+
+const SYNC_INTERVAL_MS = 60000;
+let syncInFlight = false;
+let lastSyncOk = null; // heure de la dernière synchro réussie
+
+function nowHHMM() {
+  return new Date().toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+}
+
+function setLiveDot(ok) {
+  const dot = document.querySelector(".brand-sub .dot-live");
+  if (!dot) return;
+  dot.style.background = ok ? "" : "#8b96a5";
+  dot.style.boxShadow = ok ? "" : "none";
+}
+
+function applyAgents(parsed) {
+  const changed = JSON.stringify(parsed) !== JSON.stringify(agentsData);
+  if (!changed) return;
+  const selectedCode = selectedNode ? selectedNode.code : null;
+  agentsData = parsed;
+  buildFilters();
+  layoutNodes();
+  // Rafraîchit le panneau ouvert avec les nouvelles données
+  if (selectedCode) {
+    const n = nodes.find(x => x.code === selectedCode);
+    if (n) openInspector(n); else closeInspector();
+  }
+}
+
+async function syncSheet() {
+  if (syncInFlight) return;
+  syncInFlight = true;
+  const icon = document.getElementById("syncIcon");
+  const statusEl = document.getElementById("syncStatusText");
+  icon.classList.add("spin");
+  if (!lastSyncOk) statusEl.textContent = "Synchronisation en cours…";
+
+  try {
+    let csvText = null;
+    // 1. Essai via le proxy Worker /api/agents
+    const proxyRes = await fetch("/api/agents", { cache: "no-store" });
+    if (proxyRes.ok) {
+      csvText = await proxyRes.text();
+    } else {
+      // 2. Fallback direct Google gviz CSV
+      const directRes = await fetch(`https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&sheet=agents`);
+      if (directRes.ok) csvText = await directRes.text();
+    }
+
+    if (csvText && !csvText.trim().startsWith("<")) {
+      const rows = parseCSV(csvText);
+      if (rows.length > 1) {
+        const parsed = rows.slice(1)
+          .filter(r => r[0] && r[0].trim().length > 0)
+          .map((r, idx) => ({
+            code: `AG-${String(idx + 1).padStart(2, "0")}`,
+            name: r[0] || `Agent ${idx + 1}`,
+            mission: r[1] || "—",
+            status: r[2] || "En cours",
+            lastActivity: r[3] || "—",
+            situation: r[4] || "—",
+            nextRun: r[5] || "—",
+            project: r[6] || "Général"
+          }));
+
+        if (parsed.length > 0) {
+          applyAgents(parsed);
+          lastSyncOk = nowHHMM();
+          statusEl.textContent = `Nexus · Synchro ${lastSyncOk}`;
+          setLiveDot(true);
+          return;
+        }
+      }
+    }
+    throw new Error("Sheet illisible");
+  } catch (_) {
+    // On garde les dernières données affichées (Sheet ou locales) sans les écraser
+    statusEl.textContent = lastSyncOk
+      ? `Hors ligne · dernière synchro ${lastSyncOk}`
+      : "Hors ligne · données locales";
+    setLiveDot(false);
+  } finally {
+    icon.classList.remove("spin");
+    syncInFlight = false;
+  }
+}
+
+document.getElementById("syncBtn").addEventListener("click", syncSheet);
+document.getElementById("recenterBtn").addEventListener("click", () => {
+  panX = 0;
+  panY = 0;
+  zoom = 1;
+  layoutNodes();
+});
+
+// Init
+const ro = new ResizeObserver(() => resizeCanvas());
+ro.observe(document.getElementById("canvas-container"));
+window.addEventListener("resize", resizeCanvas);
+
+buildFilters();
+resizeCanvas();
+requestAnimationFrame(render);
+
+// Synchro automatique : au chargement, toutes les 60 s, et au retour sur l'onglet
+syncSheet();
+setInterval(() => { if (!document.hidden) syncSheet(); }, SYNC_INTERVAL_MS);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) syncSheet(); });
+</script>
+</body>
+</html>
