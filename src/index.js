@@ -6,9 +6,12 @@
 // les backticks ou les ${...} de leurs scripts.
 import APP_HTML from "./app.html";
 import MAP_HTML from "./page.html";
-import LOGO from "./assets/logo.webp";
-import FAVICON from "./assets/favicon.png";
-import TOUCH_ICON from "./assets/apple-touch-icon.png";
+import { LOGO_WEBP, FAVICON_PNG, TOUCH_ICON_PNG } from "./assets.js";
+
+const bytes = (b64) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+const LOGO = bytes(LOGO_WEBP);
+const FAVICON = bytes(FAVICON_PNG);
+const TOUCH_ICON = bytes(TOUCH_ICON_PNG);
 
 // Images du logo (nœud sans fond)
 const ASSETS = {
