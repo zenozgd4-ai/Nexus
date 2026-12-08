@@ -3,8 +3,10 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
-<meta name="theme-color" content="#0b0d0f" />
+<meta name="theme-color" content="#0e1114" />
 <title>Nexus</title>
+<link rel="icon" type="image/png" href="/favicon.png" />
+<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 <style>
   :root {
     --bg: #0b0d0f;
@@ -44,8 +46,8 @@
   }
   .side-head { display: flex; align-items: center; justify-content: space-between; padding: 2px 4px 4px; }
   .logo { display: flex; align-items: center; gap: 10px; }
-  .logo-mark { width: 30px; height: 30px; border-radius: 9px; border: 1px solid var(--border-amber);
-    background: var(--amber-soft); display: grid; place-items: center; color: var(--amber); }
+  .logo-mark { width: 32px; height: 32px; display: grid; place-items: center; flex-shrink: 0; }
+  .logo-mark img { width: 32px; height: 32px; display: block; filter: drop-shadow(0 3px 6px rgba(0,0,0,0.55)); }
   .logo-text { font-size: 13px; font-weight: 700; letter-spacing: 0.24em; }
 
   .icon-btn { width: 40px; height: 40px; border-radius: 11px; display: grid; place-items: center;
@@ -194,7 +196,11 @@
   /* Welcome */
   .welcome { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
     text-align: center; padding: 0 24px 6vh; }
-  .welcome-core { width: 46px; height: 46px; position: relative; margin-bottom: 18px; }
+  .welcome-core { width: 72px; height: 72px; position: relative; margin-bottom: 18px; }
+  .welcome-core img { position: absolute; inset: 0; width: 100%; height: 100%; animation: floaty 5s ease-in-out infinite;
+    filter: drop-shadow(0 10px 14px rgba(0,0,0,0.6)); }
+  @keyframes floaty { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+  @media (prefers-reduced-motion: reduce) { .welcome-core img, .welcome-core .glow { animation: none; } }
   .welcome-core .ring { position: absolute; inset: 0; border-radius: 50%; border: 1.6px solid var(--amber-bright); }
   .welcome-core .ring2 { position: absolute; inset: 7px; border-radius: 50%; border: 1px solid rgba(224, 159, 90, 0.45); }
   .welcome-core .dot { position: absolute; inset: 17px; border-radius: 50%; background: var(--amber); }
@@ -319,9 +325,7 @@
   <aside class="sidebar" id="sidebar">
     <div class="side-head">
       <div class="logo">
-        <div class="logo-mark">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="7" y="7" width="10" height="10" rx="2"/><path d="M9 1v3M15 1v3M9 20v3M15 20v3M1 9h3M1 15h3M20 9h3M20 15h3"/></svg>
-        </div>
+        <div class="logo-mark"><img src="/logo.webp" alt="" /></div>
         <span class="logo-text">NEXUS</span>
       </div>
       <button class="icon-btn" id="collapseBtn" aria-label="Fermer le panneau">
@@ -371,7 +375,7 @@
 
     <div class="thread-wrap">
       <div class="welcome" id="welcome">
-        <div class="welcome-core"><div class="glow"></div><div class="ring"></div><div class="ring2"></div><div class="dot"></div></div>
+        <div class="welcome-core"><div class="glow"></div><img src="/logo.webp" alt="" /></div>
         <h1 id="greeting">Bonsoir</h1>
         <p>Quelle mission confies-tu à Nexus ?</p>
       </div>

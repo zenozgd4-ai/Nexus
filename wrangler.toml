@@ -8,6 +8,12 @@ type = "Text"
 globs = ["**/*.html"]
 fallthrough = false
 
+# Images du logo, importées comme données binaires
+[[rules]]
+type = "Data"
+globs = ["**/*.png", "**/*.webp"]
+fallthrough = false
+
 # ID du Google Sheet lu par /api/agents (dashboard v0)
 [vars]
 SHEET_ID = "18K-kzG22Df7V55aZMhpe_NUpPGWNghBDyR2i_u4Y3Nw"

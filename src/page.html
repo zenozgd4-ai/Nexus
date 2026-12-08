@@ -3,10 +3,12 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>NEXUS · Multi-Agent Topology</title>
+<title>Nexus · Carte des agents</title>
+<link rel="icon" type="image/png" href="/favicon.png" />
+<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 <style>
   :root {
-    --bg-base: #0b0d0f;
+    --bg-base: #0e1114;
     --bg-panel: rgba(16, 19, 23, 0.88);
     --border-subtle: rgba(255, 255, 255, 0.08);
     --border-amber: rgba(224, 159, 90, 0.35);
@@ -43,7 +45,7 @@
     height: 100%;
     height: 100dvh;
     z-index: 1;
-    background: radial-gradient(circle at 12% 10%, rgba(110, 127, 145, 0.14) 0%, rgba(11, 13, 15, 0) 48%), #0b0d0f;
+    background: radial-gradient(circle at 12% 10%, rgba(110, 127, 145, 0.14) 0%, rgba(14, 17, 20, 0) 48%), #0e1114;
   }
 
   canvas {
@@ -92,12 +94,10 @@
     min-width: 0;
   }
 
+  .brand-icon img { width: 34px; height: 34px; display: block; filter: drop-shadow(0 3px 6px rgba(0,0,0,0.55)); }
   .brand-icon {
     width: 34px;
     height: 34px;
-    border-radius: 10px;
-    border: 1px solid var(--border-amber);
-    background: rgba(224, 159, 90, 0.08);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -697,12 +697,7 @@
 <header class="top-hud" id="topHud">
   <div class="hud-row">
     <div class="brand">
-      <div class="brand-icon" aria-hidden="true">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <rect x="7" y="7" width="10" height="10" rx="2"></rect>
-          <path d="M9 1v3M15 1v3M9 20v3M15 20v3M1 9h3M1 15h3M20 9h3M20 15h3"></path>
-        </svg>
-      </div>
+      <div class="brand-icon" aria-hidden="true"><img src="/logo.webp" alt="" /></div>
       <div class="brand-text">
         <div class="brand-title">NEXUS</div>
         <div class="brand-sub">

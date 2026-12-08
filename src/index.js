@@ -6,6 +6,17 @@
 // les backticks ou les ${...} de leurs scripts.
 import APP_HTML from "./app.html";
 import MAP_HTML from "./page.html";
+import LOGO from "./assets/logo.webp";
+import FAVICON from "./assets/favicon.png";
+import TOUCH_ICON from "./assets/apple-touch-icon.png";
+
+// Images du logo (nœud sans fond)
+const ASSETS = {
+  "/logo.webp": [LOGO, "image/webp"],
+  "/favicon.png": [FAVICON, "image/png"],
+  "/favicon.ico": [FAVICON, "image/png"],
+  "/apple-touch-icon.png": [TOUCH_ICON, "image/png"]
+};
 
 const html = (body) =>
   new Response(body, {
@@ -54,6 +65,13 @@ export default {
       } catch (err) {
         return json({ error: err.message }, 500);
       }
+    }
+
+    const asset = ASSETS[url.pathname];
+    if (asset) {
+      return new Response(asset[0], {
+        headers: { "content-type": asset[1], "cache-control": "public, max-age=86400" }
+      });
     }
 
     if (url.pathname === "/nexus" || url.pathname === "/nexus/") return html(MAP_HTML);
