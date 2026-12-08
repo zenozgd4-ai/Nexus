@@ -278,7 +278,12 @@
     height: 46px; padding: 0 16px 0 12px; border-radius: 14px; display: none; align-items: center; gap: 8px;
     background: rgba(16, 19, 23, 0.92); border: 1px solid var(--border-amber); color: var(--amber-bright);
     font-weight: 600; font-size: 14px; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5); }
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+    transition: width 0.2s, padding 0.2s, border-radius 0.2s; }
+  /* Fiche d'agent ouverte : le bouton se réduit en icône, en haut à gauche, hors de la fiche */
+  .map-close.mini { width: 44px; height: 44px; padding: 0; justify-content: center; border-radius: 50%;
+    right: auto; left: 16px; bottom: auto; top: var(--mini-top, 140px); }
+  .map-close.mini .lbl { display: none; }
 
   .scrim { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.5); z-index: 35; opacity: 0; pointer-events: none; transition: opacity 0.25s; }
 
@@ -359,9 +364,6 @@
         <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M4 12h11M4 17h16"/></svg>
       </button>
       <div class="title empty" id="convTitle">Nexus</div>
-      <button class="nexus-btn" id="openMapBtn" aria-label="Ouvrir la carte Nexus">
-        <span class="core pulse"></span><span class="lbl">NEXUS</span>
-      </button>
       <button class="icon-btn" id="topNewBtn" aria-label="Nouvelle conversation">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
       </button>
@@ -412,10 +414,6 @@
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 15 15 9M8 12l-2 2a3 3 0 0 0 4 4l2-2M16 12l2-2a3 3 0 0 0-4-4l-2 2"/></svg>
     <span class="txt">Connecter un outil<span class="sub">Stripe, Cloudflare, GitHub…</span></span>
   </button>
-  <button class="menu-item" data-act="map">
-    <span class="core" style="margin:0 1px"></span>
-    <span class="txt">Ouvrir la carte Nexus</span>
-  </button>
 </div>
 
 <div class="menu" id="modeMenu">
@@ -446,7 +444,7 @@
 <div class="map-overlay" id="mapOverlay" aria-hidden="true"><iframe id="mapFrame" title="Carte Nexus"></iframe></div>
 <button class="map-close" id="closeMapBtn">
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 0 1-11.5 7.2L4 21l1.8-5.5A8 8 0 1 1 21 12Z"/></svg>
-  Retour au chat
+  <span class="lbl">Retour au chat</span>
 </button>
 
 <script>
@@ -647,8 +645,7 @@ $("plusMenu").addEventListener("click", e => {
   const b = e.target.closest("[data-act]");
   if (!b) return;
   closeMenus();
-  if (b.dataset.act === "map") openMap();
-  else toast(b.dataset.act === "attach" ? "Pièces jointes : bientôt disponible" : "Connexion des outils : bientôt disponible");
+  toast(b.dataset.act === "attach" ? "Pièces jointes : bientôt disponible" : "Connexion des outils : bientôt disponible");
 });
 
 function syncMode() {
@@ -680,12 +677,31 @@ function openMap() {
   $("closeMapBtn").style.display = "inline-flex";
   closeSideMobile();
 }
+// Observe la carte (même origine) : réduit le bouton quand une fiche d'agent est ouverte
+let mapObserver = null;
+function watchMap() {
+  try {
+    const doc = $("mapFrame").contentDocument;
+    const panel = doc && doc.getElementById("inspectorPanel");
+    if (!panel || mapObserver) return;
+    const hud = doc.getElementById("topHud");
+    const update = () => {
+      const open = panel.classList.contains("open");
+      if (hud) document.documentElement.style.setProperty("--mini-top", (hud.getBoundingClientRect().bottom + 12) + "px");
+      $("closeMapBtn").classList.toggle("mini", open);
+      $("closeMapBtn").setAttribute("aria-label", "Retour au chat");
+    };
+    mapObserver = new MutationObserver(update);
+    mapObserver.observe(panel, { attributes: true, attributeFilter: ["class"] });
+    update();
+  } catch (_) {}
+}
+$("mapFrame").addEventListener("load", () => { mapObserver = null; watchMap(); });
 function closeMap() {
   $("mapOverlay").classList.remove("open");
   $("mapOverlay").setAttribute("aria-hidden", "true");
   $("closeMapBtn").style.display = "none";
 }
-$("openMapBtn").addEventListener("click", openMap);
 $("sideMapBtn").addEventListener("click", openMap);
 $("closeMapBtn").addEventListener("click", closeMap);
 document.addEventListener("keydown", e => { if (e.key === "Escape") { closeMap(); closeMenus(); } });
