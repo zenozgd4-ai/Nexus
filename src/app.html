@@ -1278,7 +1278,11 @@ inner.addEventListener("click", async e => {
       p.disabled = true; p.textContent = "Lancement…";
       try {
         const r = await api("/api/missions", { method: "POST", body: { messageId: id } });
-        if (r.plan) card.outerHTML = planCard(r.plan);
+        if (r.plan) {
+          card.outerHTML = planCard(r.plan);
+          // Garde l'état « lancée » dans la conversation en mémoire
+          conversations.forEach(c => (c.messages || []).forEach(m => { if (m.id === id) m.plan = r.plan; }));
+        }
         else card.querySelector(".plan-actions").innerHTML = launchedHtml();
         refreshData().catch(() => {});
         toast("Mission lancée");

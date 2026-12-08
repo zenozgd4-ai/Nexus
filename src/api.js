@@ -61,7 +61,7 @@ export async function launchMission(request, env, user) {
     .bind(String(body.messageId || ""), user.id).first();
   if (!msg || !msg.plan) throw new HttpError(404, "Équipe introuvable");
   const plan = JSON.parse(msg.plan);
-  if (plan.launched) return json({ ok: true, already: true, missionId: plan.missionId, codes: plan.agents.map(a => a.code) });
+  if (plan.launched) return json({ ok: true, already: true, missionId: plan.missionId, codes: plan.agents.map(a => a.code), plan });
 
   // Codes définitifs : à la suite des agents existants
   const count = (await env.DB.prepare("SELECT COUNT(*) AS n FROM agents WHERE user_id = ?").bind(user.id).first()).n;
@@ -93,7 +93,10 @@ export async function launchMission(request, env, user) {
 // GET /api/agents (connecté) : même format CSV que le Google Sheet, avec le code en 8e colonne
 export async function agentsCsv(env, user) {
   const rows = (await env.DB.prepare(
-    "SELECT code, name, mission, status, last_activity, situation, next_run, project FROM agents WHERE user_id = ? ORDER BY created_at"
+    `SELECT a.code, a.name, a.mission, a.status, a.last_activity, a.situation, a.next_run,
+            COALESCE(m.name, a.project) AS project
+     FROM agents a LEFT JOIN missions m ON m.id = a.mission_id
+     WHERE a.user_id = ? ORDER BY a.created_at`
   ).bind(user.id).all()).results;
   const q = v => `"${String(v == null ? "" : v).replace(/"/g, '""')}"`;
   const fmt = ms => ms ? new Date(ms).toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Lisbon" }).replace(",", "") : "—";
