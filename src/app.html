@@ -675,6 +675,7 @@ function openMap() {
   $("mapOverlay").classList.add("open");
   $("mapOverlay").setAttribute("aria-hidden", "false");
   $("closeMapBtn").style.display = "inline-flex";
+  $("closeMapBtn").style.visibility = "";
   closeSideMobile();
 }
 // Observe la carte (même origine) : réduit le bouton quand une fiche d'agent est ouverte
@@ -687,9 +688,23 @@ function watchMap() {
     const hud = doc.getElementById("topHud");
     const update = () => {
       const open = panel.classList.contains("open");
-      if (hud) document.documentElement.style.setProperty("--mini-top", (hud.getBoundingClientRect().bottom + 12) + "px");
-      $("closeMapBtn").classList.toggle("mini", open);
-      $("closeMapBtn").setAttribute("aria-label", "Retour au chat");
+      const btn = $("closeMapBtn");
+      const hudBottom = hud ? hud.getBoundingClientRect().bottom : 120;
+      btn.classList.toggle("mini", open);
+      btn.style.visibility = "";
+      if (open) {
+        const win = $("mapFrame").contentWindow;
+        if (win.innerWidth < 768) {
+          // Fiche en bas d'écran : la bulle se place dans l'espace libre au-dessus, ou se cache s'il n'y en a pas
+          const sheetTop = win.innerHeight - panel.offsetHeight;
+          const free = sheetTop - hudBottom;
+          if (free >= 60) document.documentElement.style.setProperty("--mini-top", (hudBottom + (free - 44) / 2) + "px");
+          else btn.style.visibility = "hidden";
+        } else {
+          document.documentElement.style.setProperty("--mini-top", (hudBottom + 12) + "px");
+        }
+      }
+      btn.setAttribute("aria-label", "Retour au chat");
     };
     mapObserver = new MutationObserver(update);
     mapObserver.observe(panel, { attributes: true, attributeFilter: ["class"] });

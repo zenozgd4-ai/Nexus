@@ -1459,7 +1459,7 @@ function nexusDefaults(a) {
   };
 }
 
-const custState = { code: null, defaults: null, saved: null, draft: null, history: [], openSec: new Set(["goal"]), panel: null };
+const custState = { code: null, defaults: null, saved: null, draft: null, history: [], openSec: new Set(), panel: null };
 const storeKey = code => "nexus.agent." + code;
 function readStore(code) { try { return JSON.parse(localStorage.getItem(storeKey(code))) || null; } catch (_) { return null; } }
 function writeStore(code, data) { try { localStorage.setItem(storeKey(code), JSON.stringify(data)); return true; } catch (_) { return false; } }
@@ -1480,7 +1480,7 @@ function loadCustom(node) {
   custState.history = stored && stored.history ? stored.history : [];
   custState.draft = clone(custState.saved);
   custState.panel = null;
-  custState.openSec = new Set(["goal"]);
+  custState.openSec = new Set();
   renderCustom();
 }
 
