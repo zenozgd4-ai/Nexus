@@ -120,10 +120,13 @@
   @property --fb { syntax: "<length>"; inherits: false; initial-value: 0px; }
   @property --fl { syntax: "<length>"; inherits: false; initial-value: 0px; }
   @property --fr { syntax: "<length>"; inherits: false; initial-value: 0px; }
-  .thread { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 4px 16px 24px;
-    -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 var(--ft), #000 calc(100% - var(--fb)), transparent 100%);
-    mask-image: linear-gradient(to bottom, transparent 0, #000 var(--ft), #000 calc(100% - var(--fb)), transparent 100%);
-    transition: --ft 0.25s ease, --fb 0.25s ease; }
+  /* Le fil passe sous la zone de saisie flottante et s'y efface progressivement */
+  .thread { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 4px 16px calc(var(--ch, 120px) + 20px);
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 var(--ft), #000 calc(100% - var(--ch, 120px) - 36px),
+      rgba(0, 0, 0, 0.35) calc(100% - var(--ch, 120px) * 0.55), transparent calc(100% - 4px));
+    mask-image: linear-gradient(to bottom, transparent 0, #000 var(--ft), #000 calc(100% - var(--ch, 120px) - 36px),
+      rgba(0, 0, 0, 0.35) calc(100% - var(--ch, 120px) * 0.55), transparent calc(100% - 4px));
+    transition: --ft 0.25s ease; }
   .thread.fade-top { --ft: 48px; }
   .thread.fade-bottom { --fb: 28px; }
   .thread-inner { max-width: 740px; margin: 0 auto; display: flex; flex-direction: column; gap: 26px; }
@@ -205,7 +208,7 @@
 
   /* Welcome */
   .welcome { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
-    text-align: center; padding: 0 24px 6vh; }
+    text-align: center; padding: 0 24px calc(var(--ch, 120px) + 6vh); }
   .welcome-core { width: 72px; height: 72px; position: relative; margin-bottom: 18px; }
   .welcome-core img { position: absolute; inset: 0; width: 100%; height: 100%; animation: floaty 5s ease-in-out infinite;
     filter: drop-shadow(0 6px 10px rgba(0,0,0,0.45)); }
@@ -221,7 +224,7 @@
   .welcome h1 { font-size: 26px; font-weight: 600; letter-spacing: -0.015em; }
   .welcome p { color: var(--muted); font-size: 15px; margin-top: 8px; line-height: 1.5; }
 
-  .to-bottom { position: absolute; left: 50%; bottom: 10px; transform: translate(-50%, 10px);
+  .to-bottom { position: absolute; left: 50%; bottom: calc(var(--ch, 120px) + 10px); transform: translate(-50%, 10px);
     width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center;
     background: var(--panel-2); border: 1px solid var(--border-strong); color: var(--text);
     box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45); opacity: 0; pointer-events: none;
@@ -229,7 +232,9 @@
   .to-bottom.show { opacity: 1; pointer-events: auto; transform: translate(-50%, 0); }
 
   /* Composer */
-  .composer-wrap { padding: 6px 12px max(10px, env(safe-area-inset-bottom)); }
+  .composer-wrap { position: absolute; left: 0; right: 0; bottom: 0; z-index: 5; background: none; pointer-events: none;
+    padding: 6px 12px max(10px, env(safe-area-inset-bottom)); }
+  .composer-wrap > * { pointer-events: auto; }
   .suggestions { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; max-width: 740px; margin: 0 auto 10px; padding: 0 2px; }
   .suggestions::-webkit-scrollbar { display: none; }
   .suggestions {
@@ -561,6 +566,15 @@ $("thread").addEventListener("scroll", updateEdgeFades, { passive: true });
 window.addEventListener("resize", updateEdgeFades);
 if (window.ResizeObserver) { const ro = new ResizeObserver(updateEdgeFades); ro.observe($("thread")); ro.observe($("threadInner")); ro.observe($("suggestions")); }
 requestAnimationFrame(updateEdgeFades);
+
+// Hauteur de la zone de saisie flottante : sert au fil, au bouton "descendre" et au fondu
+(function trackComposer() {
+  const wrap = document.querySelector(".composer-wrap"), main = document.querySelector(".main");
+  const set = () => main.style.setProperty("--ch", wrap.offsetHeight + "px");
+  set();
+  if (window.ResizeObserver) new ResizeObserver(set).observe(wrap);
+  window.addEventListener("resize", set);
+})();
 $("suggestions").addEventListener("click", e => {
   const b = e.target.closest(".suggestion");
   if (b) send(SUGGESTIONS[+b.dataset.i].t);
