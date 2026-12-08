@@ -523,85 +523,167 @@
 
   /* ================= Onglets de la fiche d'agent ================= */
   .inspector-panel .panel-body { flex: 1; min-height: 0; }
-  .panel-tabs { display: flex; gap: 4px; padding: 10px 18px 0; border-bottom: 1px solid var(--border-subtle); }
+  .panel-tabs { display: flex; gap: 4px; padding: 6px 18px 0; border-bottom: 1px solid var(--border-subtle); }
   .panel-tab { background: none; border: none; color: var(--text-muted); font: inherit; font-size: 13.5px; font-weight: 600;
-    padding: 10px 12px; border-bottom: 2px solid transparent; margin-bottom: -1px; cursor: pointer; }
+    padding: 10px 12px; border-bottom: 2px solid transparent; margin-bottom: -1px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
   .panel-tab.active { color: var(--amber-bright); border-bottom-color: var(--amber); }
-  .panel-tab .dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--amber); margin-left: 6px; vertical-align: 2px; }
+  .panel-tab .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--amber); }
   [hidden] { display: none !important; }
   @media (max-width: 767px) { .inspector-panel.tall { max-height: 92dvh; height: 92dvh; } }
 
   /* ================= Personnaliser ================= */
-  .cust-intro { font-size: 12.5px; color: var(--text-muted); line-height: 1.5; }
-  .cust-sec { border: 1px solid var(--border-subtle); border-radius: 12px; background: rgba(255,255,255,0.02); }
-  .cust-sec + .cust-sec { margin-top: 0; }
-  .cust-head { width: 100%; display: flex; align-items: center; gap: 10px; padding: 12px; background: none; border: none;
-    color: var(--text-main); font: inherit; text-align: left; cursor: pointer; }
-  .cust-num { width: 22px; height: 22px; border-radius: 7px; display: grid; place-items: center; font-size: 11px; font-weight: 700;
-    color: var(--amber-bright); background: rgba(224,159,90,0.1); border: 1px solid var(--border-amber); flex-shrink: 0; }
-  .cust-title { flex: 1; min-width: 0; font-size: 13.5px; font-weight: 600; }
-  .cust-tag { font-size: 10.5px; font-weight: 600; padding: 2px 7px; border-radius: 6px; white-space: nowrap;
-    color: #a9b7c7; background: rgba(124,142,163,0.14); border: 1px solid rgba(124,142,163,0.3); }
-  .cust-tag.mod { color: var(--amber-bright); background: rgba(224,159,90,0.1); border-color: var(--border-amber); }
-  .cust-chev { color: var(--text-dim); transition: transform 0.2s; flex-shrink: 0; }
-  .cust-sec.open .cust-chev { transform: rotate(180deg); }
-  .cust-body { display: none; padding: 0 12px 12px; flex-direction: column; gap: 12px; }
-  .cust-sec.open .cust-body { display: flex; }
-  .cust-why { font-size: 12px; color: var(--text-muted); line-height: 1.45; padding: 8px 10px; border-radius: 9px;
-    background: rgba(224,159,90,0.05); border: 1px dashed rgba(224,159,90,0.25); }
-  .cust-why b { color: var(--amber); font-weight: 600; }
-  .cust-reset { align-self: flex-start; background: none; border: none; color: var(--amber); font: inherit; font-size: 12px; cursor: pointer; padding: 0; }
-  .fld { display: flex; flex-direction: column; gap: 6px; }
-  .fld > label, .fld .lbl { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-dim); font-weight: 600; }
-  .cust-body .hint { font-size: 11.5px; color: var(--text-dim); line-height: 1.4; }
-  .inp, .sel, .txt { width: 100%; background: #0d1014; border: 1px solid var(--border-subtle); border-radius: 9px; color: var(--text-main);
-    font: inherit; font-size: 16px; padding: 9px 11px; outline: none; }
-  .txt { resize: vertical; min-height: 64px; line-height: 1.45; }
-  .inp:focus, .sel:focus, .txt:focus { border-color: var(--border-amber); }
-  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
-  .chip { background: rgba(255,255,255,0.03); border: 1px solid var(--border-subtle); color: var(--text-muted); font: inherit; font-size: 12.5px;
-    padding: 7px 11px; border-radius: 999px; cursor: pointer; min-height: 34px; }
-  .chip.on { color: var(--amber-bright); background: rgba(224,159,90,0.1); border-color: var(--border-amber); }
-  .tool-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 0; }
-  .tool-row + .tool-row { border-top: 1px solid var(--border-subtle); }
-  .tool-name { font-size: 13.5px; }
-  .seg { display: inline-flex; background: #0d1014; border: 1px solid var(--border-subtle); border-radius: 9px; padding: 2px; flex-shrink: 0; }
-  .seg button { background: none; border: none; color: var(--text-dim); font: inherit; font-size: 11.5px; padding: 6px 9px; border-radius: 7px; cursor: pointer; }
-  .seg button.on { background: rgba(224,159,90,0.14); color: var(--amber-bright); }
-  .seg button.on.off { background: rgba(255,255,255,0.06); color: var(--text-muted); }
-  .auto-row { display: flex; gap: 4px; }
-  .auto-row button { flex: 1; background: #0d1014; border: 1px solid var(--border-subtle); color: var(--text-muted); font: inherit; font-size: 11.5px;
-    padding: 8px 4px; border-radius: 9px; cursor: pointer; line-height: 1.25; }
-  .auto-row button.on { background: rgba(224,159,90,0.12); border-color: var(--border-amber); color: var(--amber-bright); }
-  .switch { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 13.5px; }
-  .switch input { appearance: none; -webkit-appearance: none; width: 40px; height: 24px; border-radius: 12px; background: rgba(255,255,255,0.12);
-    position: relative; cursor: pointer; flex-shrink: 0; transition: background 0.2s; }
-  .switch input::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #c9d1da; transition: transform 0.2s; }
-  .switch input:checked { background: var(--amber); }
-  .switch input:checked::after { transform: translateX(16px); background: #1a1208; }
+  #tabCustom { gap: 10px; padding-bottom: 20px; }
+  .cust-intro { display: flex; gap: 10px; align-items: flex-start; font-size: 12.5px; color: var(--text-muted); line-height: 1.5; padding: 2px 2px 4px; }
+  .cust-intro svg { color: var(--amber); margin-top: 2px; flex-shrink: 0; }
+  .ic { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+  .ic.sm { width: 15px; height: 15px; }
+  .ic.xs { width: 13px; height: 13px; }
 
-  .cust-foot { display: flex; gap: 8px; padding: 12px 18px; border-top: 1px solid var(--border-subtle); background: #101317; }
-  .btn-a { flex: 1; height: 42px; border-radius: 11px; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.03);
-    color: var(--text-main); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+  .cust-sec { border: 1px solid var(--border-subtle); border-radius: 14px; background: rgba(255,255,255,0.018);
+    transition: border-color 0.2s, background 0.2s; }
+  .cust-sec.open { border-color: rgba(224,159,90,0.28); background: rgba(224,159,90,0.025); }
+  .cust-head { width: 100%; display: flex; align-items: center; gap: 12px; padding: 12px; background: none; border: none;
+    color: var(--text-main); font: inherit; text-align: left; cursor: pointer; min-height: 60px; }
+  .cust-icon { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; flex-shrink: 0;
+    color: #9fb0c4; background: rgba(124,142,163,0.1); border: 1px solid rgba(124,142,163,0.18); transition: color 0.2s, background 0.2s, border-color 0.2s; }
+  .cust-sec.open .cust-icon, .cust-sec.mod .cust-icon { color: var(--amber-bright); background: rgba(224,159,90,0.1); border-color: var(--border-amber); }
+  .cust-txt { flex: 1; min-width: 0; }
+  .cust-title { font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 7px; }
+  .cust-sum { font-size: 12px; color: var(--text-muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mod-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--amber); box-shadow: 0 0 8px rgba(224,159,90,0.6); }
+  .cust-chev { color: var(--text-dim); transition: transform 0.25s; flex-shrink: 0; }
+  .cust-sec.open .cust-chev { transform: rotate(180deg); }
+  .cust-collapse { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.28s cubic-bezier(0.22, 1, 0.36, 1); }
+  .cust-sec.open .cust-collapse { grid-template-rows: 1fr; }
+  .cust-inner { overflow: hidden; min-height: 0; }
+  .cust-body { padding: 2px 12px 14px; display: flex; flex-direction: column; gap: 14px; }
+
+  .cust-why { display: flex; gap: 9px; font-size: 12px; color: var(--text-muted); line-height: 1.45; padding: 9px 11px; border-radius: 10px;
+    background: rgba(255,255,255,0.025); border: 1px solid var(--border-subtle); }
+  .cust-why svg { color: var(--amber); margin-top: 1px; }
+  .cust-why b { color: var(--text-main); font-weight: 600; }
+  .cust-reset { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; background: none; border: none; color: var(--amber);
+    font: inherit; font-size: 12.5px; cursor: pointer; padding: 4px 0; }
+
+  .fld { display: flex; flex-direction: column; gap: 7px; }
+  .lbl { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-dim); font-weight: 600; }
+  .cust-body .hint { font-size: 11.5px; color: var(--text-dim); line-height: 1.4; }
+  .inp, .txt { width: 100%; background: #0d1014; border: 1px solid var(--border-subtle); border-radius: 10px; color: var(--text-main);
+    font: inherit; font-size: 16px; padding: 10px 12px; outline: none; transition: border-color 0.15s; }
+  .txt { resize: none; min-height: 72px; line-height: 1.45; }
+  .inp:focus, .txt:focus { border-color: var(--border-amber); }
+  .inp::placeholder, .txt::placeholder { color: var(--text-dim); }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+  /* Liste déroulante intégrée */
+  .dd { position: relative; }
+  .dd-btn { width: 100%; display: flex; align-items: center; gap: 8px; background: #0d1014; border: 1px solid var(--border-subtle);
+    border-radius: 10px; color: var(--text-main); font: inherit; font-size: 14.5px; padding: 0 12px; height: 44px; cursor: pointer; text-align: left; }
+  .dd-btn span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .dd-btn .ic { color: var(--text-dim); transition: transform 0.2s; }
+  .dd.open .dd-btn { border-color: var(--border-amber); }
+  .dd.open .dd-btn .ic { transform: rotate(180deg); }
+  .dd-list { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.22s ease; }
+  .dd.open .dd-list { grid-template-rows: 1fr; }
+  .dd-scroll { overflow: hidden; min-height: 0; }
+  .dd-opts { margin-top: 6px; border: 1px solid var(--border-subtle); border-radius: 10px; background: #12161b; padding: 4px; max-height: 232px; overflow-y: auto; }
+  .dd-opt { width: 100%; display: flex; align-items: center; gap: 10px; background: none; border: none; color: var(--text-main);
+    font: inherit; font-size: 14px; text-align: left; padding: 0 10px; min-height: 42px; border-radius: 8px; cursor: pointer; }
+  .dd-opt:hover { background: rgba(255,255,255,0.05); }
+  .dd-opt .sub { display: block; font-size: 11.5px; color: var(--text-dim); }
+  .dd-opt .t { flex: 1; padding: 6px 0; }
+  .dd-opt .ic { color: var(--amber-bright); opacity: 0; }
+  .dd-opt.on { color: var(--amber-bright); }
+  .dd-opt.on .ic { opacity: 1; }
+
+  /* Pastilles */
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; background: rgba(255,255,255,0.03); border: 1px solid var(--border-subtle);
+    color: var(--text-muted); font: inherit; font-size: 13px; padding: 0 12px; border-radius: 999px; cursor: pointer; min-height: 36px; transition: all 0.15s; }
+  .chip .ic { width: 13px; height: 13px; display: none; }
+  .chip.on { color: var(--amber-bright); background: rgba(224,159,90,0.1); border-color: var(--border-amber); }
+  .chip.on .ic { display: block; }
+
+  /* Outils */
+  .tools { display: flex; flex-direction: column; border: 1px solid var(--border-subtle); border-radius: 12px; overflow: hidden; }
+  .tool-row { display: flex; align-items: center; gap: 10px; padding: 9px 10px; background: rgba(255,255,255,0.015); }
+  .tool-row + .tool-row { border-top: 1px solid var(--border-subtle); }
+  .tool-ic { width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; color: var(--text-dim); background: rgba(255,255,255,0.04); flex-shrink: 0; }
+  .tool-row.active .tool-ic { color: var(--amber-bright); background: rgba(224,159,90,0.1); }
+  .tool-name { flex: 1; min-width: 0; font-size: 13.5px; }
+  .seg { display: inline-flex; background: #0d1014; border: 1px solid var(--border-subtle); border-radius: 9px; padding: 2px; flex-shrink: 0; }
+  .seg button { background: none; border: none; color: var(--text-dim); font: inherit; font-size: 12px; padding: 0 9px; height: 30px; border-radius: 7px; cursor: pointer; }
+  .seg button.on { background: rgba(224,159,90,0.15); color: var(--amber-bright); }
+  .seg button.on.off { background: rgba(255,255,255,0.07); color: var(--text-muted); }
+
+  /* Autonomie */
+  .auto-track { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .auto-step { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 4px; border-radius: 11px; cursor: pointer;
+    background: #0d1014; border: 1px solid var(--border-subtle); color: var(--text-dim); font: inherit; font-size: 11.5px; line-height: 1.2; text-align: center; }
+  .auto-step.reached { color: var(--text-muted); }
+  .auto-step.on { color: var(--amber-bright); background: rgba(224,159,90,0.1); border-color: var(--border-amber); }
+  .auto-bar { display: flex; gap: 4px; }
+  .auto-bar i { flex: 1; height: 4px; border-radius: 2px; background: rgba(255,255,255,0.08); }
+  .auto-bar i.on { background: var(--amber); }
+  .auto-desc { font-size: 12.5px; color: var(--text-muted); }
+
+  /* Interrupteurs */
+  .switch { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 0; cursor: pointer; }
+  .switch .t { font-size: 13.5px; }
+  .switch .sub { display: block; font-size: 11.5px; color: var(--text-dim); margin-top: 2px; }
+  .switch input { appearance: none; -webkit-appearance: none; width: 42px; height: 26px; border-radius: 13px; background: rgba(255,255,255,0.12);
+    position: relative; cursor: pointer; flex-shrink: 0; transition: background 0.2s; margin: 0; }
+  .switch input::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #c9d1da;
+    transition: transform 0.2s; box-shadow: 0 1px 3px rgba(0,0,0,0.4); }
+  .switch input:checked { background: var(--amber); }
+  .switch input:checked::after { transform: translateX(16px); background: #fff; }
+
+  /* Compteur */
+  .stepper { display: flex; align-items: center; background: #0d1014; border: 1px solid var(--border-subtle); border-radius: 10px; height: 44px; overflow: hidden; }
+  .stepper button { width: 40px; height: 100%; background: none; border: none; color: var(--text-muted); cursor: pointer; display: grid; place-items: center; flex-shrink: 0; }
+  .stepper button:active { background: rgba(255,255,255,0.06); }
+  .stepper input { flex: 1; min-width: 0; width: 100%; background: none; border: none; outline: none; color: var(--text-main); font: inherit; font-size: 16px;
+    text-align: center; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; -moz-appearance: textfield; }
+  .stepper input::-webkit-outer-spin-button, .stepper input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  .stepper .unit { font-size: 13px; color: var(--text-dim); margin-right: 2px; }
+
+  /* Pied de la fiche */
+  .cust-foot { border-top: 1px solid var(--border-subtle); background: #101317; }
+  .cust-dirty { display: flex; align-items: center; gap: 8px; padding: 9px 18px; font-size: 12.5px; color: var(--amber-bright);
+    background: rgba(224,159,90,0.07); border-bottom: 1px solid rgba(224,159,90,0.18); }
+  .cust-dirty .grow { flex: 1; }
+  .cust-dirty button { background: none; border: none; font: inherit; font-size: 12.5px; color: var(--text-muted); cursor: pointer; padding: 4px 6px; }
+  .cust-dirty button.strong { color: var(--amber-bright); font-weight: 600; }
+  .cust-actions { display: flex; gap: 8px; padding: 12px 18px; }
+  .btn-a { flex: 1; height: 44px; border-radius: 12px; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.03);
+    color: var(--text-main); font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
   .btn-a.primary { background: var(--amber); border-color: var(--amber); color: #1a1208; }
-  .btn-a.primary:disabled { opacity: 0.45; cursor: default; }
-  .test-box { border: 1px solid var(--border-amber); border-radius: 12px; padding: 12px; background: rgba(224,159,90,0.05); }
-  .test-box .t { font-size: 13px; font-weight: 700; color: var(--amber-bright); margin-bottom: 8px; display: flex; justify-content: space-between; gap: 8px; }
-  .test-step { font-size: 12.5px; color: var(--text-main); line-height: 1.5; display: flex; gap: 8px; animation: stepIn 0.25s ease both; }
-  .test-step .ic { color: var(--amber); flex-shrink: 0; }
+  .btn-a.primary:disabled { opacity: 0.4; cursor: default; }
+
+  /* Test et historique */
+  .test-box { border: 1px solid var(--border-amber); border-radius: 14px; padding: 12px; background: rgba(224,159,90,0.05); }
+  .test-head { display: flex; align-items: center; gap: 8px; font-size: 13.5px; font-weight: 700; color: var(--amber-bright); margin-bottom: 10px; }
+  .test-head .grow { flex: 1; }
+  .icon-close { width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; background: none; border: none; color: var(--text-muted); cursor: pointer; }
+  .test-step { font-size: 12.5px; color: var(--text-main); line-height: 1.5; display: flex; gap: 9px; padding: 4px 0; animation: stepIn 0.25s ease both; }
+  .test-step .ic { color: #7fc99a; margin-top: 1px; }
   .test-step.warn .ic { color: #f0a35e; }
-  .test-note { font-size: 11.5px; color: var(--text-dim); margin-top: 8px; }
+  .test-sum { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  .test-pill { font-size: 11.5px; padding: 4px 9px; border-radius: 999px; background: rgba(255,255,255,0.05); color: var(--text-muted); }
+  .test-pill.warn { background: rgba(240,163,94,0.12); color: #f0a35e; }
+  .test-note { font-size: 11.5px; color: var(--text-dim); margin-top: 8px; display: flex; align-items: center; gap: 6px; }
   @keyframes stepIn { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
   .hist-item { display: flex; align-items: center; gap: 10px; padding: 10px 0; }
   .hist-item + .hist-item { border-top: 1px solid var(--border-subtle); }
   .hist-item .w { flex: 1; min-width: 0; }
   .hist-item .l { font-size: 13px; }
   .hist-item .d { font-size: 11.5px; color: var(--text-dim); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
-  .hist-item button { background: none; border: 1px solid var(--border-subtle); color: var(--text-main); font: inherit; font-size: 12px; padding: 6px 10px; border-radius: 8px; cursor: pointer; }
+  .hist-item button { background: none; border: 1px solid var(--border-subtle); color: var(--text-main); font: inherit; font-size: 12px; padding: 0 12px; height: 34px; border-radius: 9px; cursor: pointer; }
   .cust-toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translate(-50%, 8px); z-index: 40;
+    display: inline-flex; align-items: center; gap: 8px;
     background: #20262e; border: 1px solid rgba(255,255,255,0.12); color: var(--text-main); font-size: 13px; padding: 9px 14px; border-radius: 10px;
     opacity: 0; pointer-events: none; transition: opacity 0.2s, transform 0.2s; }
+  .cust-toast .ic { color: #7fc99a; }
   .cust-toast.show { opacity: 1; transform: translate(-50%, 0); }
 </style>
 </head>
@@ -718,13 +800,12 @@
   </div>
   <div class="panel-body" id="tabCustom" hidden></div>
   <div class="cust-foot" id="customFoot" hidden>
-    <button class="btn-a" id="custTestBtn">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 4 14 8-14 8Z"/></svg>Tester
-    </button>
-    <button class="btn-a" id="custHistBtn">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg>Historique
-    </button>
-    <button class="btn-a primary" id="custSaveBtn" disabled>Enregistrer</button>
+    <div class="cust-dirty" id="custDirty" hidden></div>
+    <div class="cust-actions">
+      <button class="btn-a" id="custTestBtn"><svg class="ic sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 4 14 8-14 8z"/></svg>Tester</button>
+      <button class="btn-a" id="custHistBtn"><svg class="ic sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg>Historique</button>
+      <button class="btn-a primary" id="custSaveBtn" disabled>Enregistrer</button>
+    </div>
   </div>
 </aside>
 <div class="cust-toast" id="custToast"></div>
@@ -1375,6 +1456,7 @@ function openInspector(node) {
 }
 
 function closeInspector() {
+  if (typeof custBeforeClose === "function" && !custBeforeClose()) return;
   selectedNode = null;
   inspectorPanel.classList.remove("open");
   inspectorPanel.setAttribute("aria-hidden", "true");
@@ -1386,15 +1468,70 @@ document.getElementById("closePanelBtn").addEventListener("click", closeInspecto
 // =====================================================================
 // Personnalisation des agents (démo : enregistrée dans ce navigateur)
 // =====================================================================
+const IC = {
+  goal: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
+  context: '<path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/>',
+  tools: '<path d="M9 2v6M15 2v6M7 8h10v4a5 5 0 0 1-10 0z"/><path d="M12 17v5"/>',
+  autonomy: '<path d="M3.5 18a9 9 0 1 1 17 0"/><path d="m12 14 4-5"/><circle cx="12" cy="14" r="1.2"/>',
+  schedule: '<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4M12 13v3l2 1"/>',
+  alerts: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
+  reports: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/>',
+  budget: '<path d="M20 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0 0 4h15v13H5a2 2 0 0 1-2-2V5"/><path d="M16 13.5h.01"/>',
+  memory: '<path d="m12 2 10 5-10 5L2 7z"/><path d="m2 12 10 5 10-5M2 17l10 5 10-5"/>',
+  escalation: '<circle cx="6" cy="18" r="3"/><circle cx="18" cy="6" r="3"/><path d="M6 3v12M18 9a9 9 0 0 1-9 9"/>',
+  web: '<circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20 15 15 0 0 1 0-20"/>',
+  card: '<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/>',
+  cloud: '<path d="M17.5 19a4.5 4.5 0 1 0-1.4-8.8A6 6 0 0 0 4 12a4 4 0 0 0 .5 7z"/>',
+  branch: '<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="8" r="3"/><path d="M6 9v6M18 11a6 6 0 0 1-6 6H9"/>',
+  mail: '<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 6-10 7L2 6"/>',
+  table: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/>',
+  browser: '<rect x="2" y="4" width="20" height="16" rx="2"/><path d="M2 9h20M6 6.5h.01M9 6.5h.01"/>',
+  eye: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  bulb: '<path d="M9 18h6M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/>',
+  shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/>',
+  zap: '<path d="M13 2 3 14h9l-1 8 10-12h-9z"/>',
+  chev: '<path d="m6 9 6 6 6-6"/>',
+  check: '<path d="M20 6 9 17l-5-5"/>',
+  checkCircle: '<circle cx="12" cy="12" r="10"/><path d="m8 12 3 3 5-6"/>',
+  warn: '<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/>',
+  reset: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>',
+  x: '<path d="M18 6 6 18M6 6l12 12"/>',
+  minus: '<path d="M5 12h14"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  spark: '<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 17l.8 2.2L22 20l-2.2.8L19 23l-.8-2.2L16 20l2.2-.8z"/>',
+  play: '<path d="m6 4 14 8-14 8z"/>',
+  history: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/>',
+  thumbUp: '<path d="M7 10v11H4V10z"/><path d="M7 10l4-8a3 3 0 0 1 3 3v4h5.5a2 2 0 0 1 2 2.3l-1.4 8A2 2 0 0 1 18.1 21H7"/>',
+  thumbDown: '<path d="M17 14V3h3v11z"/><path d="M17 14l-4 8a3 3 0 0 1-3-3v-4H4.5a2 2 0 0 1-2-2.3l1.4-8A2 2 0 0 1 5.9 3H17"/>'
+};
+const svg = (name, cls = "") => `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hidden="true">${IC[name]}</svg>`;
+
 const AUTONOMY_LEVELS = [
-  ["Observer", "Regarde et rapporte"],
-  ["Suggérer", "Propose, tu décides"],
-  ["Agir avec accord", "Agit après validation"],
-  ["Agir seul", "Agit seul, sauf pour les actions ci-dessous"]
+  { l: "Observer", d: "Regarde et te fait un rapport, sans rien proposer.", ic: "eye" },
+  { l: "Suggérer", d: "Propose des actions, c'est toi qui décides.", ic: "bulb" },
+  { l: "Avec accord", d: "Agit après ta validation.", ic: "shield" },
+  { l: "Agir seul", d: "Agit seul, sauf pour les actions ci-dessous.", ic: "zap" }
 ];
-const TOOLS = ["Site web", "Stripe", "Cloudflare", "GitHub", "Gmail", "Google Sheets", "Navigateur"];
+const TOOLS = [
+  ["Site web", "web"], ["Stripe", "card"], ["Cloudflare", "cloud"], ["GitHub", "branch"],
+  ["Gmail", "mail"], ["Google Sheets", "table"], ["Navigateur", "browser"]
+];
 const SENSITIVE = ["Envoyer un email", "Paiement ou remboursement", "Supprimer des données", "Déployer du code", "Publier en ligne"];
 const TRIGGERS = ["Panne du site", "Paiement échoué", "Email important", "Nouveau déploiement", "Erreur en production"];
+const TIMES = Array.from({ length: 48 }, (_, i) => String(Math.floor(i / 2)).padStart(2, "0") + ":" + (i % 2 ? "30" : "00"));
+const DD_OPTIONS = {
+  "schedule.type": [["Permanent", "Tourne en continu selon le planning"], ["Temporaire", "S'arrête une fois la mission terminée"]],
+  "schedule.freq": ["5 min", "15 min", "Toutes les heures", "2 fois par jour", "Tous les jours", "Toutes les semaines"],
+  "schedule.time": TIMES,
+  "alerts.level": [["Tout", "Chaque résultat"], ["Important et critique", "Ce qui demande ton attention"], ["Critique seulement", "Uniquement les urgences"]],
+  "alerts.quietFrom": TIMES,
+  "alerts.quietTo": TIMES,
+  "reports.lang": ["Français", "English", "Español", "العربية"],
+  "reports.tone": ["Direct", "Détaillé", "Amical"],
+  "reports.length": ["Court", "Moyen", "Complet"],
+  "budget.model": [["Rapide et économique", "Idéal pour la surveillance et les rapports"], ["Équilibré", "Bon compromis qualité et coût"], ["Puissant", "Pour l'analyse et le code"]],
+  "escalation.onFail": ["Me prévenir tout de suite", "Réessayer 2 fois puis me prévenir", "Passer le relais à Nexus"]
+};
 const SECTIONS = [
   { id: "goal", t: "Objectif et réussite" },
   { id: "context", t: "Contexte" },
@@ -1409,6 +1546,7 @@ const SECTIONS = [
 ];
 const custEsc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const clone = o => JSON.parse(JSON.stringify(o));
+const euro = n => (Math.round((+n || 0) * 100) / 100).toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " €";
 
 // Réglages proposés par Nexus à partir de la mission de l'agent
 function nexusDefaults(a) {
@@ -1416,17 +1554,22 @@ function nexusDefaults(a) {
   const has = (...w) => w.some(x => m.includes(x));
   const permanent = (a.nextRun || "").toLowerCase() === "permanent" || has("chaque", "continu", "quotidien", "surveille", "toutes les", "matin et soir", "par jour");
   const tools = {};
-  TOOLS.forEach(t => { tools[t] = "off"; });
-  const why = { tools: [] };
-  if (has("site", "surveill", "panne", ".app")) { tools["Site web"] = "read"; why.tools.push("Site web pour tester la disponibilité"); }
-  if (has("stripe", "paiement", "webhook")) { tools["Stripe"] = "read"; why.tools.push("Stripe en lecture seule"); }
-  if (has("cloudflare", "trafic", "domaine")) { tools["Cloudflare"] = "read"; why.tools.push("Cloudflare pour le trafic et les erreurs"); }
-  if (has("code", "github", "réglages", "2fa", "déploie")) { tools["GitHub"] = "read"; why.tools.push("GitHub pour lire le code"); }
-  if (has("mail", "email", "boîte")) { tools["Gmail"] = has("vide", "nettoy") ? "write" : "read"; why.tools.push(has("vide", "nettoy") ? "Gmail en écriture pour trier" : "Gmail en lecture seule"); }
-  if (has("tableau", "sheet", "tracker")) { tools["Google Sheets"] = "write"; why.tools.push("Google Sheets pour mettre à jour le tableau"); }
-  if (has("commentaire", "instagram", "tiktok", "youtube", "linkedin", "x,", "reddit")) { tools["Navigateur"] = "read"; why.tools.push("Navigateur en lecture pour les réseaux"); }
+  TOOLS.forEach(([t]) => { tools[t] = "off"; });
+  const why = [];
+  if (has("site", "surveill", "panne", ".app")) { tools["Site web"] = "read"; why.push("le site pour tester sa disponibilité"); }
+  if (has("stripe", "paiement", "webhook")) { tools["Stripe"] = "read"; why.push("Stripe en lecture seule"); }
+  if (has("cloudflare", "trafic", "domaine")) { tools["Cloudflare"] = "read"; why.push("Cloudflare pour le trafic et les erreurs"); }
+  if (has("code", "github", "réglages", "2fa", "déploie")) { tools["GitHub"] = "read"; why.push("GitHub pour lire le code"); }
+  if (has("mail", "email", "boîte")) {
+    const clean = has("vide", "nettoy");
+    tools["Gmail"] = clean ? "write" : "read";
+    why.push(clean ? "Gmail en écriture pour trier" : "Gmail en lecture seule");
+  }
+  if (has("tableau", "sheet", "tracker")) { tools["Google Sheets"] = "write"; why.push("Google Sheets pour mettre à jour le tableau"); }
+  if (has("commentaire", "instagram", "tiktok", "youtube", "linkedin", "reddit")) { tools["Navigateur"] = "read"; why.push("le navigateur en lecture pour les réseaux"); }
   const write = Object.values(tools).includes("write");
-  const freq = has("15 min") ? "15 min" : has("heure", "horaire") ? "Toutes les heures" : has("matin et soir") ? "2 fois par jour" : has("quotidien", "par jour", "chaque jour") ? "Tous les jours" : has("continu", "24/7") ? "5 min" : "Tous les jours";
+  const freq = has("15 min") ? "15 min" : has("heure", "horaire") ? "Toutes les heures" : has("matin et soir") ? "2 fois par jour"
+    : has("quotidien", "par jour", "chaque jour") ? "Tous les jours" : has("continu", "24/7") ? "5 min" : "Tous les jours";
   const triggers = [];
   if (has("site", "panne", "surveill")) triggers.push("Panne du site");
   if (has("stripe", "paiement")) triggers.push("Paiement échoué");
@@ -1445,28 +1588,58 @@ function nexusDefaults(a) {
       escalation: { onFail: "Réessayer 2 fois puis me prévenir", handoff: [] }
     },
     why: {
-      goal: "Nexus a repris la mission telle qu'elle est décrite et propose un critère simple pour mesurer la réussite.",
-      context: write ? "Cet agent peut écrire, donc Nexus ajoute une règle de prudence par défaut." : "Cet agent n'a besoin que de lire : Nexus interdit toute modification.",
-      tools: why.tools.length ? "Nexus active uniquement ce que la mission demande : " + why.tools.join(", ") + "." : "Aucun outil détecté dans la mission : à toi de choisir.",
+      goal: "Nexus reprend la mission telle qu'elle est décrite et propose un critère simple pour mesurer la réussite.",
+      context: write ? "Cet agent peut écrire dans tes outils : Nexus ajoute une règle de prudence." : "Cet agent n'a besoin que de lire : Nexus interdit toute modification.",
+      tools: why.length ? "Nexus active seulement ce que la mission demande : " + why.join(", ") + "." : "Aucun outil détecté dans la mission : choisis ceux dont l'agent a besoin.",
       autonomy: write ? "L'agent écrit dans tes outils : il agit, mais seulement avec ton accord." : "L'agent ne fait que lire : il propose, tu décides.",
       schedule: permanent ? "Mission récurrente détectée : agent permanent, fréquence « " + freq + " »." : "Mission ponctuelle : l'agent s'arrête une fois le travail terminé.",
-      alerts: "Notifications seulement, avec des heures calmes la nuit pour ne pas te déranger.",
+      alerts: "Notifications uniquement, avec des heures calmes la nuit pour ne pas te déranger.",
       reports: "Des rapports courts et directs, en français.",
-      budget: "Un plafond prudent pour que le coût reste sous contrôle.",
-      memory: "L'agent retient ses résultats et apprend de tes 👍 👎.",
+      budget: "Un plafond prudent pour garder le coût sous contrôle.",
+      memory: "L'agent retient ses résultats et s'améliore grâce à tes retours.",
       escalation: "En cas d'échec, il réessaie avant de te prévenir."
     }
   };
 }
 
-const custState = { code: null, defaults: null, saved: null, draft: null, history: [], openSec: new Set(), panel: null };
+// Résumé affiché sous le titre quand la section est fermée
+function summary(id, v) {
+  const cut = (s, n = 60) => (s || "").length > n ? s.slice(0, n) + "…" : (s || "");
+  switch (id) {
+    case "goal": return cut(v.success) || "Aucun critère";
+    case "context": {
+      const parts = [];
+      if (v.business.trim()) parts.push("Business décrit");
+      const refs = v.refs.split("\n").filter(x => x.trim()).length;
+      if (refs) parts.push(refs + (refs > 1 ? " références" : " référence"));
+      const rules = v.rules.split("\n").filter(x => x.trim()).length;
+      if (rules) parts.push(rules + (rules > 1 ? " règles" : " règle"));
+      return parts.join(" · ") || "Rien de renseigné";
+    }
+    case "tools": {
+      const on = Object.entries(v).filter(([, m]) => m !== "off").map(([t, m]) => t + (m === "write" ? " (écriture)" : ""));
+      return on.length ? on.join(" · ") : "Aucun outil activé";
+    }
+    case "autonomy": return AUTONOMY_LEVELS[v.level].l + " · accord pour " + v.approvals.length + " action" + (v.approvals.length > 1 ? "s" : "");
+    case "schedule": return [v.type, v.freq, "à " + v.time].join(" · ");
+    case "alerts": return (v.channels.join(" + ") || "Aucun canal") + " · " + v.level;
+    case "reports": return [v.lang, v.tone, v.length].join(" · ");
+    case "budget": return euro(v.perRun) + " / passage · " + euro(v.perMonth).replace(",00", "") + " / mois";
+    case "memory": return [v.remember ? "Mémoire activée" : "Sans mémoire", v.feedback ? "apprend de tes retours" : null].filter(Boolean).join(" · ");
+    case "escalation": return v.onFail + (v.handoff.length ? " · relais vers " + v.handoff.length : "");
+  }
+  return "";
+}
+
+const custState = { code: null, defaults: null, saved: null, draft: null, history: [], open: null, panel: null, confirmClose: false };
 const storeKey = code => "nexus.agent." + code;
 function readStore(code) { try { return JSON.parse(localStorage.getItem(storeKey(code))) || null; } catch (_) { return null; } }
 function writeStore(code, data) { try { localStorage.setItem(storeKey(code), JSON.stringify(data)); return true; } catch (_) { return false; } }
 
 function custToast(msg) {
   const t = document.getElementById("custToast");
-  t.textContent = msg; t.classList.add("show");
+  t.innerHTML = svg("checkCircle", "sm") + "<span>" + custEsc(msg) + "</span>";
+  t.classList.add("show");
   clearTimeout(custToast._t); custToast._t = setTimeout(() => t.classList.remove("show"), 1800);
 }
 
@@ -1474,152 +1647,231 @@ function loadCustom(node) {
   const d = nexusDefaults(node);
   const stored = readStore(node.code);
   custState.code = node.code;
-  custState.node = node;
   custState.defaults = d;
   custState.saved = stored && stored.current ? stored.current : clone(d.s);
   custState.history = stored && stored.history ? stored.history : [];
   custState.draft = clone(custState.saved);
+  custState.open = null;
   custState.panel = null;
-  custState.openSec = new Set();
+  custState.confirmClose = false;
   renderCustom();
 }
 
 const secModified = id => JSON.stringify(custState.draft[id]) !== JSON.stringify(custState.defaults.s[id]);
-const isDirty = () => JSON.stringify(custState.draft) !== JSON.stringify(custState.saved);
+const isDirty = () => !!custState.draft && JSON.stringify(custState.draft) !== JSON.stringify(custState.saved);
 
-function chipsHtml(sec, key, options, selected) {
-  return `<div class="chips">${options.map(o => `<button type="button" class="chip${selected.includes(o) ? " on" : ""}" data-chip="${sec}.${key}" data-v="${custEsc(o)}">${custEsc(o)}</button>`).join("")}</div>`;
+// ---------- Composants ----------
+function ddHtml(path, val) {
+  const opts = DD_OPTIONS[path].map(o => Array.isArray(o) ? o : [o, ""]);
+  return `<div class="dd" data-dd="${path}">
+    <button type="button" class="dd-btn" aria-haspopup="listbox"><span>${custEsc(val)}</span>${svg("chev", "sm")}</button>
+    <div class="dd-list"><div class="dd-scroll"><div class="dd-opts" role="listbox">
+      ${opts.map(([o, sub]) => `<button type="button" class="dd-opt${o === val ? " on" : ""}" data-v="${custEsc(o)}" role="option">
+        <span class="t">${custEsc(o)}${sub ? `<span class="sub">${custEsc(sub)}</span>` : ""}</span>${svg("check", "sm")}</button>`).join("")}
+    </div></div></div>
+  </div>`;
 }
-function selHtml(sec, key, options, val) {
-  return `<select class="sel" data-f="${sec}.${key}">${options.map(o => `<option${o === val ? " selected" : ""}>${custEsc(o)}</option>`).join("")}</select>`;
+function chipsHtml(path, options, selected) {
+  return `<div class="chips">${options.map(o => `<button type="button" class="chip${selected.includes(o) ? " on" : ""}" data-chip="${path}" data-v="${custEsc(o)}">${svg("check", "xs")}${custEsc(o)}</button>`).join("")}</div>`;
+}
+function stepperHtml(path, val, step, unit) {
+  return `<div class="stepper" data-stepper="${path}" data-step="${step}">
+    <button type="button" data-dir="-1" aria-label="Diminuer">${svg("minus", "sm")}</button>
+    <input type="number" inputmode="decimal" min="0" step="${step}" data-f="${path}" value="${custEsc(val)}" />
+    <span class="unit">${unit}</span>
+    <button type="button" data-dir="1" aria-label="Augmenter">${svg("plus", "sm")}</button>
+  </div>`;
+}
+function switchHtml(path, on, label, sub) {
+  return `<label class="switch"><span><span class="t">${label}</span>${sub ? `<span class="sub">${sub}</span>` : ""}</span><input type="checkbox" data-f="${path}"${on ? " checked" : ""} /></label>`;
 }
 
 function sectionBody(id, v) {
   switch (id) {
     case "goal": return `
-      <div class="fld"><label>Mission</label><textarea class="txt" data-f="goal.mission">${custEsc(v.mission)}</textarea></div>
-      <div class="fld"><label>Critère de réussite</label><input class="inp" data-f="goal.success" value="${custEsc(v.success)}" /></div>`;
+      <div class="fld"><span class="lbl">Mission</span><textarea class="txt" rows="3" data-f="goal.mission">${custEsc(v.mission)}</textarea></div>
+      <div class="fld"><span class="lbl">Critère de réussite</span><input class="inp" data-f="goal.success" value="${custEsc(v.success)}" /></div>`;
     case "context": return `
-      <div class="fld"><label>À propos de ton business</label><textarea class="txt" data-f="context.business" placeholder="Ex. SaaS de gestion pour artisans, 300 clients, offre à 29 €/mois">${custEsc(v.business)}</textarea></div>
-      <div class="fld"><label>Documents et liens de référence</label><textarea class="txt" data-f="context.refs" placeholder="Un lien par ligne">${custEsc(v.refs)}</textarea></div>
-      <div class="fld"><label>Règles à respecter</label><textarea class="txt" data-f="context.rules" placeholder="Ex. ne jamais rembourser plus de 50 €, tutoyer les clients">${custEsc(v.rules)}</textarea></div>`;
-    case "tools": return `<div>${TOOLS.map(t => `
-      <div class="tool-row"><span class="tool-name">${t}</span>
-        <span class="seg">${[["off", "Désactivé"], ["read", "Lecture"], ["write", "Écriture"]].map(([k, l]) =>
-          `<button type="button" class="${v[t] === k ? "on" + (k === "off" ? " off" : "") : ""}" data-tool="${t}" data-v="${k}">${l}</button>`).join("")}</span>
-      </div>`).join("")}</div>
-      <div class="hint">Les connexions réelles (OAuth) arriveront avec le backend.</div>`;
+      <div class="fld"><span class="lbl">À propos de ton business</span><textarea class="txt" data-f="context.business" placeholder="Ex. SaaS de gestion pour artisans, 300 clients, offre à 29 € par mois">${custEsc(v.business)}</textarea></div>
+      <div class="fld"><span class="lbl">Documents et liens de référence</span><textarea class="txt" data-f="context.refs" placeholder="Un lien par ligne">${custEsc(v.refs)}</textarea></div>
+      <div class="fld"><span class="lbl">Règles à respecter</span><textarea class="txt" data-f="context.rules" placeholder="Une règle par ligne. Ex. ne jamais rembourser plus de 50 €">${custEsc(v.rules)}</textarea></div>`;
+    case "tools": return `
+      <div class="tools">${TOOLS.map(([t, ic]) => `
+        <div class="tool-row${v[t] !== "off" ? " active" : ""}" data-toolrow="${t}"><span class="tool-ic">${svg(ic, "sm")}</span><span class="tool-name">${t}</span>
+          <span class="seg">${[["off", "Off"], ["read", "Lecture"], ["write", "Écriture"]].map(([k, l]) =>
+            `<button type="button" class="${v[t] === k ? "on" + (k === "off" ? " off" : "") : ""}" data-tool="${t}" data-v="${k}">${l}</button>`).join("")}</span>
+        </div>`).join("")}</div>
+      <div class="hint">Les connexions réelles à tes comptes arriveront avec le backend.</div>`;
     case "autonomy": return `
       <div class="fld"><span class="lbl">Niveau d'autonomie</span>
-        <div class="auto-row">${AUTONOMY_LEVELS.map(([l], i) => `<button type="button" class="${v.level === i ? "on" : ""}" data-auto="${i}">${l}</button>`).join("")}</div>
-        <span class="hint">${AUTONOMY_LEVELS[v.level][1]}</span></div>
-      <div class="fld"><span class="lbl">Toujours demander mon accord pour</span>${chipsHtml("autonomy", "approvals", SENSITIVE, v.approvals)}</div>`;
+        <div class="auto-track">${AUTONOMY_LEVELS.map((a, i) => `<button type="button" class="auto-step${v.level === i ? " on" : ""}${i < v.level ? " reached" : ""}" data-auto="${i}">${svg(a.ic, "sm")}${a.l}</button>`).join("")}</div>
+        <div class="auto-bar">${[0, 1, 2, 3].map(i => `<i class="${i <= v.level ? "on" : ""}"></i>`).join("")}</div>
+        <div class="auto-desc">${AUTONOMY_LEVELS[v.level].d}</div>
+      </div>
+      <div class="fld"><span class="lbl">Toujours demander mon accord pour</span>${chipsHtml("autonomy.approvals", SENSITIVE, v.approvals)}</div>`;
     case "schedule": return `
+      <div class="fld"><span class="lbl">Type de mission</span>${ddHtml("schedule.type", v.type)}</div>
       <div class="row2">
-        <div class="fld"><label>Type</label>${selHtml("schedule", "type", ["Permanent", "Temporaire"], v.type)}</div>
-        <div class="fld"><label>Fréquence</label>${selHtml("schedule", "freq", ["5 min", "15 min", "Toutes les heures", "2 fois par jour", "Tous les jours", "Toutes les semaines"], v.freq)}</div>
+        <div class="fld"><span class="lbl">Fréquence</span>${ddHtml("schedule.freq", v.freq)}</div>
+        <div class="fld"><span class="lbl">Heure</span>${ddHtml("schedule.time", v.time)}</div>
       </div>
-      <div class="row2">
-        <div class="fld"><label>Heure de passage</label><input class="inp" type="time" data-f="schedule.time" value="${custEsc(v.time)}" /></div>
-        <div class="fld"${v.type === "Permanent" ? " hidden" : ""}><label>Fin de mission</label><input class="inp" data-f="schedule.end" value="${custEsc(v.end)}" placeholder="Date ou condition" /></div>
-      </div>
-      <div class="fld"><span class="lbl">Se déclencher aussi quand</span>${chipsHtml("schedule", "triggers", TRIGGERS, v.triggers)}</div>`;
+      ${v.type === "Temporaire" ? `<div class="fld"><span class="lbl">Fin de mission</span><input class="inp" data-f="schedule.end" value="${custEsc(v.end)}" placeholder="Date ou condition d'arrêt" /></div>` : ""}
+      <div class="fld"><span class="lbl">Se déclencher aussi quand</span>${chipsHtml("schedule.triggers", TRIGGERS, v.triggers)}</div>`;
     case "alerts": return `
-      <div class="fld"><span class="lbl">Canaux</span>${chipsHtml("alerts", "channels", ["Notification", "Email"], v.channels)}</div>
-      <div class="fld"><label>M'alerter pour</label>${selHtml("alerts", "level", ["Tout", "Important et critique", "Critique seulement"], v.level)}</div>
-      <div class="row2">
-        <div class="fld"><label>Heures calmes : de</label><input class="inp" type="time" data-f="alerts.quietFrom" value="${custEsc(v.quietFrom)}" /></div>
-        <div class="fld"><label>à</label><input class="inp" type="time" data-f="alerts.quietTo" value="${custEsc(v.quietTo)}" /></div>
-      </div>
-      <div class="hint">Pendant les heures calmes, seules les alertes critiques passent.</div>`;
+      <div class="fld"><span class="lbl">Canaux</span>${chipsHtml("alerts.channels", ["Notification", "Email"], v.channels)}</div>
+      <div class="fld"><span class="lbl">M'alerter pour</span>${ddHtml("alerts.level", v.level)}</div>
+      <div class="fld"><span class="lbl">Heures calmes</span>
+        <div class="row2">${ddHtml("alerts.quietFrom", v.quietFrom)}${ddHtml("alerts.quietTo", v.quietTo)}</div>
+        <span class="hint">Pendant ces heures, seules les alertes critiques passent.</span></div>`;
     case "reports": return `
       <div class="row2">
-        <div class="fld"><label>Langue</label>${selHtml("reports", "lang", ["Français", "English", "Español", "العربية"], v.lang)}</div>
-        <div class="fld"><label>Ton</label>${selHtml("reports", "tone", ["Direct", "Détaillé", "Amical"], v.tone)}</div>
+        <div class="fld"><span class="lbl">Langue</span>${ddHtml("reports.lang", v.lang)}</div>
+        <div class="fld"><span class="lbl">Ton</span>${ddHtml("reports.tone", v.tone)}</div>
       </div>
-      <div class="fld"><label>Longueur</label>${selHtml("reports", "length", ["Court", "Moyen", "Complet"], v.length)}</div>
-      <div class="fld"><label>Toujours inclure</label><input class="inp" data-f="reports.include" value="${custEsc(v.include)}" /></div>`;
+      <div class="fld"><span class="lbl">Longueur</span>${ddHtml("reports.length", v.length)}</div>
+      <div class="fld"><span class="lbl">Toujours inclure</span><input class="inp" data-f="reports.include" value="${custEsc(v.include)}" /></div>`;
     case "budget": return `
       <div class="row2">
-        <div class="fld"><label>Max par passage (€)</label><input class="inp" type="number" min="0" step="0.05" inputmode="decimal" data-f="budget.perRun" value="${custEsc(v.perRun)}" /></div>
-        <div class="fld"><label>Max par mois (€)</label><input class="inp" type="number" min="0" step="1" inputmode="decimal" data-f="budget.perMonth" value="${custEsc(v.perMonth)}" /></div>
+        <div class="fld"><span class="lbl">Max par passage</span>${stepperHtml("budget.perRun", v.perRun, 0.05, "€")}</div>
+        <div class="fld"><span class="lbl">Max par mois</span>${stepperHtml("budget.perMonth", v.perMonth, 1, "€")}</div>
       </div>
-      <div class="fld"><label>Modèle d'IA</label>${selHtml("budget", "model", ["Rapide et économique", "Équilibré", "Puissant"], v.model)}</div>
-      <div class="hint">Si le plafond est atteint, l'agent se met en pause et te prévient.</div>`;
+      <div class="fld"><span class="lbl">Modèle d'IA</span>${ddHtml("budget.model", v.model)}</div>
+      <div class="hint">Si un plafond est atteint, l'agent se met en pause et te prévient.</div>`;
     case "memory": return `
-      <label class="switch">Retenir les résultats précédents<input type="checkbox" data-f="memory.remember"${v.remember ? " checked" : ""} /></label>
-      <label class="switch">Apprendre de mes 👍 👎 et corrections<input type="checkbox" data-f="memory.feedback"${v.feedback ? " checked" : ""} /></label>
-      <div class="fld"><label>Notes pour l'agent</label><textarea class="txt" data-f="memory.notes" placeholder="Ce que l'agent doit garder en tête">${custEsc(v.notes)}</textarea></div>`;
+      ${switchHtml("memory.remember", v.remember, "Retenir les résultats précédents", "Pour comparer et repérer les changements")}
+      ${switchHtml("memory.feedback", v.feedback, "Apprendre de mes retours", `Tes votes ${svg("thumbUp", "xs")} ${svg("thumbDown", "xs")} et tes corrections affinent l'agent`)}
+      <div class="fld"><span class="lbl">Notes pour l'agent</span><textarea class="txt" data-f="memory.notes" placeholder="Ce que l'agent doit garder en tête">${custEsc(v.notes)}</textarea></div>`;
     case "escalation": {
       const others = (typeof agentsData !== "undefined" ? agentsData : []).filter(x => x.code !== custState.code).map(x => x.name).slice(0, 8);
       return `
-      <div class="fld"><label>En cas d'échec</label>${selHtml("escalation", "onFail", ["Me prévenir tout de suite", "Réessayer 2 fois puis me prévenir", "Passer le relais à Nexus"], v.onFail)}</div>
-      <div class="fld"><span class="lbl">Peut passer le relais à</span>${chipsHtml("escalation", "handoff", others, v.handoff)}</div>`;
+      <div class="fld"><span class="lbl">En cas d'échec</span>${ddHtml("escalation.onFail", v.onFail)}</div>
+      <div class="fld"><span class="lbl">Peut passer le relais à</span>${others.length ? chipsHtml("escalation.handoff", others, v.handoff) : `<span class="hint">Aucun autre agent disponible.</span>`}</div>`;
     }
   }
   return "";
 }
 
+function sectionHtml(sec) {
+  const d = custState.draft, mod = secModified(sec.id), open = custState.open === sec.id;
+  return `<div class="cust-sec${open ? " open" : ""}${mod ? " mod" : ""}" data-sec="${sec.id}">
+    <button type="button" class="cust-head" data-toggle="${sec.id}" aria-expanded="${open}">
+      <span class="cust-icon">${svg(sec.id)}</span>
+      <span class="cust-txt">
+        <span class="cust-title">${sec.t}${mod ? '<span class="mod-dot" title="Modifié"></span>' : ""}</span>
+        <span class="cust-sum">${custEsc(summary(sec.id, d[sec.id]))}</span>
+      </span>
+      ${svg("chev", "sm cust-chev")}
+    </button>
+    <div class="cust-collapse"><div class="cust-inner"><div class="cust-body">
+      <div class="cust-why">${svg("spark", "sm")}<span><b>Choix de Nexus.</b> ${custEsc(custState.defaults.why[sec.id])}</span></div>
+      ${sectionBody(sec.id, d[sec.id])}
+      ${mod ? `<button type="button" class="cust-reset" data-reset="${sec.id}">${svg("reset", "xs")}Rétablir le réglage de Nexus</button>` : ""}
+    </div></div></div>
+  </div>`;
+}
+
 function renderCustom() {
   const box = document.getElementById("tabCustom");
-  const d = custState.draft;
-  let html = `<div class="cust-intro">Nexus a réglé cet agent pour sa mission. Tu peux ajuster chaque réglage : les sections modifiées sont marquées.</div>`;
+  let html = `<div class="cust-intro">${svg("spark", "sm")}<span>Nexus a réglé cet agent pour sa mission. Touche une section pour l'ajuster.</span></div>`;
   if (custState.panel === "test") html += custState.testHtml || "";
   if (custState.panel === "history") html += historyHtml();
-  SECTIONS.forEach((sec, i) => {
-    const mod = secModified(sec.id);
-    html += `<div class="cust-sec${custState.openSec.has(sec.id) ? " open" : ""}" data-sec="${sec.id}">
-      <button type="button" class="cust-head" data-toggle="${sec.id}">
-        <span class="cust-num">${i + 1}</span><span class="cust-title">${sec.t}</span>
-        <span class="cust-tag${mod ? " mod" : ""}">${mod ? "Modifié" : "Réglé par Nexus"}</span>
-        <svg class="cust-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m6 9 6 6 6-6"/></svg>
-      </button>
-      <div class="cust-body">
-        <div class="cust-why"><b>Pourquoi ?</b> ${custEsc(custState.defaults.why[sec.id])}</div>
-        ${sectionBody(sec.id, d[sec.id])}
-        ${mod ? `<button type="button" class="cust-reset" data-reset="${sec.id}">Rétablir le réglage de Nexus</button>` : ""}
-      </div>
-    </div>`;
-  });
+  html += SECTIONS.map(sectionHtml).join("");
   const scroll = box.scrollTop;
   box.innerHTML = html;
   box.scrollTop = scroll;
   updateCustomUi();
 }
 
+// Met à jour une seule section (évite de tout redessiner pendant la saisie)
+function refreshSection(id, keepFocus) {
+  const el = document.querySelector(`#tabCustom .cust-sec[data-sec="${id}"]`);
+  if (!el) return;
+  if (keepFocus) {
+    el.classList.toggle("mod", secModified(id));
+    el.querySelector(".cust-sum").textContent = summary(id, custState.draft[id]);
+    const title = el.querySelector(".cust-title");
+    const dot = title.querySelector(".mod-dot");
+    if (secModified(id) && !dot) title.insertAdjacentHTML("beforeend", '<span class="mod-dot" title="Modifié"></span>');
+    if (!secModified(id) && dot) dot.remove();
+  } else {
+    const tmp = document.createElement("div");
+    tmp.innerHTML = sectionHtml(SECTIONS.find(s => s.id === id));
+    el.replaceWith(tmp.firstElementChild);
+  }
+  updateCustomUi();
+}
+
 function updateCustomUi() {
-  document.getElementById("custSaveBtn").disabled = !isDirty();
+  const dirty = isDirty();
+  document.getElementById("custSaveBtn").disabled = !dirty;
+  const bar = document.getElementById("custDirty");
+  bar.hidden = !dirty;
+  if (!dirty) custState.confirmClose = false;
+  bar.innerHTML = custState.confirmClose
+    ? `${svg("warn", "sm")}<span class="grow">Quitter sans enregistrer ?</span><button type="button" data-dirty="discard">Abandonner</button><button type="button" class="strong" data-dirty="save">Enregistrer</button>`
+    : `<span class="mod-dot"></span><span class="grow">Modifications non enregistrées</span><button type="button" data-dirty="cancel">Annuler</button>`;
   const anyMod = SECTIONS.some(s => JSON.stringify(custState.saved[s.id]) !== JSON.stringify(custState.defaults.s[s.id]));
   document.getElementById("customDot").hidden = !anyMod;
-  document.querySelectorAll("#tabCustom .cust-sec").forEach(el => {
-    const id = el.dataset.sec, mod = secModified(id), tag = el.querySelector(".cust-tag");
-    tag.classList.toggle("mod", mod);
-    tag.textContent = mod ? "Modifié" : "Réglé par Nexus";
-  });
 }
 
 function setField(path, value) {
   const [sec, key] = path.split(".");
   custState.draft[sec][key] = value;
+  return sec;
+}
+
+function toggleSection(id) {
+  custState.open = custState.open === id ? null : id;
+  document.querySelectorAll("#tabCustom .cust-sec").forEach(el => {
+    const on = el.dataset.sec === custState.open;
+    el.classList.toggle("open", on);
+    el.querySelector(".cust-head").setAttribute("aria-expanded", on);
+    if (!on) el.querySelectorAll(".dd.open").forEach(d => d.classList.remove("open"));
+  });
+  if (custState.open) {
+    const el = document.querySelector(`#tabCustom .cust-sec[data-sec="${custState.open}"]`);
+    setTimeout(() => el && el.scrollIntoView({ behavior: "smooth", block: "nearest" }), 300);
+  }
 }
 
 const custBox = document.getElementById("tabCustom");
 custBox.addEventListener("click", e => {
   const tg = e.target.closest("[data-toggle]");
-  if (tg) {
-    const id = tg.dataset.toggle;
-    custState.openSec.has(id) ? custState.openSec.delete(id) : custState.openSec.add(id);
-    tg.parentElement.classList.toggle("open");
+  if (tg) { toggleSection(tg.dataset.toggle); return; }
+
+  // Liste déroulante
+  const ddBtn = e.target.closest(".dd-btn");
+  if (ddBtn) {
+    const dd = ddBtn.parentElement, wasOpen = dd.classList.contains("open");
+    custBox.querySelectorAll(".dd.open").forEach(d => d.classList.remove("open"));
+    if (!wasOpen) {
+      dd.classList.add("open");
+      const sel = dd.querySelector(".dd-opt.on");
+      const opts = dd.querySelector(".dd-opts");
+      if (sel) opts.scrollTop = sel.offsetTop - opts.clientHeight / 2 + sel.offsetHeight / 2;
+      setTimeout(() => dd.scrollIntoView({ behavior: "smooth", block: "nearest" }), 240);
+    }
     return;
   }
+  const opt = e.target.closest(".dd-opt");
+  if (opt) {
+    const dd = opt.closest(".dd"), path = dd.dataset.dd;
+    const sec = setField(path, opt.dataset.v);
+    dd.classList.remove("open");
+    if (path === "schedule.type") { refreshSection(sec); return; }
+    dd.querySelector(".dd-btn span").textContent = opt.dataset.v;
+    dd.querySelectorAll(".dd-opt").forEach(o => o.classList.toggle("on", o === opt));
+    refreshSection(sec, true);
+    return;
+  }
+
   const chip = e.target.closest("[data-chip]");
   if (chip) {
     const [sec, key] = chip.dataset.chip.split(".");
-    const arr = custState.draft[sec][key];
-    const v = chip.dataset.v, i = arr.indexOf(v);
+    const arr = custState.draft[sec][key], v = chip.dataset.v, i = arr.indexOf(v);
     i >= 0 ? arr.splice(i, 1) : arr.push(v);
     chip.classList.toggle("on");
-    updateCustomUi();
+    refreshSection(sec, true);
     return;
   }
   const tool = e.target.closest("[data-tool]");
@@ -1627,17 +1879,28 @@ custBox.addEventListener("click", e => {
     custState.draft.tools[tool.dataset.tool] = tool.dataset.v;
     tool.parentElement.querySelectorAll("button").forEach(b => { b.className = ""; });
     tool.className = "on" + (tool.dataset.v === "off" ? " off" : "");
-    updateCustomUi();
+    tool.closest(".tool-row").classList.toggle("active", tool.dataset.v !== "off");
+    refreshSection("tools", true);
     return;
   }
   const au = e.target.closest("[data-auto]");
-  if (au) { custState.draft.autonomy.level = +au.dataset.auto; renderCustom(); return; }
+  if (au) { custState.draft.autonomy.level = +au.dataset.auto; refreshSection("autonomy"); return; }
+
+  const stepBtn = e.target.closest("[data-stepper] button");
+  if (stepBtn) {
+    const st = stepBtn.closest("[data-stepper]"), step = +st.dataset.step, input = st.querySelector("input");
+    const next = Math.max(0, Math.round(((+input.value || 0) + step * +stepBtn.dataset.dir) * 100) / 100);
+    input.value = next;
+    refreshSection(setField(st.dataset.stepper, next), true);
+    return;
+  }
+
   const rs = e.target.closest("[data-reset]");
-  if (rs) { custState.draft[rs.dataset.reset] = clone(custState.defaults.s[rs.dataset.reset]); renderCustom(); return; }
+  if (rs) { custState.draft[rs.dataset.reset] = clone(custState.defaults.s[rs.dataset.reset]); refreshSection(rs.dataset.reset); return; }
   const rst = e.target.closest("[data-restore]");
   if (rst) {
     const h = custState.history[+rst.dataset.restore];
-    if (h) { custState.draft = clone(h.settings); custState.panel = null; renderCustom(); custToast("Version restaurée : pense à enregistrer"); }
+    if (h) { custState.draft = clone(h.settings); custState.panel = null; renderCustom(); custToast("Version restaurée, pense à enregistrer"); }
     return;
   }
   if (e.target.closest("[data-closepanel]")) { custState.panel = null; renderCustom(); }
@@ -1645,10 +1908,8 @@ custBox.addEventListener("click", e => {
 custBox.addEventListener("input", e => {
   const f = e.target.closest("[data-f]");
   if (!f) return;
-  let v = f.type === "checkbox" ? f.checked : f.type === "number" ? (f.value === "" ? 0 : +f.value) : f.value;
-  setField(f.dataset.f, v);
-  if (f.dataset.f === "schedule.type") { renderCustom(); return; }
-  updateCustomUi();
+  const v = f.type === "checkbox" ? f.checked : f.type === "number" ? (f.value === "" ? 0 : +f.value) : f.value;
+  refreshSection(setField(f.dataset.f, v), true);
 });
 
 function setTab(tab) {
@@ -1660,22 +1921,45 @@ function setTab(tab) {
 }
 document.querySelectorAll(".panel-tab").forEach(b => b.addEventListener("click", () => setTab(b.dataset.tab)));
 
-document.getElementById("custSaveBtn").addEventListener("click", () => {
+function saveCustom() {
   if (!isDirty()) return;
-  const now = new Date();
-  custState.history.unshift({ t: now.toISOString(), label: custState.history.length ? "Version précédente" : "Réglages d'origine de Nexus", settings: clone(custState.saved) });
+  custState.history.unshift({ t: new Date().toISOString(), label: custState.history.length ? "Version précédente" : "Réglages d'origine de Nexus", settings: clone(custState.saved) });
   custState.history = custState.history.slice(0, 10);
   custState.saved = clone(custState.draft);
   const ok = writeStore(custState.code, { current: custState.saved, history: custState.history });
+  custState.confirmClose = false;
   renderCustom();
   custToast(ok ? "Réglages enregistrés" : "Enregistré pour cette session");
+}
+document.getElementById("custSaveBtn").addEventListener("click", saveCustom);
+
+// Barre « modifications non enregistrées »
+document.getElementById("custDirty").addEventListener("click", e => {
+  const b = e.target.closest("[data-dirty]");
+  if (!b) return;
+  if (b.dataset.dirty === "save") { saveCustom(); return; }
+  custState.draft = clone(custState.saved);
+  custState.confirmClose = false;
+  renderCustom();
+  if (b.dataset.dirty === "discard") closeInspector();
 });
 
+// Appelée par closeInspector : bloque la fermeture s'il reste des modifications
+function custBeforeClose() {
+  if (!isDirty() || document.getElementById("tabCustom").hidden) {
+    if (isDirty()) custState.draft = clone(custState.saved);
+    return true;
+  }
+  custState.confirmClose = true;
+  updateCustomUi();
+  return false;
+}
+
 function historyHtml() {
-  const items = custState.history;
   const fmt = iso => { try { return new Date(iso).toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }); } catch (_) { return iso; } };
+  const items = custState.history;
   return `<div class="test-box">
-    <div class="t">Historique des réglages<button type="button" class="cust-reset" data-closepanel>Fermer</button></div>
+    <div class="test-head">${svg("history", "sm")}<span class="grow">Historique des réglages</span><button type="button" class="icon-close" data-closepanel aria-label="Fermer">${svg("x", "sm")}</button></div>
     ${items.length ? items.map((h, i) => `<div class="hist-item"><div class="w"><div class="l">${custEsc(h.label)}</div><div class="d">${fmt(h.t)}</div></div><button type="button" data-restore="${i}">Restaurer</button></div>`).join("")
       : `<div class="test-note">Aucune version enregistrée pour l'instant. Chaque enregistrement garde la version précédente ici.</div>`}
   </div>`;
@@ -1691,31 +1975,40 @@ document.getElementById("custTestBtn").addEventListener("click", async () => {
   const d = custState.draft;
   const active = Object.entries(d.tools).filter(([, m]) => m !== "off");
   const steps = [];
-  steps.push(["▸", `Lit la mission : « ${(d.goal.mission || "—").slice(0, 80)}${(d.goal.mission || "").length > 80 ? "…" : ""} »`]);
-  if (d.context.rules.trim()) steps.push(["▸", "Applique tes règles : " + d.context.rules.trim().split("\n")[0].slice(0, 70)]);
-  if (!active.length) steps.push(["!", "Aucun outil activé : l'agent ne pourra rien vérifier.", "warn"]);
-  active.forEach(([t, m]) => steps.push(["▸", `${t} : ${m === "read" ? "lecture simulée, aucune donnée modifiée" : "écriture simulée, rien n'est réellement modifié"}`]));
-  const needs = d.autonomy.approvals.length ? d.autonomy.approvals.join(", ") : "aucune action";
-  steps.push(["▸", `Autonomie « ${AUTONOMY_LEVELS[d.autonomy.level][0]} » : demanderait ton accord pour ${needs.toLowerCase()}.`]);
-  if (d.autonomy.level === 3 && active.some(([, m]) => m === "write")) steps.push(["!", "Agir seul avec un outil en écriture : à réserver aux agents qui ont fait leurs preuves.", "warn"]);
-  steps.push(["▸", `Rapport ${d.reports.length.toLowerCase()} en ${d.reports.lang.toLowerCase()}, ton ${d.reports.tone.toLowerCase()}, envoyé par ${d.alerts.channels.length ? d.alerts.channels.join(" et ").toLowerCase() : "aucun canal"}.`]);
-  if (!d.alerts.channels.length) steps.push(["!", "Aucun canal d'alerte : tu ne seras pas prévenu.", "warn"]);
+  const mission = d.goal.mission || "—";
+  steps.push(["ok", `Lit la mission : « ${mission.slice(0, 80)}${mission.length > 80 ? "…" : ""} »`]);
+  const rule = d.context.rules.trim().split("\n")[0];
+  if (rule) steps.push(["ok", "Applique tes règles : " + rule.slice(0, 80)]);
+  if (!active.length) steps.push(["warn", "Aucun outil activé : l'agent ne pourra rien vérifier."]);
+  active.forEach(([t, m]) => steps.push(["ok", `${t} : ${m === "read" ? "lecture simulée, aucune donnée modifiée" : "écriture simulée, rien n'est réellement modifié"}`]));
+  steps.push(["ok", `Autonomie « ${AUTONOMY_LEVELS[d.autonomy.level].l} » : demanderait ton accord pour ${d.autonomy.approvals.length ? d.autonomy.approvals.join(", ").toLowerCase() : "aucune action"}.`]);
+  if (d.autonomy.level === 3 && active.some(([, m]) => m === "write")) steps.push(["warn", "Agir seul avec un outil en écriture : à réserver aux agents qui ont fait leurs preuves."]);
+  steps.push(["ok", `Rapport ${d.reports.length.toLowerCase()} en ${d.reports.lang.toLowerCase()}, ton ${d.reports.tone.toLowerCase()}, envoyé par ${d.alerts.channels.length ? d.alerts.channels.join(" et ").toLowerCase() : "aucun canal"}.`]);
+  if (!d.alerts.channels.length) steps.push(["warn", "Aucun canal d'alerte : tu ne seras pas prévenu."]);
   const cost = d.budget.model === "Puissant" ? 0.12 : d.budget.model === "Équilibré" ? 0.05 : 0.02;
-  steps.push([cost > d.budget.perRun ? "!" : "▸", `Coût estimé par passage : ${cost.toFixed(2)} € (plafond ${(+d.budget.perRun).toFixed(2)} €).`, cost > d.budget.perRun ? "warn" : ""]);
+  const over = cost > d.budget.perRun;
+  steps.push([over ? "warn" : "ok", `Coût estimé par passage : ${euro(cost)} (plafond ${euro(d.budget.perRun)}).`]);
+  const warns = steps.filter(s => s[0] === "warn").length;
 
   custState.panel = "test";
-  custState.testHtml = `<div class="test-box" id="testBox"><div class="t">Test à blanc<button type="button" class="cust-reset" data-closepanel>Fermer</button></div><div id="testSteps"></div><div class="test-note">Simulation : aucune action réelle n'a été effectuée.</div></div>`;
+  custState.testHtml = `<div class="test-box" id="testBox">
+    <div class="test-head">${svg("play", "sm")}<span class="grow">Test à blanc</span><button type="button" class="icon-close" data-closepanel aria-label="Fermer">${svg("x", "sm")}</button></div>
+    <div id="testSteps"></div>
+    <div class="test-sum" id="testSum"></div>
+    <div class="test-note">${svg("shield", "xs")}Simulation : aucune action réelle n'a été effectuée.</div></div>`;
   renderCustom();
   custBox.scrollTop = 0;
-  const wrap = document.getElementById("testSteps");
-  for (const [ic, txt, cls] of steps) {
-    if (custState.panel !== "test" || !document.getElementById("testSteps")) return;
-    await new Promise(r => setTimeout(r, 260));
+  for (const [kind, txt] of steps) {
+    await new Promise(r => setTimeout(r, 240));
+    const wrap = document.getElementById("testSteps");
+    if (custState.panel !== "test" || !wrap) return;
     const el = document.createElement("div");
-    el.className = "test-step" + (cls ? " " + cls : "");
-    el.innerHTML = `<span class="ic">${ic === "!" ? "⚠" : "●"}</span><span>${custEsc(txt)}</span>`;
-    document.getElementById("testSteps").appendChild(el);
+    el.className = "test-step" + (kind === "warn" ? " warn" : "");
+    el.innerHTML = svg(kind === "warn" ? "warn" : "checkCircle", "sm") + `<span>${custEsc(txt)}</span>`;
+    wrap.appendChild(el);
   }
+  const sum = document.getElementById("testSum");
+  if (sum) sum.innerHTML = `<span class="test-pill">${steps.length - warns} étapes OK</span><span class="test-pill${warns ? " warn" : ""}">${warns} avertissement${warns > 1 ? "s" : ""}</span><span class="test-pill">${euro(cost)} par passage</span>`;
   const tb = document.getElementById("testBox");
   if (tb) custState.testHtml = tb.outerHTML;
 });
