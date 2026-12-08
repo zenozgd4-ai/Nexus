@@ -79,9 +79,9 @@ export async function launchMission(request, env, user) {
   plan.agents.forEach(a => {
     a.code = nextCode();
     stmts.push(env.DB.prepare(
-      `INSERT INTO agents (id, user_id, mission_id, code, name, mission, project, permanent, autonomy, status, next_run, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'En attente', ?, ?, ?)`
-    ).bind(newId(), user.id, missionId, a.code, a.nm, a.ds, project, a.perm ? 1 : 0, a.lvl, a.perm ? "Permanent" : "Bientôt", t, t));
+      `INSERT INTO agents (id, user_id, mission_id, code, name, mission, project, permanent, autonomy, status, situation, next_run, spec, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'En attente', 'Premier passage dans la minute', 'Dans la minute', ?, ?, ?)`
+    ).bind(newId(), user.id, missionId, a.code, a.nm, a.ds, project, a.perm ? 1 : 0, a.lvl, a.spec ? JSON.stringify(a.spec) : null, t, t));
   });
   plan.launched = true;
   plan.missionId = missionId;
@@ -93,15 +93,15 @@ export async function launchMission(request, env, user) {
 // GET /api/agents (connecté) : même format CSV que le Google Sheet, avec le code en 8e colonne
 export async function agentsCsv(env, user) {
   const rows = (await env.DB.prepare(
-    `SELECT a.code, a.name, a.mission, a.status, a.last_activity, a.situation, a.next_run,
+    `SELECT a.code, a.name, a.mission, a.status, a.last_activity, a.situation, a.next_run, a.permanent,
             COALESCE(m.name, a.project) AS project
      FROM agents a LEFT JOIN missions m ON m.id = a.mission_id
      WHERE a.user_id = ? ORDER BY a.created_at`
   ).bind(user.id).all()).results;
   const q = v => `"${String(v == null ? "" : v).replace(/"/g, '""')}"`;
   const fmt = ms => ms ? new Date(ms).toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Lisbon" }).replace(",", "") : "—";
-  const lines = [["Nom", "Mission", "Statut", "Dernière activité", "Situation", "Prochain passage", "Projet", "Code"].map(q).join(",")];
-  rows.forEach(r => lines.push([r.name, r.mission, r.status, fmt(r.last_activity), r.situation, r.next_run || "—", r.project, r.code].map(q).join(",")));
+  const lines = [["Nom", "Mission", "Statut", "Dernière activité", "Situation", "Prochain passage", "Projet", "Code", "Type"].map(q).join(",")];
+  rows.forEach(r => lines.push([r.name, r.mission, r.status, fmt(r.last_activity), r.situation, r.next_run || "—", r.project, r.code, r.permanent ? "Permanent" : "Temporaire"].map(q).join(",")));
   return new Response(lines.join("\n"), { headers: { "content-type": "text/csv;charset=UTF-8", "cache-control": "no-store", "x-nexus-source": "db" } });
 }
 
@@ -137,8 +137,8 @@ export async function putSettings(request, env, user, code) {
   const mission = s.goal && s.goal.mission ? clip(s.goal.mission, 500) : null;
   const level = s.autonomy && Number.isInteger(s.autonomy.level) ? Math.max(0, Math.min(3, s.autonomy.level)) : null;
   stmts.push(env.DB.prepare(
-    "UPDATE agents SET settings = ?, mission = COALESCE(?, mission), autonomy = COALESCE(?, autonomy), updated_at = ? WHERE id = ?"
-  ).bind(JSON.stringify(s), mission, level, now(), a.id));
+    "UPDATE agents SET settings = ?, mission = COALESCE(?, mission), autonomy = COALESCE(?, autonomy), next_run_at = ?, updated_at = ? WHERE id = ?"
+  ).bind(JSON.stringify(s), mission, level, now(), now(), a.id));
   stmts.push(env.DB.prepare(
     "DELETE FROM agent_versions WHERE agent_id = ? AND id NOT IN (SELECT id FROM agent_versions WHERE agent_id = ? ORDER BY created_at DESC LIMIT 10)"
   ).bind(a.id, a.id));

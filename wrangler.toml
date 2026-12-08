@@ -30,6 +30,10 @@ ALLOWED_EMAILS = "zgdsaid31@gmail.com"
 #   ANTHROPIC_API_KEY  clé API Claude
 #   RESEND_API_KEY     clé API Resend (envoi des liens de connexion)
 
+# Passage des agents : toutes les minutes
+[triggers]
+crons = ["* * * * *"]
+
 # Journaux du Worker (consultables dans le tableau de bord)
 [observability]
 enabled = true

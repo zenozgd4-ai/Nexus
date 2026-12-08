@@ -521,6 +521,24 @@
     margin-top: 3px;
   }
 
+  /* ================= Passages réels d'un agent ================= */
+  .status-banner.alert { border-color: rgba(229, 103, 90, 0.4); background: rgba(229, 103, 90, 0.08); }
+  .status-banner.alert .dot-live { background: #e5675a; box-shadow: 0 0 8px rgba(229, 103, 90, 0.7); }
+  .status-banner.alert #panelStatus { color: #f08b80; }
+  .run-box { display: flex; flex-direction: column; }
+  .run-btn { height: 44px; border-radius: 12px; border: 1px solid var(--border-amber); background: rgba(224, 159, 90, 0.1);
+    color: var(--amber-bright); font: inherit; font-size: 14px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; }
+  .run-btn:disabled { opacity: 0.6; cursor: default; }
+  .runs { margin-top: 8px; display: flex; flex-direction: column; border: 1px solid var(--border-subtle); border-radius: 12px; overflow: hidden; }
+  .run-row { display: flex; gap: 10px; align-items: flex-start; padding: 9px 12px; font-size: 12.5px; line-height: 1.4; }
+  .run-row + .run-row { border-top: 1px solid var(--border-subtle); }
+  .run-row .d { width: 7px; height: 7px; border-radius: 50%; background: #6fbf8e; margin-top: 5px; flex-shrink: 0; }
+  .run-row.ko .d { background: #e5675a; }
+  .run-row .w { flex: 1; min-width: 0; color: var(--text-main); }
+  .run-row .t { color: var(--text-dim); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; flex-shrink: 0; }
+  .run-row .a { color: #f0a35e; font-size: 11px; }
+  .runs-empty { padding: 12px; font-size: 12.5px; color: var(--text-dim); }
+
   /* ================= Onglets de la fiche d'agent ================= */
   .inspector-panel .panel-body { flex: 1; min-height: 0; }
   .panel-tabs { display: flex; gap: 4px; padding: 6px 18px 0; border-bottom: 1px solid var(--border-subtle); }
@@ -780,6 +798,15 @@
     <div class="info-block">
       <div class="info-label">Situation &amp; Dernier résultat</div>
       <div class="info-text" id="panelSituation">—</div>
+    </div>
+
+    <div class="run-box" id="runBox" hidden>
+      <button class="run-btn" id="runNowBtn" type="button">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 4 14 8-14 8z"/></svg>
+        <span>Lancer un passage maintenant</span>
+      </button>
+      <div class="info-label" style="margin-top:14px">Derniers passages</div>
+      <div class="runs" id="runsList"><div class="runs-empty">Aucun passage pour l'instant.</div></div>
     </div>
 
     <div class="meta-grid">
@@ -1218,7 +1245,8 @@ function render(time) {
       const dimmed = isNodeFilteredOut(n);
       const isSelected = selectedNode?.code === n.code;
       const isHovered = hoveredNode?.code === n.code;
-      const isPermanent = n.nextRun.toLowerCase() === "permanent";
+      const isPermanent = n.permanent !== undefined ? n.permanent : n.nextRun.toLowerCase() === "permanent";
+      const isAlert = /alerte/i.test(n.status || "");
       const alpha = dimmed ? 0.22 : 1;
 
       ctx.save();
@@ -1228,7 +1256,7 @@ function render(time) {
       if (!dimmed) {
         const glowR = isSelected || isHovered ? 28 : 20;
         const glow = ctx.createRadialGradient(n.x, n.y, 2, n.x, n.y, glowR);
-        glow.addColorStop(0, isPermanent ? "rgba(130, 150, 175, 0.25)" : "rgba(224, 159, 90, 0.26)");
+        glow.addColorStop(0, isAlert ? "rgba(229, 103, 90, 0.38)" : isPermanent ? "rgba(130, 150, 175, 0.25)" : "rgba(224, 159, 90, 0.26)");
         glow.addColorStop(1, "rgba(0, 0, 0, 0)");
         ctx.beginPath();
         ctx.arc(n.x, n.y, glowR, 0, Math.PI * 2);
@@ -1243,7 +1271,7 @@ function render(time) {
       ctx.lineWidth = isSelected || isHovered ? 2 : 1.3;
       ctx.strokeStyle = isSelected || isHovered
         ? "#f2b872"
-        : isPermanent
+        : isAlert ? "#e5675a" : isPermanent
           ? "#7c8ea3"
           : "#e09f5a";
       ctx.stroke();
@@ -1251,7 +1279,7 @@ function render(time) {
       // Inner core dot
       ctx.beginPath();
       ctx.arc(n.x, n.y, 4.2, 0, Math.PI * 2);
-      ctx.fillStyle = isPermanent ? "#9fb0c4" : "#e09f5a";
+      ctx.fillStyle = isAlert ? "#e5675a" : isPermanent ? "#9fb0c4" : "#e09f5a";
       ctx.fill();
 
       // Short label (AG-01 .. AG-13)
@@ -1443,7 +1471,9 @@ function openInspector(node) {
   document.getElementById("panelLastActivity").textContent = node.lastActivity || "—";
   document.getElementById("panelNextRun").textContent = node.nextRun || "—";
 
-  if (changedAgent) { setTab("overview"); loadCustom(node); }
+  document.querySelector("#tabOverview .status-banner").classList.toggle("alert", /alerte/i.test(node.status || ""));
+  document.getElementById("runBox").hidden = !liveAgents;
+  if (changedAgent) { setTab("overview"); loadCustom(node); if (liveAgents) loadRuns(node.code); }
 
   inspectorPanel.classList.add("open");
   inspectorPanel.setAttribute("aria-hidden", "false");
@@ -1459,6 +1489,39 @@ function closeInspector() {
 }
 
 document.getElementById("closePanelBtn").addEventListener("click", closeInspector);
+
+// Passages réels de l'agent (compte connecté)
+function escRun(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+async function loadRuns(code) {
+  const list = document.getElementById("runsList");
+  try {
+    const r = await fetch(`/api/agents/${encodeURIComponent(code)}/runs`, { cache: "no-store" });
+    if (!r.ok) return;
+    const { runs } = await r.json();
+    if (!selectedNode || selectedNode.code !== code) return;
+    list.innerHTML = runs.length ? runs.map(x => `<div class="run-row${x.ok ? "" : " ko"}"><span class="d"></span>
+      <span class="w">${escRun(x.summary)}${x.alert ? '<br><span class="a">Email envoyé</span>' : ""}</span><span class="t">${escRun(x.at)}</span></div>`).join("")
+      : `<div class="runs-empty">Aucun passage pour l'instant. Le premier a lieu dans la minute.</div>`;
+  } catch (_) {}
+}
+document.getElementById("runNowBtn").addEventListener("click", async () => {
+  if (!selectedNode) return;
+  const btn = document.getElementById("runNowBtn"), code = selectedNode.code;
+  btn.disabled = true; btn.querySelector("span").textContent = "Passage en cours…";
+  try {
+    const r = await fetch(`/api/agents/${encodeURIComponent(code)}/run`, { method: "POST", headers: { "content-type": "application/json" }, body: "{}" });
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(data.error || "Échec");
+    await syncSheet();
+    const n = nodes.find(x => x.code === code);
+    if (n && selectedNode && selectedNode.code === code) openInspector(n);
+    await loadRuns(code);
+  } catch (e) {
+    document.getElementById("panelSituation").textContent = "Le passage a échoué : " + e.message;
+  } finally {
+    btn.disabled = false; btn.querySelector("span").textContent = "Lancer un passage maintenant";
+  }
+});
 
 // =====================================================================
 // Personnalisation des agents (démo : enregistrée dans ce navigateur)
@@ -2168,7 +2231,8 @@ async function syncSheet() {
             lastActivity: r[3] || "—",
             situation: r[4] || "—",
             nextRun: r[5] || "—",
-            project: r[6] || "Général"
+            project: r[6] || "Général",
+            permanent: r[8] ? r[8] === "Permanent" : undefined
           }));
 
         if (parsed.length > 0) {

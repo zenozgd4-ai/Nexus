@@ -11,6 +11,7 @@ import { LOGO_WEBP, FAVICON_PNG, TOUCH_ICON_PNG } from "./assets.js";
 import { json, error, HttpError, checkSameOrigin } from "./lib.js";
 import { authEnabled, getUser, requestLink, verifyLink, logout } from "./auth.js";
 import { chat } from "./chat.js";
+import { runDue, runOne, recentRuns } from "./runner.js";
 import {
   bootstrap, getConversation, renameConversation, deleteConversation,
   launchMission, agentsCsv, getSettings, putSettings
@@ -99,6 +100,15 @@ async function handle(request, env, ctx) {
     if (request.method === "PATCH") return renameConversation(request, env, user, m[1]);
     if (request.method === "DELETE") return deleteConversation(env, user, m[1]);
   }
+  m = path.match(/^\/api\/agents\/(AG-\d{2,4})\/(run|runs)$/);
+  if (m) {
+    if (m[2] === "run" && request.method === "POST") {
+      const r = await runOne(env, user.id, m[1]);
+      if (!r) throw new HttpError(404, "Agent introuvable");
+      return json(r);
+    }
+    if (m[2] === "runs") return json({ runs: await recentRuns(env, user.id, m[1]) });
+  }
   m = path.match(/^\/api\/agents\/(AG-\d{2,4})\/settings$/);
   if (m) {
     if (request.method === "GET") return getSettings(env, user, m[1]);
@@ -108,6 +118,10 @@ async function handle(request, env, ctx) {
 }
 
 export default {
+  // Toutes les minutes : passage des agents dont c'est le tour
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(runDue(env).catch(e => console.error("cron", e && e.stack || e)));
+  },
   async fetch(request, env, ctx) {
     try {
       return await handle(request, env, ctx);

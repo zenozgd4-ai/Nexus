@@ -29,9 +29,17 @@ const PROPOSE_TEAM_TOOL = {
           properties: {
             name: { type: "string", description: "Nom de l'agent (2 à 4 mots)" },
             task: { type: "string", description: "Ce que fait l'agent et à quelle fréquence, en une phrase courte" },
-            autonomy: { type: "integer", minimum: 0, maximum: 3, description: "0 Observer, 1 Suggérer, 2 Agir avec accord, 3 Agir seul. Reste prudent." }
+            autonomy: { type: "integer", minimum: 0, maximum: 3, description: "0 Observer, 1 Suggérer, 2 Agir avec accord, 3 Agir seul. Reste prudent." },
+            check: {
+              type: "string",
+              enum: ["uptime", "performance", "page", "ssl", "report", "gmail", "stripe", "other"],
+              description: "Ce que l'agent exécute réellement : uptime (le site répond), performance (temps de chargement), page (une page précise accessible : connexion, paiement…), ssl (expiration du certificat), report (résumé quotidien par email), gmail ou stripe (nécessite ce compte connecté), other (pas encore automatisable)"
+            },
+            url: { type: "string", description: "Adresse complète vérifiée par l'agent (https://…), pour uptime, performance, page et ssl" },
+            every_minutes: { type: "integer", minimum: 2, maximum: 10080, description: "Fréquence de vérification en minutes (2 minimum)" },
+            time: { type: "string", description: "Pour report : heure d'envoi HH:MM (heure de Lisbonne)" }
           },
-          required: ["name", "task", "autonomy"]
+          required: ["name", "task", "autonomy", "check"]
         }
       }
     },
@@ -61,12 +69,33 @@ Règles pour les équipes :
 - autonomie prudente : jamais au-dessus de « ${AUTONOMY[maxAutonomy]} » (niveau ${maxAutonomy}) ; les agents qui écrivent, paient ou suppriment demandent l'accord ;
 - avant ou après l'outil, explique en une ou deux phrases pourquoi cette équipe.
 
-Limites actuelles, à dire honnêtement si on te le demande : les agents sont créés et configurés, mais leurs connexions réelles aux outils (Stripe, GitHub, Cloudflare, Gmail…) arrivent bientôt ; tu ne peux pas encore agir sur ces outils.
+Ce que les agents savent déjà faire pour de vrai (champ check de l'outil) :
+- uptime : vérifier qu'un site répond, alerte par email après 2 échecs et email de retour à la normale ;
+- performance : mesurer le temps de chargement, alerte si c'est lent 3 fois d'affilée ;
+- page : vérifier qu'une page précise (connexion, paiement, inscription) est accessible — donne son adresse exacte si tu la connais ;
+- ssl : surveiller l'expiration du certificat HTTPS ;
+- report : envoyer chaque jour un résumé par email de tous les agents.
+Les alertes partent par email à l'adresse du compte. Gmail, Stripe, GitHub et Cloudflare ne sont pas encore connectés : les agents qui en dépendent restent en attente ; dis-le honnêtement.
 
 Mode actuel : ${mode === "Question" ? "Question — réponds sans proposer d'équipe, sauf si l'utilisateur le demande explicitement" : "Mission — propose une équipe dès que la demande s'y prête"}.
 
 Agents actuels de l'utilisateur (${user.email}) :
 ${team}`;
+}
+
+// Ce que l'agent exécutera réellement (lu par runner.js)
+function toSpec(a) {
+  const url = typeof a.url === "string" && /^https?:\/\/[^\s]+$/i.test(a.url.trim()) ? a.url.trim().slice(0, 300) : null;
+  const every = Number.isInteger(a.every_minutes) ? Math.max(2, Math.min(10080, a.every_minutes)) : null;
+  switch (a.check) {
+    case "uptime": case "performance": case "page":
+      return url ? { type: a.check, url, every: every || (a.check === "performance" ? 15 : 5) } : null;
+    case "ssl": return url ? { type: "ssl", url, every: 1440 } : null;
+    case "report": return { type: "report", time: /^\d{2}:\d{2}$/.test(a.time || "") ? a.time : "08:00" };
+    case "gmail": return { type: "manual", needs: "Gmail" };
+    case "stripe": return { type: "manual", needs: "Stripe" };
+    default: return null;
+  }
 }
 
 // Convertit l'entrée de l'outil en carte d'équipe affichée par le chat
@@ -84,7 +113,8 @@ async function toPlan(env, userId, input, maxAutonomy) {
       nm: clip(a.name || "Agent", 40),
       ds: clip(a.task || "", 160),
       perm: permanent,
-      lvl: Math.max(0, Math.min(maxAutonomy, Number.isInteger(a.autonomy) ? a.autonomy : 1))
+      lvl: Math.max(0, Math.min(maxAutonomy, Number.isInteger(a.autonomy) ? a.autonomy : 1)),
+      spec: toSpec(a)
     }))
   };
 }
