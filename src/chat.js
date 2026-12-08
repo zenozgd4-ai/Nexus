@@ -51,6 +51,11 @@ Ton rôle :
 - quand il décrit une mission, proposer une équipe d'agents avec l'outil propose_team ;
 - répondre directement aux questions simples sans proposer d'équipe.
 
+Avant de proposer une équipe :
+- vérifie que tu as les informations indispensables (le site ou le produit concerné, ce qui compte le plus, comment prévenir l'utilisateur) ;
+- s'il en manque une essentielle (par exemple l'adresse du site à surveiller), pose une ou deux questions courtes et n'utilise pas l'outil dans cette réponse ;
+- si l'information figure déjà dans la conversation ou dans les agents existants, ne la redemande pas.
+
 Règles pour les équipes :
 - 1 à 5 agents, chacun avec une tâche précise et une fréquence claire ;
 - autonomie prudente : jamais au-dessus de « ${AUTONOMY[maxAutonomy]} » (niveau ${maxAutonomy}) ; les agents qui écrivent, paient ou suppriment demandent l'accord ;
@@ -128,7 +133,12 @@ export async function chat(request, env, user, ctx) {
   for (const m of history) {
     const role = m.role === "user" ? "user" : "assistant";
     let content = m.content || "";
-    if (m.plan) { try { const p = JSON.parse(m.plan); content += `\n\n[Équipe proposée : ${p.name} — ${p.agents.map(a => a.nm).join(", ")}${p.launched ? " — lancée" : ""}]`; } catch (_) {} }
+    if (m.plan) {
+      try {
+        const p = JSON.parse(m.plan);
+        content += `\n\n(Dans ce message, tu as proposé une équipe avec l'outil propose_team : « ${p.name} », agents ${p.agents.map(a => a.nm).join(", ")}. La carte a bien été affichée à l'utilisateur. Statut : ${p.launched ? "mission lancée, agents créés" : "pas encore lancée"}.)`;
+      } catch (_) {}
+    }
     if (!content.trim()) continue;
     if (messages.length && messages[messages.length - 1].role === role) messages[messages.length - 1].content += "\n\n" + content;
     else messages.push({ role, content });

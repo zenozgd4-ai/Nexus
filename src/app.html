@@ -1147,6 +1147,7 @@ async function respondLive(prompt) {
         plan = ev.plan;
       } else if (ev.t === "done") {
         messageId = ev.messageId;
+        if (!text && ev.text) text = ev.text;
       } else if (ev.t === "error") {
         failed = ev.message;
       }
