@@ -520,6 +520,89 @@
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
     margin-top: 3px;
   }
+
+  /* ================= Onglets de la fiche d'agent ================= */
+  .inspector-panel .panel-body { flex: 1; min-height: 0; }
+  .panel-tabs { display: flex; gap: 4px; padding: 10px 18px 0; border-bottom: 1px solid var(--border-subtle); }
+  .panel-tab { background: none; border: none; color: var(--text-muted); font: inherit; font-size: 13.5px; font-weight: 600;
+    padding: 10px 12px; border-bottom: 2px solid transparent; margin-bottom: -1px; cursor: pointer; }
+  .panel-tab.active { color: var(--amber-bright); border-bottom-color: var(--amber); }
+  .panel-tab .dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--amber); margin-left: 6px; vertical-align: 2px; }
+  [hidden] { display: none !important; }
+  @media (max-width: 767px) { .inspector-panel.tall { max-height: 92dvh; height: 92dvh; } }
+
+  /* ================= Personnaliser ================= */
+  .cust-intro { font-size: 12.5px; color: var(--text-muted); line-height: 1.5; }
+  .cust-sec { border: 1px solid var(--border-subtle); border-radius: 12px; background: rgba(255,255,255,0.02); }
+  .cust-sec + .cust-sec { margin-top: 0; }
+  .cust-head { width: 100%; display: flex; align-items: center; gap: 10px; padding: 12px; background: none; border: none;
+    color: var(--text-main); font: inherit; text-align: left; cursor: pointer; }
+  .cust-num { width: 22px; height: 22px; border-radius: 7px; display: grid; place-items: center; font-size: 11px; font-weight: 700;
+    color: var(--amber-bright); background: rgba(224,159,90,0.1); border: 1px solid var(--border-amber); flex-shrink: 0; }
+  .cust-title { flex: 1; min-width: 0; font-size: 13.5px; font-weight: 600; }
+  .cust-tag { font-size: 10.5px; font-weight: 600; padding: 2px 7px; border-radius: 6px; white-space: nowrap;
+    color: #a9b7c7; background: rgba(124,142,163,0.14); border: 1px solid rgba(124,142,163,0.3); }
+  .cust-tag.mod { color: var(--amber-bright); background: rgba(224,159,90,0.1); border-color: var(--border-amber); }
+  .cust-chev { color: var(--text-dim); transition: transform 0.2s; flex-shrink: 0; }
+  .cust-sec.open .cust-chev { transform: rotate(180deg); }
+  .cust-body { display: none; padding: 0 12px 12px; flex-direction: column; gap: 12px; }
+  .cust-sec.open .cust-body { display: flex; }
+  .cust-why { font-size: 12px; color: var(--text-muted); line-height: 1.45; padding: 8px 10px; border-radius: 9px;
+    background: rgba(224,159,90,0.05); border: 1px dashed rgba(224,159,90,0.25); }
+  .cust-why b { color: var(--amber); font-weight: 600; }
+  .cust-reset { align-self: flex-start; background: none; border: none; color: var(--amber); font: inherit; font-size: 12px; cursor: pointer; padding: 0; }
+  .fld { display: flex; flex-direction: column; gap: 6px; }
+  .fld > label, .fld .lbl { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-dim); font-weight: 600; }
+  .cust-body .hint { font-size: 11.5px; color: var(--text-dim); line-height: 1.4; }
+  .inp, .sel, .txt { width: 100%; background: #0d1014; border: 1px solid var(--border-subtle); border-radius: 9px; color: var(--text-main);
+    font: inherit; font-size: 16px; padding: 9px 11px; outline: none; }
+  .txt { resize: vertical; min-height: 64px; line-height: 1.45; }
+  .inp:focus, .sel:focus, .txt:focus { border-color: var(--border-amber); }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { background: rgba(255,255,255,0.03); border: 1px solid var(--border-subtle); color: var(--text-muted); font: inherit; font-size: 12.5px;
+    padding: 7px 11px; border-radius: 999px; cursor: pointer; min-height: 34px; }
+  .chip.on { color: var(--amber-bright); background: rgba(224,159,90,0.1); border-color: var(--border-amber); }
+  .tool-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 0; }
+  .tool-row + .tool-row { border-top: 1px solid var(--border-subtle); }
+  .tool-name { font-size: 13.5px; }
+  .seg { display: inline-flex; background: #0d1014; border: 1px solid var(--border-subtle); border-radius: 9px; padding: 2px; flex-shrink: 0; }
+  .seg button { background: none; border: none; color: var(--text-dim); font: inherit; font-size: 11.5px; padding: 6px 9px; border-radius: 7px; cursor: pointer; }
+  .seg button.on { background: rgba(224,159,90,0.14); color: var(--amber-bright); }
+  .seg button.on.off { background: rgba(255,255,255,0.06); color: var(--text-muted); }
+  .auto-row { display: flex; gap: 4px; }
+  .auto-row button { flex: 1; background: #0d1014; border: 1px solid var(--border-subtle); color: var(--text-muted); font: inherit; font-size: 11.5px;
+    padding: 8px 4px; border-radius: 9px; cursor: pointer; line-height: 1.25; }
+  .auto-row button.on { background: rgba(224,159,90,0.12); border-color: var(--border-amber); color: var(--amber-bright); }
+  .switch { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 13.5px; }
+  .switch input { appearance: none; -webkit-appearance: none; width: 40px; height: 24px; border-radius: 12px; background: rgba(255,255,255,0.12);
+    position: relative; cursor: pointer; flex-shrink: 0; transition: background 0.2s; }
+  .switch input::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #c9d1da; transition: transform 0.2s; }
+  .switch input:checked { background: var(--amber); }
+  .switch input:checked::after { transform: translateX(16px); background: #1a1208; }
+
+  .cust-foot { display: flex; gap: 8px; padding: 12px 18px; border-top: 1px solid var(--border-subtle); background: #101317; }
+  .btn-a { flex: 1; height: 42px; border-radius: 11px; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.03);
+    color: var(--text-main); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+  .btn-a.primary { background: var(--amber); border-color: var(--amber); color: #1a1208; }
+  .btn-a.primary:disabled { opacity: 0.45; cursor: default; }
+  .test-box { border: 1px solid var(--border-amber); border-radius: 12px; padding: 12px; background: rgba(224,159,90,0.05); }
+  .test-box .t { font-size: 13px; font-weight: 700; color: var(--amber-bright); margin-bottom: 8px; display: flex; justify-content: space-between; gap: 8px; }
+  .test-step { font-size: 12.5px; color: var(--text-main); line-height: 1.5; display: flex; gap: 8px; animation: stepIn 0.25s ease both; }
+  .test-step .ic { color: var(--amber); flex-shrink: 0; }
+  .test-step.warn .ic { color: #f0a35e; }
+  .test-note { font-size: 11.5px; color: var(--text-dim); margin-top: 8px; }
+  @keyframes stepIn { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+  .hist-item { display: flex; align-items: center; gap: 10px; padding: 10px 0; }
+  .hist-item + .hist-item { border-top: 1px solid var(--border-subtle); }
+  .hist-item .w { flex: 1; min-width: 0; }
+  .hist-item .l { font-size: 13px; }
+  .hist-item .d { font-size: 11.5px; color: var(--text-dim); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .hist-item button { background: none; border: 1px solid var(--border-subtle); color: var(--text-main); font: inherit; font-size: 12px; padding: 6px 10px; border-radius: 8px; cursor: pointer; }
+  .cust-toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translate(-50%, 8px); z-index: 40;
+    background: #20262e; border: 1px solid rgba(255,255,255,0.12); color: var(--text-main); font-size: 13px; padding: 9px 14px; border-radius: 10px;
+    opacity: 0; pointer-events: none; transition: opacity 0.2s, transform 0.2s; }
+  .cust-toast.show { opacity: 1; transform: translate(-50%, 0); }
 </style>
 </head>
 <body>
@@ -599,7 +682,11 @@
       </svg>
     </button>
   </div>
-  <div class="panel-body">
+  <div class="panel-tabs" role="tablist">
+    <button class="panel-tab active" data-tab="overview" role="tab">Aperçu</button>
+    <button class="panel-tab" data-tab="custom" role="tab">Personnaliser<span class="dot" id="customDot" hidden></span></button>
+  </div>
+  <div class="panel-body" id="tabOverview">
     <div class="status-banner">
       <div class="status-left">
         <span class="dot-live"></span>
@@ -629,7 +716,18 @@
       </div>
     </div>
   </div>
+  <div class="panel-body" id="tabCustom" hidden></div>
+  <div class="cust-foot" id="customFoot" hidden>
+    <button class="btn-a" id="custTestBtn">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 4 14 8-14 8Z"/></svg>Tester
+    </button>
+    <button class="btn-a" id="custHistBtn">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg>Historique
+    </button>
+    <button class="btn-a primary" id="custSaveBtn" disabled>Enregistrer</button>
+  </div>
 </aside>
+<div class="cust-toast" id="custToast"></div>
 
 <script>
 const SHEET_ID = "18K-kzG22Df7V55aZMhpe_NUpPGWNghBDyR2i_u4Y3Nw";
@@ -1257,6 +1355,7 @@ let inspectorOpenedAt = 0;
 
 function openInspector(node) {
   if (!inspectorPanel.classList.contains("open")) inspectorOpenedAt = performance.now();
+  const changedAgent = !selectedNode || selectedNode.code !== node.code || !inspectorPanel.classList.contains("open");
   selectedNode = node;
   document.getElementById("panelCode").textContent = node.code;
   document.getElementById("panelProject").textContent = node.project || "Général";
@@ -1267,6 +1366,8 @@ function openInspector(node) {
   document.getElementById("panelSituation").textContent = node.situation || "—";
   document.getElementById("panelLastActivity").textContent = node.lastActivity || "—";
   document.getElementById("panelNextRun").textContent = node.nextRun || "—";
+
+  if (changedAgent) { setTab("overview"); loadCustom(node); }
 
   inspectorPanel.classList.add("open");
   inspectorPanel.setAttribute("aria-hidden", "false");
@@ -1281,6 +1382,343 @@ function closeInspector() {
 }
 
 document.getElementById("closePanelBtn").addEventListener("click", closeInspector);
+
+// =====================================================================
+// Personnalisation des agents (démo : enregistrée dans ce navigateur)
+// =====================================================================
+const AUTONOMY_LEVELS = [
+  ["Observer", "Regarde et rapporte"],
+  ["Suggérer", "Propose, tu décides"],
+  ["Agir avec accord", "Agit après validation"],
+  ["Agir seul", "Agit seul, sauf pour les actions ci-dessous"]
+];
+const TOOLS = ["Site web", "Stripe", "Cloudflare", "GitHub", "Gmail", "Google Sheets", "Navigateur"];
+const SENSITIVE = ["Envoyer un email", "Paiement ou remboursement", "Supprimer des données", "Déployer du code", "Publier en ligne"];
+const TRIGGERS = ["Panne du site", "Paiement échoué", "Email important", "Nouveau déploiement", "Erreur en production"];
+const SECTIONS = [
+  { id: "goal", t: "Objectif et réussite" },
+  { id: "context", t: "Contexte" },
+  { id: "tools", t: "Outils et connecteurs" },
+  { id: "autonomy", t: "Autonomie" },
+  { id: "schedule", t: "Planning et déclencheurs" },
+  { id: "alerts", t: "Alertes" },
+  { id: "reports", t: "Format des rapports" },
+  { id: "budget", t: "Budget et modèle d'IA" },
+  { id: "memory", t: "Mémoire et apprentissage" },
+  { id: "escalation", t: "Escalade et collaboration" }
+];
+const custEsc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const clone = o => JSON.parse(JSON.stringify(o));
+
+// Réglages proposés par Nexus à partir de la mission de l'agent
+function nexusDefaults(a) {
+  const m = ((a.mission || "") + " " + (a.name || "")).toLowerCase();
+  const has = (...w) => w.some(x => m.includes(x));
+  const permanent = (a.nextRun || "").toLowerCase() === "permanent" || has("chaque", "continu", "quotidien", "surveille", "toutes les", "matin et soir", "par jour");
+  const tools = {};
+  TOOLS.forEach(t => { tools[t] = "off"; });
+  const why = { tools: [] };
+  if (has("site", "surveill", "panne", ".app")) { tools["Site web"] = "read"; why.tools.push("Site web pour tester la disponibilité"); }
+  if (has("stripe", "paiement", "webhook")) { tools["Stripe"] = "read"; why.tools.push("Stripe en lecture seule"); }
+  if (has("cloudflare", "trafic", "domaine")) { tools["Cloudflare"] = "read"; why.tools.push("Cloudflare pour le trafic et les erreurs"); }
+  if (has("code", "github", "réglages", "2fa", "déploie")) { tools["GitHub"] = "read"; why.tools.push("GitHub pour lire le code"); }
+  if (has("mail", "email", "boîte")) { tools["Gmail"] = has("vide", "nettoy") ? "write" : "read"; why.tools.push(has("vide", "nettoy") ? "Gmail en écriture pour trier" : "Gmail en lecture seule"); }
+  if (has("tableau", "sheet", "tracker")) { tools["Google Sheets"] = "write"; why.tools.push("Google Sheets pour mettre à jour le tableau"); }
+  if (has("commentaire", "instagram", "tiktok", "youtube", "linkedin", "x,", "reddit")) { tools["Navigateur"] = "read"; why.tools.push("Navigateur en lecture pour les réseaux"); }
+  const write = Object.values(tools).includes("write");
+  const freq = has("15 min") ? "15 min" : has("heure", "horaire") ? "Toutes les heures" : has("matin et soir") ? "2 fois par jour" : has("quotidien", "par jour", "chaque jour") ? "Tous les jours" : has("continu", "24/7") ? "5 min" : "Tous les jours";
+  const triggers = [];
+  if (has("site", "panne", "surveill")) triggers.push("Panne du site");
+  if (has("stripe", "paiement")) triggers.push("Paiement échoué");
+  if (has("urgence", "email", "mail")) triggers.push("Email important");
+  return {
+    s: {
+      goal: { mission: a.mission || "", success: has("surveill", "panne") ? "Alerte en moins de 2 min, zéro fausse alerte" : "Rapport clair et à l'heure, sans erreur" },
+      context: { business: "", refs: "", rules: write ? "Toujours demander avant d'envoyer, payer ou supprimer." : "Ne jamais modifier de données : lecture seule." },
+      tools,
+      autonomy: { level: write ? 2 : 1, approvals: write ? SENSITIVE.slice(0, 3) : SENSITIVE.slice() },
+      schedule: { type: permanent ? "Permanent" : "Temporaire", freq, time: "08:00", end: permanent ? "" : "Quand la mission est terminée", triggers },
+      alerts: { channels: ["Notification"], level: has("urgence", "panne", "surveill") ? "Important et critique" : "Critique seulement", quietFrom: "22:00", quietTo: "07:00" },
+      reports: { lang: "Français", tone: "Direct", length: "Court", include: "Ce qui a été fait, ce qui demande ton attention" },
+      budget: { perRun: 0.2, perMonth: 15, model: has("code", "audit", "conception") ? "Puissant" : "Rapide et économique" },
+      memory: { remember: true, feedback: true, notes: "" },
+      escalation: { onFail: "Réessayer 2 fois puis me prévenir", handoff: [] }
+    },
+    why: {
+      goal: "Nexus a repris la mission telle qu'elle est décrite et propose un critère simple pour mesurer la réussite.",
+      context: write ? "Cet agent peut écrire, donc Nexus ajoute une règle de prudence par défaut." : "Cet agent n'a besoin que de lire : Nexus interdit toute modification.",
+      tools: why.tools.length ? "Nexus active uniquement ce que la mission demande : " + why.tools.join(", ") + "." : "Aucun outil détecté dans la mission : à toi de choisir.",
+      autonomy: write ? "L'agent écrit dans tes outils : il agit, mais seulement avec ton accord." : "L'agent ne fait que lire : il propose, tu décides.",
+      schedule: permanent ? "Mission récurrente détectée : agent permanent, fréquence « " + freq + " »." : "Mission ponctuelle : l'agent s'arrête une fois le travail terminé.",
+      alerts: "Notifications seulement, avec des heures calmes la nuit pour ne pas te déranger.",
+      reports: "Des rapports courts et directs, en français.",
+      budget: "Un plafond prudent pour que le coût reste sous contrôle.",
+      memory: "L'agent retient ses résultats et apprend de tes 👍 👎.",
+      escalation: "En cas d'échec, il réessaie avant de te prévenir."
+    }
+  };
+}
+
+const custState = { code: null, defaults: null, saved: null, draft: null, history: [], openSec: new Set(["goal"]), panel: null };
+const storeKey = code => "nexus.agent." + code;
+function readStore(code) { try { return JSON.parse(localStorage.getItem(storeKey(code))) || null; } catch (_) { return null; } }
+function writeStore(code, data) { try { localStorage.setItem(storeKey(code), JSON.stringify(data)); return true; } catch (_) { return false; } }
+
+function custToast(msg) {
+  const t = document.getElementById("custToast");
+  t.textContent = msg; t.classList.add("show");
+  clearTimeout(custToast._t); custToast._t = setTimeout(() => t.classList.remove("show"), 1800);
+}
+
+function loadCustom(node) {
+  const d = nexusDefaults(node);
+  const stored = readStore(node.code);
+  custState.code = node.code;
+  custState.node = node;
+  custState.defaults = d;
+  custState.saved = stored && stored.current ? stored.current : clone(d.s);
+  custState.history = stored && stored.history ? stored.history : [];
+  custState.draft = clone(custState.saved);
+  custState.panel = null;
+  custState.openSec = new Set(["goal"]);
+  renderCustom();
+}
+
+const secModified = id => JSON.stringify(custState.draft[id]) !== JSON.stringify(custState.defaults.s[id]);
+const isDirty = () => JSON.stringify(custState.draft) !== JSON.stringify(custState.saved);
+
+function chipsHtml(sec, key, options, selected) {
+  return `<div class="chips">${options.map(o => `<button type="button" class="chip${selected.includes(o) ? " on" : ""}" data-chip="${sec}.${key}" data-v="${custEsc(o)}">${custEsc(o)}</button>`).join("")}</div>`;
+}
+function selHtml(sec, key, options, val) {
+  return `<select class="sel" data-f="${sec}.${key}">${options.map(o => `<option${o === val ? " selected" : ""}>${custEsc(o)}</option>`).join("")}</select>`;
+}
+
+function sectionBody(id, v) {
+  switch (id) {
+    case "goal": return `
+      <div class="fld"><label>Mission</label><textarea class="txt" data-f="goal.mission">${custEsc(v.mission)}</textarea></div>
+      <div class="fld"><label>Critère de réussite</label><input class="inp" data-f="goal.success" value="${custEsc(v.success)}" /></div>`;
+    case "context": return `
+      <div class="fld"><label>À propos de ton business</label><textarea class="txt" data-f="context.business" placeholder="Ex. SaaS de gestion pour artisans, 300 clients, offre à 29 €/mois">${custEsc(v.business)}</textarea></div>
+      <div class="fld"><label>Documents et liens de référence</label><textarea class="txt" data-f="context.refs" placeholder="Un lien par ligne">${custEsc(v.refs)}</textarea></div>
+      <div class="fld"><label>Règles à respecter</label><textarea class="txt" data-f="context.rules" placeholder="Ex. ne jamais rembourser plus de 50 €, tutoyer les clients">${custEsc(v.rules)}</textarea></div>`;
+    case "tools": return `<div>${TOOLS.map(t => `
+      <div class="tool-row"><span class="tool-name">${t}</span>
+        <span class="seg">${[["off", "Désactivé"], ["read", "Lecture"], ["write", "Écriture"]].map(([k, l]) =>
+          `<button type="button" class="${v[t] === k ? "on" + (k === "off" ? " off" : "") : ""}" data-tool="${t}" data-v="${k}">${l}</button>`).join("")}</span>
+      </div>`).join("")}</div>
+      <div class="hint">Les connexions réelles (OAuth) arriveront avec le backend.</div>`;
+    case "autonomy": return `
+      <div class="fld"><span class="lbl">Niveau d'autonomie</span>
+        <div class="auto-row">${AUTONOMY_LEVELS.map(([l], i) => `<button type="button" class="${v.level === i ? "on" : ""}" data-auto="${i}">${l}</button>`).join("")}</div>
+        <span class="hint">${AUTONOMY_LEVELS[v.level][1]}</span></div>
+      <div class="fld"><span class="lbl">Toujours demander mon accord pour</span>${chipsHtml("autonomy", "approvals", SENSITIVE, v.approvals)}</div>`;
+    case "schedule": return `
+      <div class="row2">
+        <div class="fld"><label>Type</label>${selHtml("schedule", "type", ["Permanent", "Temporaire"], v.type)}</div>
+        <div class="fld"><label>Fréquence</label>${selHtml("schedule", "freq", ["5 min", "15 min", "Toutes les heures", "2 fois par jour", "Tous les jours", "Toutes les semaines"], v.freq)}</div>
+      </div>
+      <div class="row2">
+        <div class="fld"><label>Heure de passage</label><input class="inp" type="time" data-f="schedule.time" value="${custEsc(v.time)}" /></div>
+        <div class="fld"${v.type === "Permanent" ? " hidden" : ""}><label>Fin de mission</label><input class="inp" data-f="schedule.end" value="${custEsc(v.end)}" placeholder="Date ou condition" /></div>
+      </div>
+      <div class="fld"><span class="lbl">Se déclencher aussi quand</span>${chipsHtml("schedule", "triggers", TRIGGERS, v.triggers)}</div>`;
+    case "alerts": return `
+      <div class="fld"><span class="lbl">Canaux</span>${chipsHtml("alerts", "channels", ["Notification", "Email"], v.channels)}</div>
+      <div class="fld"><label>M'alerter pour</label>${selHtml("alerts", "level", ["Tout", "Important et critique", "Critique seulement"], v.level)}</div>
+      <div class="row2">
+        <div class="fld"><label>Heures calmes : de</label><input class="inp" type="time" data-f="alerts.quietFrom" value="${custEsc(v.quietFrom)}" /></div>
+        <div class="fld"><label>à</label><input class="inp" type="time" data-f="alerts.quietTo" value="${custEsc(v.quietTo)}" /></div>
+      </div>
+      <div class="hint">Pendant les heures calmes, seules les alertes critiques passent.</div>`;
+    case "reports": return `
+      <div class="row2">
+        <div class="fld"><label>Langue</label>${selHtml("reports", "lang", ["Français", "English", "Español", "العربية"], v.lang)}</div>
+        <div class="fld"><label>Ton</label>${selHtml("reports", "tone", ["Direct", "Détaillé", "Amical"], v.tone)}</div>
+      </div>
+      <div class="fld"><label>Longueur</label>${selHtml("reports", "length", ["Court", "Moyen", "Complet"], v.length)}</div>
+      <div class="fld"><label>Toujours inclure</label><input class="inp" data-f="reports.include" value="${custEsc(v.include)}" /></div>`;
+    case "budget": return `
+      <div class="row2">
+        <div class="fld"><label>Max par passage (€)</label><input class="inp" type="number" min="0" step="0.05" inputmode="decimal" data-f="budget.perRun" value="${custEsc(v.perRun)}" /></div>
+        <div class="fld"><label>Max par mois (€)</label><input class="inp" type="number" min="0" step="1" inputmode="decimal" data-f="budget.perMonth" value="${custEsc(v.perMonth)}" /></div>
+      </div>
+      <div class="fld"><label>Modèle d'IA</label>${selHtml("budget", "model", ["Rapide et économique", "Équilibré", "Puissant"], v.model)}</div>
+      <div class="hint">Si le plafond est atteint, l'agent se met en pause et te prévient.</div>`;
+    case "memory": return `
+      <label class="switch">Retenir les résultats précédents<input type="checkbox" data-f="memory.remember"${v.remember ? " checked" : ""} /></label>
+      <label class="switch">Apprendre de mes 👍 👎 et corrections<input type="checkbox" data-f="memory.feedback"${v.feedback ? " checked" : ""} /></label>
+      <div class="fld"><label>Notes pour l'agent</label><textarea class="txt" data-f="memory.notes" placeholder="Ce que l'agent doit garder en tête">${custEsc(v.notes)}</textarea></div>`;
+    case "escalation": {
+      const others = (typeof agentsData !== "undefined" ? agentsData : []).filter(x => x.code !== custState.code).map(x => x.name).slice(0, 8);
+      return `
+      <div class="fld"><label>En cas d'échec</label>${selHtml("escalation", "onFail", ["Me prévenir tout de suite", "Réessayer 2 fois puis me prévenir", "Passer le relais à Nexus"], v.onFail)}</div>
+      <div class="fld"><span class="lbl">Peut passer le relais à</span>${chipsHtml("escalation", "handoff", others, v.handoff)}</div>`;
+    }
+  }
+  return "";
+}
+
+function renderCustom() {
+  const box = document.getElementById("tabCustom");
+  const d = custState.draft;
+  let html = `<div class="cust-intro">Nexus a réglé cet agent pour sa mission. Tu peux ajuster chaque réglage : les sections modifiées sont marquées.</div>`;
+  if (custState.panel === "test") html += custState.testHtml || "";
+  if (custState.panel === "history") html += historyHtml();
+  SECTIONS.forEach((sec, i) => {
+    const mod = secModified(sec.id);
+    html += `<div class="cust-sec${custState.openSec.has(sec.id) ? " open" : ""}" data-sec="${sec.id}">
+      <button type="button" class="cust-head" data-toggle="${sec.id}">
+        <span class="cust-num">${i + 1}</span><span class="cust-title">${sec.t}</span>
+        <span class="cust-tag${mod ? " mod" : ""}">${mod ? "Modifié" : "Réglé par Nexus"}</span>
+        <svg class="cust-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m6 9 6 6 6-6"/></svg>
+      </button>
+      <div class="cust-body">
+        <div class="cust-why"><b>Pourquoi ?</b> ${custEsc(custState.defaults.why[sec.id])}</div>
+        ${sectionBody(sec.id, d[sec.id])}
+        ${mod ? `<button type="button" class="cust-reset" data-reset="${sec.id}">Rétablir le réglage de Nexus</button>` : ""}
+      </div>
+    </div>`;
+  });
+  const scroll = box.scrollTop;
+  box.innerHTML = html;
+  box.scrollTop = scroll;
+  updateCustomUi();
+}
+
+function updateCustomUi() {
+  document.getElementById("custSaveBtn").disabled = !isDirty();
+  const anyMod = SECTIONS.some(s => JSON.stringify(custState.saved[s.id]) !== JSON.stringify(custState.defaults.s[s.id]));
+  document.getElementById("customDot").hidden = !anyMod;
+  document.querySelectorAll("#tabCustom .cust-sec").forEach(el => {
+    const id = el.dataset.sec, mod = secModified(id), tag = el.querySelector(".cust-tag");
+    tag.classList.toggle("mod", mod);
+    tag.textContent = mod ? "Modifié" : "Réglé par Nexus";
+  });
+}
+
+function setField(path, value) {
+  const [sec, key] = path.split(".");
+  custState.draft[sec][key] = value;
+}
+
+const custBox = document.getElementById("tabCustom");
+custBox.addEventListener("click", e => {
+  const tg = e.target.closest("[data-toggle]");
+  if (tg) {
+    const id = tg.dataset.toggle;
+    custState.openSec.has(id) ? custState.openSec.delete(id) : custState.openSec.add(id);
+    tg.parentElement.classList.toggle("open");
+    return;
+  }
+  const chip = e.target.closest("[data-chip]");
+  if (chip) {
+    const [sec, key] = chip.dataset.chip.split(".");
+    const arr = custState.draft[sec][key];
+    const v = chip.dataset.v, i = arr.indexOf(v);
+    i >= 0 ? arr.splice(i, 1) : arr.push(v);
+    chip.classList.toggle("on");
+    updateCustomUi();
+    return;
+  }
+  const tool = e.target.closest("[data-tool]");
+  if (tool) {
+    custState.draft.tools[tool.dataset.tool] = tool.dataset.v;
+    tool.parentElement.querySelectorAll("button").forEach(b => { b.className = ""; });
+    tool.className = "on" + (tool.dataset.v === "off" ? " off" : "");
+    updateCustomUi();
+    return;
+  }
+  const au = e.target.closest("[data-auto]");
+  if (au) { custState.draft.autonomy.level = +au.dataset.auto; renderCustom(); return; }
+  const rs = e.target.closest("[data-reset]");
+  if (rs) { custState.draft[rs.dataset.reset] = clone(custState.defaults.s[rs.dataset.reset]); renderCustom(); return; }
+  const rst = e.target.closest("[data-restore]");
+  if (rst) {
+    const h = custState.history[+rst.dataset.restore];
+    if (h) { custState.draft = clone(h.settings); custState.panel = null; renderCustom(); custToast("Version restaurée : pense à enregistrer"); }
+    return;
+  }
+  if (e.target.closest("[data-closepanel]")) { custState.panel = null; renderCustom(); }
+});
+custBox.addEventListener("input", e => {
+  const f = e.target.closest("[data-f]");
+  if (!f) return;
+  let v = f.type === "checkbox" ? f.checked : f.type === "number" ? (f.value === "" ? 0 : +f.value) : f.value;
+  setField(f.dataset.f, v);
+  if (f.dataset.f === "schedule.type") { renderCustom(); return; }
+  updateCustomUi();
+});
+
+function setTab(tab) {
+  document.querySelectorAll(".panel-tab").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
+  document.getElementById("tabOverview").hidden = tab !== "overview";
+  document.getElementById("tabCustom").hidden = tab !== "custom";
+  document.getElementById("customFoot").hidden = tab !== "custom";
+  inspectorPanel.classList.toggle("tall", tab === "custom");
+}
+document.querySelectorAll(".panel-tab").forEach(b => b.addEventListener("click", () => setTab(b.dataset.tab)));
+
+document.getElementById("custSaveBtn").addEventListener("click", () => {
+  if (!isDirty()) return;
+  const now = new Date();
+  custState.history.unshift({ t: now.toISOString(), label: custState.history.length ? "Version précédente" : "Réglages d'origine de Nexus", settings: clone(custState.saved) });
+  custState.history = custState.history.slice(0, 10);
+  custState.saved = clone(custState.draft);
+  const ok = writeStore(custState.code, { current: custState.saved, history: custState.history });
+  renderCustom();
+  custToast(ok ? "Réglages enregistrés" : "Enregistré pour cette session");
+});
+
+function historyHtml() {
+  const items = custState.history;
+  const fmt = iso => { try { return new Date(iso).toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }); } catch (_) { return iso; } };
+  return `<div class="test-box">
+    <div class="t">Historique des réglages<button type="button" class="cust-reset" data-closepanel>Fermer</button></div>
+    ${items.length ? items.map((h, i) => `<div class="hist-item"><div class="w"><div class="l">${custEsc(h.label)}</div><div class="d">${fmt(h.t)}</div></div><button type="button" data-restore="${i}">Restaurer</button></div>`).join("")
+      : `<div class="test-note">Aucune version enregistrée pour l'instant. Chaque enregistrement garde la version précédente ici.</div>`}
+  </div>`;
+}
+document.getElementById("custHistBtn").addEventListener("click", () => {
+  custState.panel = custState.panel === "history" ? null : "history";
+  renderCustom();
+  custBox.scrollTop = 0;
+});
+
+// Test à blanc : simule un passage de l'agent avec les réglages en cours
+document.getElementById("custTestBtn").addEventListener("click", async () => {
+  const d = custState.draft;
+  const active = Object.entries(d.tools).filter(([, m]) => m !== "off");
+  const steps = [];
+  steps.push(["▸", `Lit la mission : « ${(d.goal.mission || "—").slice(0, 80)}${(d.goal.mission || "").length > 80 ? "…" : ""} »`]);
+  if (d.context.rules.trim()) steps.push(["▸", "Applique tes règles : " + d.context.rules.trim().split("\n")[0].slice(0, 70)]);
+  if (!active.length) steps.push(["!", "Aucun outil activé : l'agent ne pourra rien vérifier.", "warn"]);
+  active.forEach(([t, m]) => steps.push(["▸", `${t} : ${m === "read" ? "lecture simulée, aucune donnée modifiée" : "écriture simulée, rien n'est réellement modifié"}`]));
+  const needs = d.autonomy.approvals.length ? d.autonomy.approvals.join(", ") : "aucune action";
+  steps.push(["▸", `Autonomie « ${AUTONOMY_LEVELS[d.autonomy.level][0]} » : demanderait ton accord pour ${needs.toLowerCase()}.`]);
+  if (d.autonomy.level === 3 && active.some(([, m]) => m === "write")) steps.push(["!", "Agir seul avec un outil en écriture : à réserver aux agents qui ont fait leurs preuves.", "warn"]);
+  steps.push(["▸", `Rapport ${d.reports.length.toLowerCase()} en ${d.reports.lang.toLowerCase()}, ton ${d.reports.tone.toLowerCase()}, envoyé par ${d.alerts.channels.length ? d.alerts.channels.join(" et ").toLowerCase() : "aucun canal"}.`]);
+  if (!d.alerts.channels.length) steps.push(["!", "Aucun canal d'alerte : tu ne seras pas prévenu.", "warn"]);
+  const cost = d.budget.model === "Puissant" ? 0.12 : d.budget.model === "Équilibré" ? 0.05 : 0.02;
+  steps.push([cost > d.budget.perRun ? "!" : "▸", `Coût estimé par passage : ${cost.toFixed(2)} € (plafond ${(+d.budget.perRun).toFixed(2)} €).`, cost > d.budget.perRun ? "warn" : ""]);
+
+  custState.panel = "test";
+  custState.testHtml = `<div class="test-box" id="testBox"><div class="t">Test à blanc<button type="button" class="cust-reset" data-closepanel>Fermer</button></div><div id="testSteps"></div><div class="test-note">Simulation : aucune action réelle n'a été effectuée.</div></div>`;
+  renderCustom();
+  custBox.scrollTop = 0;
+  const wrap = document.getElementById("testSteps");
+  for (const [ic, txt, cls] of steps) {
+    if (custState.panel !== "test" || !document.getElementById("testSteps")) return;
+    await new Promise(r => setTimeout(r, 260));
+    const el = document.createElement("div");
+    el.className = "test-step" + (cls ? " " + cls : "");
+    el.innerHTML = `<span class="ic">${ic === "!" ? "⚠" : "●"}</span><span>${custEsc(txt)}</span>`;
+    document.getElementById("testSteps").appendChild(el);
+  }
+  const tb = document.getElementById("testBox");
+  if (tb) custState.testHtml = tb.outerHTML;
+});
 // Sur mobile, le "click" qui suit le tap tombe sur le fond qui vient d'apparaître :
 // on l'ignore pendant un court instant après l'ouverture
 backdrop.addEventListener("click", () => {
