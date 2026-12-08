@@ -1,0 +1,230 @@
+// Chat avec Nexus : appel en streaming à l'API Claude et proposition d'équipes d'agents
+
+import { now, newId, readJson, HttpError, clip } from "./lib.js";
+
+const DEFAULT_MODEL = "claude-sonnet-5-5";
+const DEFAULT_DAILY_LIMIT = 60;
+const HISTORY_MESSAGES = 30;
+const AUTONOMY = ["Observer", "Suggérer", "Agir avec accord", "Agir seul"];
+
+const PROPOSE_TEAM_TOOL = {
+  name: "propose_team",
+  description:
+    "Propose à l'utilisateur une équipe d'agents pour accomplir une mission. Utilise cet outil dès que l'utilisateur " +
+    "demande de surveiller, automatiser, gérer ou préparer quelque chose dans la durée ou de façon répétée. " +
+    "L'utilisateur verra une carte avec les agents et un bouton « Lancer la mission ».",
+  input_schema: {
+    type: "object",
+    properties: {
+      mission_name: { type: "string", description: "Nom court de la mission (2 à 5 mots), en français" },
+      permanent: { type: "boolean", description: "true si la mission tourne en continu, false si elle a une fin" },
+      duration: { type: "string", description: "Pour une mission temporaire : durée courte, par ex. « 48 h » ou « 2 semaines »" },
+      project: { type: "string", description: "Produit ou projet concerné, s'il est connu" },
+      agents: {
+        type: "array",
+        minItems: 1,
+        maxItems: 5,
+        items: {
+          type: "object",
+          properties: {
+            name: { type: "string", description: "Nom de l'agent (2 à 4 mots)" },
+            task: { type: "string", description: "Ce que fait l'agent et à quelle fréquence, en une phrase courte" },
+            autonomy: { type: "integer", minimum: 0, maximum: 3, description: "0 Observer, 1 Suggérer, 2 Agir avec accord, 3 Agir seul. Reste prudent." }
+          },
+          required: ["name", "task", "autonomy"]
+        }
+      }
+    },
+    required: ["mission_name", "permanent", "agents"]
+  }
+};
+
+function systemPrompt({ user, mode, maxAutonomy, agents }) {
+  const team = agents.length
+    ? agents.map(a => `- ${a.code} ${a.name} (${a.project}) : ${a.mission} — ${AUTONOMY[a.autonomy] || ""}`).join("\n")
+    : "Aucun agent pour l'instant.";
+  return `Tu es Nexus, l'orchestrateur d'une équipe d'agents IA qui travaillent pour un fondateur de SaaS.
+Tu parles français, avec un ton direct, chaleureux et concis. Tu tutoies l'utilisateur.
+
+Ton rôle :
+- comprendre ce que l'utilisateur veut accomplir pour son SaaS (site, paiements, trafic, emails, code, lancement…) ;
+- quand il décrit une mission, proposer une équipe d'agents avec l'outil propose_team ;
+- répondre directement aux questions simples sans proposer d'équipe.
+
+Règles pour les équipes :
+- 1 à 5 agents, chacun avec une tâche précise et une fréquence claire ;
+- autonomie prudente : jamais au-dessus de « ${AUTONOMY[maxAutonomy]} » (niveau ${maxAutonomy}) ; les agents qui écrivent, paient ou suppriment demandent l'accord ;
+- avant ou après l'outil, explique en une ou deux phrases pourquoi cette équipe.
+
+Limites actuelles, à dire honnêtement si on te le demande : les agents sont créés et configurés, mais leurs connexions réelles aux outils (Stripe, GitHub, Cloudflare, Gmail…) arrivent bientôt ; tu ne peux pas encore agir sur ces outils.
+
+Mode actuel : ${mode === "Question" ? "Question — réponds sans proposer d'équipe, sauf si l'utilisateur le demande explicitement" : "Mission — propose une équipe dès que la demande s'y prête"}.
+
+Agents actuels de l'utilisateur (${user.email}) :
+${team}`;
+}
+
+// Convertit l'entrée de l'outil en carte d'équipe affichée par le chat
+async function toPlan(env, userId, input, maxAutonomy) {
+  const agents = Array.isArray(input.agents) ? input.agents.slice(0, 5) : [];
+  const row = await env.DB.prepare("SELECT COUNT(*) AS n FROM agents WHERE user_id = ?").bind(userId).first();
+  let next = (row ? row.n : 0) + 1;
+  const permanent = input.permanent !== false;
+  return {
+    name: clip(input.mission_name || "Nouvelle mission", 60),
+    kind: permanent ? "Permanent" : "Temporaire" + (input.duration ? " · " + clip(input.duration, 20) : ""),
+    project: clip(input.project || "", 40),
+    agents: agents.map(a => ({
+      code: "AG-" + String(next++).padStart(2, "0"),
+      nm: clip(a.name || "Agent", 40),
+      ds: clip(a.task || "", 160),
+      perm: permanent,
+      lvl: Math.max(0, Math.min(maxAutonomy, Number.isInteger(a.autonomy) ? a.autonomy : 1))
+    }))
+  };
+}
+
+// POST /api/chat { conversationId?, message, mode, autonomy } → flux SSE
+export async function chat(request, env, user, ctx) {
+  const body = await readJson(request, 32 * 1024);
+  const text = clip(body.message, 8000);
+  if (!text) throw new HttpError(400, "Message vide");
+  if (!env.ANTHROPIC_API_KEY) throw new HttpError(503, "La clé IA n'est pas encore configurée.", "no_ai_key");
+  const mode = body.mode === "Question" ? "Question" : "Mission";
+  const maxAutonomy = Math.max(0, Math.min(3, parseInt(body.autonomy, 10) || 1));
+
+  // Limite quotidienne pour maîtriser le coût
+  const limit = parseInt(env.DAILY_MESSAGE_LIMIT, 10) || DEFAULT_DAILY_LIMIT;
+  const used = await env.DB.prepare("SELECT COUNT(*) AS n FROM messages WHERE user_id = ? AND role = 'user' AND created_at > ?")
+    .bind(user.id, now() - 86400_000).first();
+  if (used && used.n >= limit) throw new HttpError(429, `Limite de ${limit} messages par 24 h atteinte.`, "daily_limit");
+
+  // Conversation existante ou nouvelle
+  let convId = typeof body.conversationId === "string" ? body.conversationId : null;
+  let title = null;
+  if (convId) {
+    const c = await env.DB.prepare("SELECT id FROM conversations WHERE id = ? AND user_id = ?").bind(convId, user.id).first();
+    if (!c) throw new HttpError(404, "Conversation introuvable");
+  } else {
+    convId = newId();
+    title = text.length > 48 ? text.slice(0, 48) + "…" : text;
+    await env.DB.prepare("INSERT INTO conversations (id, user_id, title, created_at, updated_at) VALUES (?, ?, ?, ?, ?)")
+      .bind(convId, user.id, title, now(), now()).run();
+  }
+
+  const history = (await env.DB.prepare(
+    "SELECT role, content, plan FROM messages WHERE conversation_id = ? ORDER BY created_at DESC LIMIT ?"
+  ).bind(convId, HISTORY_MESSAGES).all()).results.reverse();
+
+  const userMsgId = newId();
+  await env.DB.prepare("INSERT INTO messages (id, conversation_id, user_id, role, content, created_at) VALUES (?, ?, ?, 'user', ?, ?)")
+    .bind(userMsgId, convId, user.id, text, now()).run();
+
+  const agents = (await env.DB.prepare("SELECT code, name, project, mission, autonomy FROM agents WHERE user_id = ? ORDER BY created_at LIMIT 40")
+    .bind(user.id).all()).results;
+
+  // Historique au format de l'API (les rôles doivent alterner)
+  const messages = [];
+  for (const m of history) {
+    const role = m.role === "user" ? "user" : "assistant";
+    let content = m.content || "";
+    if (m.plan) { try { const p = JSON.parse(m.plan); content += `\n\n[Équipe proposée : ${p.name} — ${p.agents.map(a => a.nm).join(", ")}${p.launched ? " — lancée" : ""}]`; } catch (_) {} }
+    if (!content.trim()) continue;
+    if (messages.length && messages[messages.length - 1].role === role) messages[messages.length - 1].content += "\n\n" + content;
+    else messages.push({ role, content });
+  }
+  if (messages.length && messages[0].role !== "user") messages.shift();
+  if (messages.length && messages[messages.length - 1].role === "user") messages[messages.length - 1].content += "\n\n" + text;
+  else messages.push({ role: "user", content: text });
+
+  const upstream = await fetch((env.ANTHROPIC_BASE_URL || "https://api.anthropic.com") + "/v1/messages", {
+    method: "POST",
+    headers: {
+      "x-api-key": env.ANTHROPIC_API_KEY,
+      "anthropic-version": "2023-06-01",
+      "content-type": "application/json"
+    },
+    body: JSON.stringify({
+      model: env.NEXUS_MODEL || DEFAULT_MODEL,
+      max_tokens: 1500,
+      stream: true,
+      system: systemPrompt({ user, mode, maxAutonomy, agents }),
+      tools: [PROPOSE_TEAM_TOOL],
+      tool_choice: { type: "auto" },
+      messages
+    }),
+    signal: request.signal
+  });
+
+  if (!upstream.ok || !upstream.body) {
+    const detail = await upstream.text().catch(() => "");
+    console.error("Anthropic", upstream.status, detail.slice(0, 500));
+    await env.DB.prepare("DELETE FROM messages WHERE id = ?").bind(userMsgId).run();
+    const msg = upstream.status === 401 ? "La clé IA est invalide." : upstream.status === 429 ? "Nexus est très sollicité, réessaie dans un instant." : "Nexus n'a pas pu répondre. Réessaie dans un instant.";
+    throw new HttpError(502, msg, "ai_error");
+  }
+
+  const { readable, writable } = new TransformStream();
+  const writer = writable.getWriter();
+  const enc = new TextEncoder();
+  const emit = obj => writer.write(enc.encode(`data: ${JSON.stringify(obj)}\n\n`)).catch(() => {});
+
+  const pump = (async () => {
+    let answer = "";
+    let toolJson = "";
+    let inTool = false;
+    let plan = null;
+    await emit({ t: "start", conversationId: convId, title });
+    try {
+      const reader = upstream.body.pipeThrough(new TextDecoderStream()).getReader();
+      let buf = "";
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buf += value;
+        let i;
+        while ((i = buf.indexOf("\n\n")) >= 0) {
+          const chunk = buf.slice(0, i);
+          buf = buf.slice(i + 2);
+          const line = chunk.split("\n").find(l => l.startsWith("data:"));
+          if (!line) continue;
+          let ev;
+          try { ev = JSON.parse(line.slice(5).trim()); } catch (_) { continue; }
+          if (ev.type === "content_block_start") {
+            inTool = ev.content_block && ev.content_block.type === "tool_use";
+            if (inTool) { toolJson = ""; await emit({ t: "building" }); }
+          } else if (ev.type === "content_block_delta") {
+            if (ev.delta.type === "text_delta") { answer += ev.delta.text; await emit({ t: "text", v: ev.delta.text }); }
+            else if (ev.delta.type === "input_json_delta") toolJson += ev.delta.partial_json;
+          } else if (ev.type === "content_block_stop" && inTool) {
+            inTool = false;
+            try { plan = await toPlan(env, user.id, JSON.parse(toolJson || "{}"), maxAutonomy); await emit({ t: "plan", plan }); }
+            catch (e) { console.error("plan", e); }
+          } else if (ev.type === "error") {
+            throw new Error(ev.error && ev.error.message || "stream error");
+          }
+        }
+      }
+    } catch (e) {
+      console.error("stream", e && e.message);
+      await emit({ t: "error", message: "La réponse a été interrompue." });
+    }
+
+    if (!answer.trim() && plan) answer = `Voici l'équipe que je propose pour la mission **${plan.name}**.`;
+    const msgId = newId();
+    if (answer.trim() || plan) {
+      await env.DB.batch([
+        env.DB.prepare("INSERT INTO messages (id, conversation_id, user_id, role, content, plan, created_at) VALUES (?, ?, ?, 'nexus', ?, ?, ?)")
+          .bind(msgId, convId, user.id, answer, plan ? JSON.stringify(plan) : null, now()),
+        env.DB.prepare("UPDATE conversations SET updated_at = ? WHERE id = ?").bind(now(), convId)
+      ]);
+    }
+    await emit({ t: "done", messageId: msgId, text: answer });
+    await writer.close().catch(() => {});
+  })();
+  if (ctx && ctx.waitUntil) ctx.waitUntil(pump);
+
+  return new Response(readable, {
+    headers: { "content-type": "text/event-stream;charset=UTF-8", "cache-control": "no-store", "x-accel-buffering": "no" }
+  });
+}

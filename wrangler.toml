@@ -2,12 +2,29 @@ name = "nexus-agent-command-center"
 main = "src/index.js"
 compatibility_date = "2026-12-08"
 
-# La page HTML est importée comme texte par src/index.js
+# Les pages HTML sont importées comme texte par src/index.js
 [[rules]]
 type = "Text"
 globs = ["**/*.html"]
 fallthrough = false
 
-# ID du Google Sheet lu par /api/agents (dashboard v0)
+# Base de données : comptes, conversations, missions, agents
+[[d1_databases]]
+binding = "DB"
+database_name = "nexus-db"
+database_id = "8e056a66-a89f-4fe4-9e94-db3029628799"
+migrations_dir = "migrations"
+
 [vars]
+# Google Sheet lu par /api/agents en mode démonstration
 SHEET_ID = "18K-kzG22Df7V55aZMhpe_NUpPGWNghBDyR2i_u4Y3Nw"
+# Expéditeur des liens de connexion (domaine vérifié sur Resend)
+EMAIL_FROM = "Nexus <connexion@oncontrol.app>"
+# Modèle utilisé par Nexus et limite de messages par utilisateur et par 24 h
+NEXUS_MODEL = "claude-sonnet-5-5"
+DAILY_MESSAGE_LIMIT = "60"
+
+# Secrets à ajouter dans le tableau de bord Cloudflare (jamais dans ce fichier) :
+#   ANTHROPIC_API_KEY  clé API Claude
+#   RESEND_API_KEY     clé API Resend (envoi des liens de connexion)
+# Optionnel : ALLOWED_EMAILS = "toi@exemple.com,associe@exemple.com" pour une bêta fermée

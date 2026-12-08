@@ -1650,6 +1650,18 @@ function loadCustom(node) {
   custState.panel = null;
   custState.confirmClose = false;
   renderCustom();
+  if (liveAgents) {
+    const code = node.code;
+    fetch(`/api/agents/${encodeURIComponent(code)}/settings`, { cache: "no-store" })
+      .then(r => r.ok ? r.json() : null)
+      .then(data => {
+        if (!data || custState.code !== code || isDirty()) return;
+        if (data.current) custState.saved = data.current;
+        custState.history = data.history || [];
+        custState.draft = clone(custState.saved);
+        renderCustom();
+      }).catch(() => {});
+  }
 }
 
 const secModified = id => JSON.stringify(custState.draft[id]) !== JSON.stringify(custState.defaults.s[id]);
@@ -1918,9 +1930,22 @@ document.querySelectorAll(".panel-tab").forEach(b => b.addEventListener("click",
 
 function saveCustom() {
   if (!isDirty()) return;
-  custState.history.unshift({ t: new Date().toISOString(), label: custState.history.length ? "Version précédente" : "Réglages d'origine de Nexus", settings: clone(custState.saved) });
+  const label = custState.history.length ? "Version précédente" : "Réglages d'origine de Nexus";
+  const previous = clone(custState.saved);
+  custState.history.unshift({ t: new Date().toISOString(), label, settings: previous });
   custState.history = custState.history.slice(0, 10);
   custState.saved = clone(custState.draft);
+  if (liveAgents) {
+    const code = custState.code;
+    fetch(`/api/agents/${encodeURIComponent(code)}/settings`, {
+      method: "PUT", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ settings: custState.saved, previous, label })
+    }).then(r => { if (!r.ok) throw new Error(); custToast("Réglages enregistrés"); syncSheet(); })
+      .catch(() => custToast("Échec de l'enregistrement, réessaie"));
+    custState.confirmClose = false;
+    renderCustom();
+    return;
+  }
   const ok = writeStore(custState.code, { current: custState.saved, history: custState.history });
   custState.confirmClose = false;
   renderCustom();
@@ -2072,6 +2097,7 @@ function parseCSV(text) {
 }
 
 const SYNC_INTERVAL_MS = 60000;
+let liveAgents = false; // true quand les agents viennent du compte (base de données)
 let syncInFlight = false;
 let lastSyncOk = null; // heure de la dernière synchro réussie
 
@@ -2112,7 +2138,9 @@ async function syncSheet() {
     let csvText = null;
     // 1. Essai via le proxy Worker /api/agents
     const proxyRes = await fetch("/api/agents", { cache: "no-store" });
+    if (proxyRes.status === 401) { window.top.location.href = "/login"; return; }
     if (proxyRes.ok) {
+      liveAgents = proxyRes.headers.get("x-nexus-source") === "db";
       csvText = await proxyRes.text();
     } else {
       // 2. Fallback direct Google gviz CSV
@@ -2122,11 +2150,18 @@ async function syncSheet() {
 
     if (csvText && !csvText.trim().startsWith("<")) {
       const rows = parseCSV(csvText);
+      if (liveAgents && rows.length <= 1) {
+        applyAgents([]);
+        lastSyncOk = nowHHMM();
+        statusEl.textContent = "Aucun agent · demande une mission à Nexus";
+        setLiveDot(true);
+        return;
+      }
       if (rows.length > 1) {
         const parsed = rows.slice(1)
           .filter(r => r[0] && r[0].trim().length > 0)
           .map((r, idx) => ({
-            code: `AG-${String(idx + 1).padStart(2, "0")}`,
+            code: r[7] || `AG-${String(idx + 1).padStart(2, "0")}`,
             name: r[0] || `Agent ${idx + 1}`,
             mission: r[1] || "—",
             status: r[2] || "En cours",

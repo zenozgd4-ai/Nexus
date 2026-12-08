@@ -91,6 +91,8 @@
   .account .who { flex: 1; min-width: 0; }
   .account .name { font-size: 14px; font-weight: 600; }
   .account .acct-plan { font-size: 12px; color: var(--amber); }
+  .md .err { color: #f0a35e; font-size: 14px; }
+  .menu-label { padding: 8px 12px 6px; font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
   /* ================= Main ================= */
   .main { flex: 1; min-width: 0; display: flex; flex-direction: column; position: relative; }
@@ -375,9 +377,9 @@
     <div class="side-scroll" id="sideScroll"></div>
 
     <div class="account">
-      <div class="avatar">Z</div>
-      <div class="who"><div class="name">Mon compte</div><div class="acct-plan">Forfait Pro</div></div>
-      <button class="icon-btn" aria-label="Réglages">
+      <div class="avatar" id="acctAvatar">N</div>
+      <div class="who"><div class="name" id="acctName">Mode démo</div><div class="acct-plan" id="acctPlan">Non connecté</div></div>
+      <button class="icon-btn" id="acctBtn" aria-label="Réglages du compte">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg>
       </button>
     </div>
@@ -455,6 +457,14 @@
   <button class="menu-item" data-auto="3"><span class="txt">Agir seul<span class="sub">Pour les agents qui ont fait leurs preuves</span></span><span class="check">✓</span></button>
 </div>
 
+<div class="menu" id="acctMenu">
+  <div class="menu-label" id="acctEmail"></div>
+  <button class="menu-item danger" data-act="logout">
+    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>
+    <span class="txt">Se déconnecter</span>
+  </button>
+</div>
+
 <div class="menu" id="convMenu">
   <button class="menu-item" data-act="rename">
     <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
@@ -476,12 +486,12 @@
 
 <script>
 // ===== Données de démonstration (remplacées plus tard par l'API Nexus) =====
-const MISSIONS = [
+let MISSIONS = [
   { name: "Zéro panne en décembre", meta: "3 agents" },
   { name: "Brief du matin", meta: "8 h" },
   { name: "Lancement Product Hunt", meta: "48 h" }
 ];
-const AGENTS = [
+let AGENTS = [
   { code: "AG-03", name: "Moniteur OnControl 24/7", perm: true },
   { code: "AG-04", name: "Audit Stripe OnControl", perm: false },
   { code: "AG-06", name: "Veille emails", perm: true },
@@ -523,7 +533,7 @@ const input = $("input");
 const thread = $("thread");
 const inner = $("threadInner");
 const isMobile = () => window.matchMedia("(max-width: 899px)").matches;
-const state = { convId: null, mode: "Mission", autonomy: 1, generating: false, stopRequested: false };
+const state = { convId: null, mode: "Mission", autonomy: 1, generating: false, stopRequested: false, live: false, user: null, ctrl: null };
 
 function toast(msg) {
   const t = $("toast");
@@ -661,8 +671,12 @@ $("convMenu").addEventListener("click", e => {
   if (!c) return;
   if (b.dataset.act === "rename") {
     const name = prompt("Nouveau nom de la conversation", c.title);
-    if (name && name.trim()) { c.title = name.trim(); if (c.id === state.convId) setTitle(c.title); renderSidebar(); }
+    if (name && name.trim()) {
+      c.title = name.trim(); if (c.id === state.convId) setTitle(c.title); renderSidebar();
+      if (state.live) api("/api/conversations/" + c.id, { method: "PATCH", body: { title: c.title } }).catch(e => toast(e.message));
+    }
   } else {
+    if (state.live) api("/api/conversations/" + c.id, { method: "DELETE" }).catch(e => toast(e.message));
     conversations = conversations.filter(x => x.id !== c.id);
     if (c.id === state.convId) newConversation(); else renderSidebar();
     toast("Conversation supprimée");
@@ -726,6 +740,7 @@ syncMode();
 // ---------- Carte Nexus ----------
 function openMap() {
   if (!$("mapFrame").getAttribute("src")) $("mapFrame").setAttribute("src", "/nexus");
+  else { try { const w = $("mapFrame").contentWindow; if (w && w.syncSheet) w.syncSheet(); } catch (_) {} }
   $("mapOverlay").classList.add("open");
   $("mapOverlay").setAttribute("aria-hidden", "false");
   $("closeMapBtn").style.display = "inline-flex";
@@ -795,7 +810,7 @@ input.addEventListener("keydown", e => {
   if (e.key === "Enter" && !e.shiftKey && !isMobile()) { e.preventDefault(); send(input.value); }
 });
 $("sendBtn").addEventListener("click", () => {
-  if (state.generating) { state.stopRequested = true; return; }
+  if (state.generating) { state.stopRequested = true; if (state.ctrl) state.ctrl.abort(); return; }
   if (input.value.trim()) { send(input.value); return; }
   if (!SpeechRec) { toast("La dictée n'est pas disponible sur ce navigateur"); return; }
   if (recognition) { recognition.stop(); return; }
@@ -874,7 +889,8 @@ function showWelcome(show) {
   if (show) $("toBottom").classList.remove("show");
 }
 function newConversation() {
-  if (state.generating) state.stopRequested = true;
+  if (state.generating) { state.stopRequested = true; if (state.ctrl) state.ctrl.abort(); }
+  state.pendingNew = false;
   state.convId = null;
   inner.innerHTML = "";
   setTitle("");
@@ -886,19 +902,29 @@ function newConversation() {
 $("topNewBtn").addEventListener("click", newConversation);
 $("sideNewBtn").addEventListener("click", newConversation);
 
-function openConversation(id) {
+async function openConversation(id) {
   const c = conversations.find(x => x.id === id);
   if (!c) return;
+  if (state.live && !c.messages) {
+    try {
+      const data = await api("/api/conversations/" + id);
+      c.messages = data.messages.map(m => ({ id: m.id, role: m.role, text: m.text, plan: m.plan }));
+    } catch (e) { toast(e.message); return; }
+  }
   if (state.generating) state.stopRequested = true;
   state.convId = id;
   inner.innerHTML = "";
   setTitle(c.title);
   showWelcome(false);
-  if (!c.messages.length) {
+  if (!state.live && !c.messages.length) {
     c.messages.push({ role: "user", text: c.title });
     c.messages.push({ role: "nexus", text: "Cette conversation est un **exemple de démonstration**. Dans la version finale, tu retrouveras ici l'historique complet de tes échanges avec Nexus." });
   }
-  c.messages.forEach(m => m.role === "user" ? addUser(m.text) : addNexusStatic(m));
+  let lastPrompt = null;
+  c.messages.forEach(m => {
+    if (m.role === "user") { lastPrompt = m.text; addUser(m.text); }
+    else addNexusStatic(m.prompt ? m : { ...m, prompt: lastPrompt });
+  });
   markLast();
   renderSidebar();
   closeSideMobile();
@@ -931,6 +957,7 @@ function addNexusStatic(m) {
   if (m.plan) el.querySelector(".content").insertAdjacentHTML("beforeend", planCard(m.plan));
   el.querySelector(".content").insertAdjacentHTML("beforeend", actionsHtml());
   el.dataset.text = m.text;
+  if (m.id) el.dataset.id = m.id;
   if (m.prompt) el.dataset.prompt = m.prompt;
 }
 function markLast() {
@@ -996,16 +1023,159 @@ function planCard(plan) {
           ${autonomyBar(a.lvl)}
         </div>
       </div>`).join("")}
-    <div class="plan-actions">
+    <div class="plan-actions">${plan.launched ? launchedHtml() : `
       <button class="btn-primary" data-plan="launch">Lancer la mission</button>
-      <button class="btn-ghost" data-plan="edit">Modifier</button>
+      <button class="btn-ghost" data-plan="edit">Modifier</button>`}
     </div>
   </div>`;
 }
 
+const launchedHtml = () => `<div class="launched"><b class="pulse">●</b>Mission lancée · visible sur la carte</div>
+       <button class="btn-ghost" data-plan="map">Voir</button>`;
+
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
+// ---------- Backend ----------
+async function api(path, opts = {}) {
+  const init = { method: opts.method || "GET", headers: {} };
+  if (opts.body) { init.headers["content-type"] = "application/json"; init.body = JSON.stringify(opts.body); }
+  const r = await fetch(path, init);
+  if (r.status === 401) { location.href = "/login"; throw new Error("Connexion requise"); }
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(data.error || "Une erreur est survenue");
+  return data;
+}
+
+async function loadAccount() {
+  let me;
+  try { me = await (await fetch("/api/me", { cache: "no-store" })).json(); } catch (_) { return; }
+  if (!me.auth || !me.user) return;
+  state.live = true;
+  state.user = me.user;
+  state.ai = me.ai;
+  $("acctName").textContent = me.user.name || me.user.email;
+  $("acctPlan").textContent = me.user.plan === "beta" ? "Bêta" : me.user.plan;
+  $("acctAvatar").textContent = (me.user.name || me.user.email).charAt(0).toUpperCase();
+  $("acctEmail").textContent = me.user.email;
+  await refreshData();
+}
+
+async function refreshData() {
+  const data = await api("/api/bootstrap");
+  MISSIONS = data.missions;
+  AGENTS = data.agents;
+  const loaded = new Map(conversations.map(c => [c.id, c]));
+  conversations = data.conversations.map(c => {
+    const old = loaded.get(c.id);
+    return { id: c.id, title: c.title, t: c.t, messages: old && old.messages ? old.messages : null };
+  });
+  renderSidebar();
+}
+
+$("acctBtn").addEventListener("click", e => {
+  e.stopPropagation();
+  if (!state.live) { toast("Mode démo : connexion pas encore activée"); return; }
+  const r = e.currentTarget.getBoundingClientRect();
+  openMenu($("acctMenu"), r.left, r.top, true);
+});
+$("acctMenu").addEventListener("click", async e => {
+  const b = e.target.closest("[data-act]");
+  if (!b) return;
+  closeMenus();
+  try { await api("/api/auth/logout", { method: "POST", body: {} }); } catch (_) {}
+  location.href = "/login";
+});
+
+// Lecture du flux SSE renvoyé par /api/chat
+async function streamChat(body, onEvent, signal) {
+  const r = await fetch("/api/chat", {
+    method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), signal
+  });
+  if (r.status === 401) { location.href = "/login"; return; }
+  if (!r.ok || !r.body) {
+    const data = await r.json().catch(() => ({}));
+    throw new Error(data.error || "Nexus n'a pas pu répondre");
+  }
+  const reader = r.body.pipeThrough(new TextDecoderStream()).getReader();
+  let buf = "";
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    buf += value;
+    let i;
+    while ((i = buf.indexOf("\n\n")) >= 0) {
+      const line = buf.slice(0, i); buf = buf.slice(i + 2);
+      if (line.startsWith("data:")) { try { onEvent(JSON.parse(line.slice(5))); } catch (_) {} }
+    }
+  }
+}
+
+async function respondLive(prompt) {
+  let convId = state.convId;
+  const isNew = !convId;
+  state.generating = true; state.stopRequested = false; updateSendBtn();
+  const el = nexusShell();
+  const md = el.querySelector(".md");
+  const content = el.querySelector(".content");
+  md.innerHTML = `<span class="thinking"><span class="dots"><span></span><span></span><span></span></span>Nexus réfléchit…</span>`;
+  markLast(); follow();
+
+  let text = "", plan = null, messageId = null, failed = null;
+  const ctrl = new AbortController();
+  state.ctrl = ctrl;
+  let raf = 0;
+  const paint = () => {
+    raf = 0;
+    md.innerHTML = renderMd(text);
+    const target = md.lastElementChild && md.lastElementChild.tagName === "UL" ? md.lastElementChild.lastElementChild : md.lastElementChild;
+    if (target) target.insertAdjacentHTML("beforeend", '<span class="caret"></span>');
+    follow();
+  };
+  try {
+    await streamChat({ conversationId: convId, message: prompt, mode: state.mode, autonomy: state.autonomy }, ev => {
+      if (ev.t === "start" && isNew) {
+        convId = ev.conversationId;
+        const c = { id: convId, title: ev.title, t: Date.now(), messages: [{ role: "user", text: prompt }] };
+        conversations.unshift(c);
+        if (state.convId === null && state.pendingNew) { state.convId = convId; state.pendingNew = false; setTitle(c.title); renderSidebar(); }
+      } else if (ev.t === "text") {
+        text += ev.v;
+        if (!raf) raf = requestAnimationFrame(paint);
+      } else if (ev.t === "building") {
+        if (!text) md.innerHTML = `<span class="thinking"><span class="dots"><span></span><span></span><span></span></span>Nexus prépare une équipe…</span>`;
+      } else if (ev.t === "plan") {
+        plan = ev.plan;
+      } else if (ev.t === "done") {
+        messageId = ev.messageId;
+      } else if (ev.t === "error") {
+        failed = ev.message;
+      }
+    }, ctrl.signal);
+  } catch (e) {
+    if (e.name !== "AbortError") failed = e.message;
+  }
+  if (raf) cancelAnimationFrame(raf);
+  const stopped = ctrl.signal.aborted;
+  const visible = state.convId === convId;
+  if (visible) {
+    md.innerHTML = renderMd(text) || (failed ? "" : "<p><em>Réponse interrompue.</em></p>");
+    if (failed) md.insertAdjacentHTML("beforeend", `<p class="err">${esc(failed)}</p>`);
+    if (plan) content.insertAdjacentHTML("beforeend", planCard(plan));
+    content.insertAdjacentHTML("beforeend", actionsHtml());
+    el.dataset.text = text;
+    el.dataset.prompt = prompt;
+    if (messageId) el.dataset.id = messageId;
+  }
+  const c = conversations.find(x => x.id === convId);
+  if (c && c.messages && (text || plan)) c.messages.push({ id: messageId, role: "nexus", text, plan, prompt });
+  if (c) c.t = Date.now();
+  state.generating = false; state.stopRequested = false; state.ctrl = null;
+  updateSendBtn(); markLast(); follow(); renderSidebar();
+  if (stopped && !text) el.remove();
+}
+
 async function respond(prompt) {
+  if (state.live) return respondLive(prompt);
   const convId = state.convId;
   state.generating = true; state.stopRequested = false; updateSendBtn();
   const el = nexusShell();
@@ -1045,6 +1215,16 @@ function send(raw) {
   const text = (raw || "").trim();
   if (!text || state.generating) return;
   closeMenus();
+  if (state.live) {
+    if (!state.convId) { state.pendingNew = true; setTitle(text.length > 48 ? text.slice(0, 48) + "…" : text); showWelcome(false); }
+    else { const c = conversations.find(x => x.id === state.convId); if (c && c.messages) c.messages.push({ role: "user", text }); }
+    addUser(text);
+    input.value = "";
+    autosize();
+    stickToBottom = true;
+    respond(text);
+    return;
+  }
   if (!state.convId) {
     const c = { id: "c" + Date.now(), title: text.length > 48 ? text.slice(0, 48) + "…" : text, t: Date.now(), messages: [] };
     conversations.unshift(c);
@@ -1074,6 +1254,7 @@ inner.addEventListener("click", async e => {
       if (state.generating) return;
       const prompt = msg.dataset.prompt;
       if (!prompt) { toast("Rien à régénérer"); return; }
+      if (state.live) { send(prompt); return; }
       const c = conversations.find(x => x.id === state.convId);
       if (c) { const idx = c.messages.lastIndexOf(c.messages.filter(m => m.role === "nexus" && m.text === msg.dataset.text).pop()); if (idx >= 0) c.messages.splice(idx, 1); }
       msg.remove();
@@ -1090,9 +1271,20 @@ inner.addEventListener("click", async e => {
   if (!p) return;
   const card = p.closest(".plan");
   if (p.dataset.plan === "launch") {
-    card.querySelector(".plan-actions").innerHTML =
-      `<div class="launched"><b class="pulse">●</b>Mission lancée · visible sur la carte</div>
-       <button class="btn-ghost" data-plan="map">Voir</button>`;
+    if (state.live) {
+      const id = p.closest(".msg-nexus").dataset.id;
+      if (!id) { toast("Équipe introuvable"); return; }
+      p.disabled = true; p.textContent = "Lancement…";
+      try {
+        const r = await api("/api/missions", { method: "POST", body: { messageId: id } });
+        if (r.plan) card.outerHTML = planCard(r.plan);
+        else card.querySelector(".plan-actions").innerHTML = launchedHtml();
+        refreshData().catch(() => {});
+        toast("Mission lancée");
+      } catch (e) { p.disabled = false; p.textContent = "Lancer la mission"; toast(e.message); }
+      return;
+    }
+    card.querySelector(".plan-actions").innerHTML = launchedHtml();
   } else if (p.dataset.plan === "map") {
     openMap();
   } else if (p.dataset.plan === "edit") {
@@ -1104,6 +1296,7 @@ inner.addEventListener("click", async e => {
 
 renderSidebar();
 showWelcome(true);
+loadAccount();
 </script>
 </body>
 </html>

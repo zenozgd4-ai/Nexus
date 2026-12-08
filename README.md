@@ -125,3 +125,27 @@ npm run dev      # http://localhost:8787
 npm run check    # vérifie le build sans déployer
 npm run deploy   # déploie sur Cloudflare (nécessite `npx wrangler login`)
 ```
+
+## Backend (v1)
+
+Tout tourne sur Cloudflare : un Worker et une base D1 (`nexus-db`).
+
+- **Connexion** : lien magique par email (Resend), session en cookie HttpOnly de 30 jours.
+- **Chat** : `/api/chat` appelle l'API Claude en streaming ; l'outil `propose_team` produit la carte d'équipe.
+- **Missions** : « Lancer la mission » crée les agents en base ; la carte et l'onglet Personnaliser lisent et enregistrent en base.
+- **Mode démo** : tant que `RESEND_API_KEY` n'est pas configurée, le site reste en démonstration (pas de connexion, données du Google Sheet).
+
+### Secrets (tableau de bord Cloudflare → Worker → Settings → Variables and Secrets)
+
+| Nom | Rôle |
+| --- | --- |
+| `ANTHROPIC_API_KEY` | Clé API Claude |
+| `RESEND_API_KEY` | Clé API Resend pour envoyer les liens de connexion |
+| `ALLOWED_EMAILS` (optionnel) | Liste d'emails séparés par des virgules pour une bêta fermée |
+
+### Base de données
+
+```bash
+npx wrangler d1 migrations apply nexus-db --local    # en local
+npx wrangler d1 migrations apply nexus-db --remote   # en production
+```

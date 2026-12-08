@@ -1,83 +1,120 @@
 // Nexus — Worker Cloudflare
-//   /          → interface chat (app.html)
-//   /nexus     → carte des agents (page.html), ouverte par le bouton NEXUS du chat
-//   /api/agents → proxy vers le Google Sheet (données de la carte v0)
-// Les pages sont importées comme texte : plus besoin d'échapper
-// les backticks ou les ${...} de leurs scripts.
+//   /            → chat (app.html), ou page de connexion si la connexion est active
+//   /login       → page de connexion (lien magique)
+//   /nexus       → carte des agents (page.html)
+//   /api/...     → backend (comptes, chat Claude, missions, agents)
+// Les pages sont importées comme texte (règle wrangler) ; les images viennent d'un module texte en base64.
 import APP_HTML from "./app.html";
 import MAP_HTML from "./page.html";
+import LOGIN_HTML from "./login.html";
 import { LOGO_WEBP, FAVICON_PNG, TOUCH_ICON_PNG } from "./assets.js";
+import { json, error, HttpError, checkSameOrigin } from "./lib.js";
+import { authEnabled, getUser, requestLink, verifyLink, logout } from "./auth.js";
+import { chat } from "./chat.js";
+import {
+  bootstrap, getConversation, renameConversation, deleteConversation,
+  launchMission, agentsCsv, getSettings, putSettings
+} from "./api.js";
 
-const bytes = (b64) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
-const LOGO = bytes(LOGO_WEBP);
-const FAVICON = bytes(FAVICON_PNG);
-const TOUCH_ICON = bytes(TOUCH_ICON_PNG);
-
-// Images du logo (nœud sans fond)
+const bytes = b64 => Uint8Array.from(atob(b64), c => c.charCodeAt(0));
 const ASSETS = {
-  "/logo.webp": [LOGO, "image/webp"],
-  "/favicon.png": [FAVICON, "image/png"],
-  "/favicon.ico": [FAVICON, "image/png"],
-  "/apple-touch-icon.png": [TOUCH_ICON, "image/png"]
+  "/logo.webp": [bytes(LOGO_WEBP), "image/webp"],
+  "/favicon.png": [bytes(FAVICON_PNG), "image/png"],
+  "/favicon.ico": [bytes(FAVICON_PNG), "image/png"],
+  "/apple-touch-icon.png": [bytes(TOUCH_ICON_PNG), "image/png"]
 };
 
-const html = (body) =>
-  new Response(body, {
-    status: 200,
-    headers: {
-      "content-type": "text/html;charset=UTF-8",
-      "cache-control": "no-cache"
-    }
-  });
+const SECURITY_HEADERS = {
+  "x-content-type-options": "nosniff",
+  "referrer-policy": "strict-origin-when-cross-origin",
+  "x-frame-options": "SAMEORIGIN"
+};
+const html = body => new Response(body, {
+  headers: { "content-type": "text/html;charset=UTF-8", "cache-control": "no-cache", ...SECURITY_HEADERS }
+});
 
 const DEFAULT_SHEET_ID = "18K-kzG22Df7V55aZMhpe_NUpPGWNghBDyR2i_u4Y3Nw";
 
-const json = (body, status) =>
-  new Response(JSON.stringify(body), {
-    status,
-    headers: { "content-type": "application/json;charset=UTF-8" }
+// Données de démonstration : le Google Sheet public (mode sans connexion)
+async function sheetCsv(env) {
+  const sheetId = env.SHEET_ID || DEFAULT_SHEET_ID;
+  const resp = await fetch(`https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?tqx=out:csv&sheet=agents`, {
+    headers: { "User-Agent": "Nexus-Worker-Sync/1.0" }, cf: { cacheTtl: 15 }
   });
+  if (!resp.ok) return error(502, "Sheet inaccessible");
+  const csv = await resp.text();
+  if (csv.trim().startsWith("<")) return error(502, "Sheet non public ou onglet 'agents' introuvable");
+  return new Response(csv, { headers: { "content-type": "text/csv;charset=UTF-8", "cache-control": "no-store" } });
+}
+
+async function handle(request, env, ctx) {
+  const url = new URL(request.url);
+  const path = url.pathname;
+
+  const asset = ASSETS[path];
+  if (asset) return new Response(asset[0], { headers: { "content-type": asset[1], "cache-control": "public, max-age=86400" } });
+
+  const auth = authEnabled(env);
+  const user = auth ? await getUser(request, env) : null;
+
+  // ---------- Pages ----------
+  if (path === "/login") return user ? Response.redirect(url.origin + "/", 302) : html(LOGIN_HTML);
+  if (path === "/auth/verify") return auth ? verifyLink(request, env) : Response.redirect(url.origin + "/", 302);
+  if (path === "/nexus" || path === "/nexus/") {
+    if (auth && !user) return Response.redirect(url.origin + "/login", 302);
+    return html(MAP_HTML);
+  }
+  if (!path.startsWith("/api/")) {
+    if (auth && !user) return html(LOGIN_HTML);
+    return html(APP_HTML);
+  }
+
+  // ---------- API ----------
+  checkSameOrigin(request);
+
+  if (path === "/api/me") {
+    return json({ auth, user: user ? { email: user.email, name: user.name, plan: user.plan } : null, ai: Boolean(env.ANTHROPIC_API_KEY) });
+  }
+  if (path === "/api/auth/request" && request.method === "POST") {
+    if (!auth) throw new HttpError(503, "La connexion n'est pas encore activée.");
+    return requestLink(request, env);
+  }
+  if (path === "/api/auth/logout" && request.method === "POST") return logout(request, env);
+
+  // Mode démonstration : seule la carte lit le Google Sheet
+  if (!auth) {
+    if (path === "/api/agents") return sheetCsv(env);
+    throw new HttpError(503, "Le backend n'est pas encore activé.", "demo");
+  }
+  if (!user) throw new HttpError(401, "Connexion requise", "unauthenticated");
+
+  if (path === "/api/bootstrap") return bootstrap(env, user);
+  if (path === "/api/chat" && request.method === "POST") return chat(request, env, user, ctx);
+  if (path === "/api/missions" && request.method === "POST") return launchMission(request, env, user);
+  if (path === "/api/agents") return agentsCsv(env, user);
+
+  let m = path.match(/^\/api\/conversations\/([0-9a-f-]{36})$/);
+  if (m) {
+    if (request.method === "GET") return getConversation(env, user, m[1]);
+    if (request.method === "PATCH") return renameConversation(request, env, user, m[1]);
+    if (request.method === "DELETE") return deleteConversation(env, user, m[1]);
+  }
+  m = path.match(/^\/api\/agents\/(AG-\d{2,4})\/settings$/);
+  if (m) {
+    if (request.method === "GET") return getSettings(env, user, m[1]);
+    if (request.method === "PUT") return putSettings(request, env, user, m[1]);
+  }
+  throw new HttpError(404, "Introuvable");
+}
 
 export default {
-  async fetch(request, env) {
-    const url = new URL(request.url);
-    const sheetId = (env && env.SHEET_ID) || DEFAULT_SHEET_ID;
-
-    // Proxy du Google Sheet (évite les contraintes CORS côté navigateur)
-    if (url.pathname === "/api/agents") {
-      try {
-        const csvUrl = `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?tqx=out:csv&sheet=agents`;
-        const resp = await fetch(csvUrl, {
-          headers: { "User-Agent": "Nexus-Worker-Sync/1.0" },
-          cf: { cacheTtl: 15 }
-        });
-        if (!resp.ok) return json({ error: "Sheet inaccessible" }, 502);
-
-        const csvText = await resp.text();
-        // Si le Sheet n'est pas public, Google renvoie une page HTML de connexion
-        if (csvText.trim().startsWith("<")) {
-          return json({ error: "Sheet non public ou onglet 'agents' introuvable" }, 502);
-        }
-        return new Response(csvText, {
-          status: 200,
-          headers: {
-            "content-type": "text/csv;charset=UTF-8",
-            "cache-control": "no-store"
-          }
-        });
-      } catch (err) {
-        return json({ error: err.message }, 500);
-      }
+  async fetch(request, env, ctx) {
+    try {
+      return await handle(request, env, ctx);
+    } catch (e) {
+      if (e instanceof HttpError) return error(e.status, e.message, e.code);
+      console.error(e && e.stack || e);
+      return error(500, "Erreur interne");
     }
-
-    const asset = ASSETS[url.pathname];
-    if (asset) {
-      return new Response(asset[0], {
-        headers: { "content-type": asset[1], "cache-control": "public, max-age=86400" }
-      });
-    }
-
-    if (url.pathname === "/nexus" || url.pathname === "/nexus/") return html(MAP_HTML);
-    return html(APP_HTML);
   }
 };
