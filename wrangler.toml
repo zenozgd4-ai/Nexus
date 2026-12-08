@@ -29,3 +29,7 @@ ALLOWED_EMAILS = "zgdsaid31@gmail.com"
 # Secrets à ajouter dans le tableau de bord Cloudflare (jamais dans ce fichier) :
 #   ANTHROPIC_API_KEY  clé API Claude
 #   RESEND_API_KEY     clé API Resend (envoi des liens de connexion)
+
+# Journaux du Worker (consultables dans le tableau de bord)
+[observability]
+enabled = true

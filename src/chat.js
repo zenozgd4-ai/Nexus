@@ -1,6 +1,6 @@
 // Chat avec Nexus : appel en streaming à l'API Claude et proposition d'équipes d'agents
 
-import { now, newId, readJson, HttpError, clip } from "./lib.js";
+import { now, newId, readJson, HttpError, clip, cleanKey } from "./lib.js";
 
 const DEFAULT_MODEL = "claude-sonnet-5-5";
 const DEFAULT_DAILY_LIMIT = 60;
@@ -140,7 +140,7 @@ export async function chat(request, env, user, ctx) {
   const upstream = await fetch((env.ANTHROPIC_BASE_URL || "https://api.anthropic.com") + "/v1/messages", {
     method: "POST",
     headers: {
-      "x-api-key": env.ANTHROPIC_API_KEY,
+      "x-api-key": cleanKey(env.ANTHROPIC_API_KEY),
       "anthropic-version": "2023-06-01",
       "content-type": "application/json"
     },

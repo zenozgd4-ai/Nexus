@@ -1,7 +1,7 @@
 // Connexion par lien magique (email via Resend) et sessions
 
 import {
-  now, json, error, randomToken, newId, sha256, getCookie, isEmail, readJson, HttpError,
+  cleanKey, now, json, error, randomToken, newId, sha256, getCookie, isEmail, readJson, HttpError,
   SESSION_COOKIE, SESSION_DAYS, sessionCookie
 } from "./lib.js";
 
@@ -66,7 +66,7 @@ export async function requestLink(request, env) {
   const link = `${appUrl(request, env)}/auth/verify?token=${encodeURIComponent(token)}`;
   const res = await fetch((env.RESEND_BASE_URL || "https://api.resend.com") + "/emails", {
     method: "POST",
-    headers: { "authorization": `Bearer ${env.RESEND_API_KEY}`, "content-type": "application/json" },
+    headers: { "authorization": `Bearer ${cleanKey(env.RESEND_API_KEY)}`, "content-type": "application/json" },
     body: JSON.stringify({
       from: env.EMAIL_FROM || "Nexus <connexion@oncontrol.app>",
       to: [email],
@@ -76,8 +76,15 @@ export async function requestLink(request, env) {
     })
   });
   if (!res.ok) {
-    console.error("Resend", res.status, await res.text());
-    throw new HttpError(502, "L'email n'a pas pu être envoyé. Réessaie dans un instant.");
+    const detail = await res.text().catch(() => "");
+    console.error("Resend", res.status, detail.slice(0, 300));
+    let reason = "";
+    try { reason = (JSON.parse(detail).message || "").slice(0, 160); } catch (_) {}
+    const hint = res.status === 401 ? "clé Resend invalide"
+      : res.status === 403 ? "clé Resend sans droit d'envoi pour ce domaine"
+      : res.status === 422 ? "adresse d'expédition refusée par Resend"
+      : "erreur Resend " + res.status;
+    throw new HttpError(502, `L'email n'a pas pu être envoyé (${hint}${reason ? " : " + reason : ""}).`, "email_failed");
   }
   return ok;
 }

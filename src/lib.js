@@ -65,3 +65,6 @@ export const clip = (s, n) => {
   s = String(s == null ? "" : s).trim();
   return s.length > n ? s.slice(0, n) : s;
 };
+
+// Nettoie une clé collée dans le tableau de bord (espaces, guillemets, "Bearer ")
+export const cleanKey = k => String(k || "").trim().replace(/^Bearer\s+/i, "").replace(/^["']+|["']+$/g, "").trim();
