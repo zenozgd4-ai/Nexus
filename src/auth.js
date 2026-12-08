@@ -60,8 +60,9 @@ export async function requestLink(request, env) {
   if (recent && recent.n >= MAX_LINKS_PER_HOUR) throw new HttpError(429, "Trop de demandes. Réessaie dans une heure.");
 
   const token = randomToken(32);
+  const tokenHash = await sha256(token);
   await env.DB.prepare("INSERT INTO login_tokens (token_hash, email, expires_at, created_at) VALUES (?, ?, ?, ?)")
-    .bind(await sha256(token), email, now() + LINK_MINUTES * 60_000, now()).run();
+    .bind(tokenHash, email, now() + LINK_MINUTES * 60_000, now()).run();
 
   const link = `${appUrl(request, env)}/auth/verify?token=${encodeURIComponent(token)}`;
   const res = await fetch((env.RESEND_BASE_URL || "https://api.resend.com") + "/emails", {
@@ -76,6 +77,8 @@ export async function requestLink(request, env) {
     })
   });
   if (!res.ok) {
+    // Un envoi raté ne compte pas dans la limite de demandes
+    await env.DB.prepare("DELETE FROM login_tokens WHERE token_hash = ?").bind(tokenHash).run();
     const detail = await res.text().catch(() => "");
     console.error("Resend", res.status, detail.slice(0, 300));
     let reason = "";
