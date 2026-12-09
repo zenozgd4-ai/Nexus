@@ -14,7 +14,7 @@ import { json, error, HttpError, checkSameOrigin } from "./lib.js";
 import { authEnabled, getUser, requestLink, verifyLink, logout } from "./auth.js";
 import { chat } from "./chat.js";
 import { runDue, runOne, recentRuns } from "./runner.js";
-import { costsReport } from "./costs.js";
+import { costsReport, isAdmin } from "./costs.js";
 import { startGmail, gmailCallback, disconnectGmail, gmailInfo, gmailConfigured } from "./gmail.js";
 import {
   bootstrap, getConversation, renameConversation, deleteConversation,
@@ -76,6 +76,7 @@ async function handle(request, env, ctx) {
   if (path === "/couts") {
     if (!auth) return Response.redirect(url.origin + "/", 302);
     if (!user) return Response.redirect(url.origin + "/login", 302);
+    if (!isAdmin(env, user)) return Response.redirect(url.origin + "/", 302);
     return html(COSTS_HTML);
   }
   if (path === "/nexus" || path === "/nexus/") {
@@ -92,7 +93,7 @@ async function handle(request, env, ctx) {
 
   if (path === "/api/me") {
     return json({
-      auth, user: user ? { email: user.email, name: user.name, plan: user.plan } : null, ai: Boolean(env.ANTHROPIC_API_KEY),
+      auth, user: user ? { email: user.email, name: user.name, plan: user.plan, admin: isAdmin(env, user) } : null, ai: Boolean(env.ANTHROPIC_API_KEY),
       gmail: user ? { available: gmailConfigured(env), connection: await gmailInfo(env, user.id) } : null
     });
   }
@@ -113,7 +114,10 @@ async function handle(request, env, ctx) {
   if (path === "/api/chat" && request.method === "POST") return chat(request, env, user, ctx);
   if (path === "/api/missions" && request.method === "POST") return launchMission(request, env, user);
   if (path === "/api/agents") return agentsCsv(env, user);
-  if (path === "/api/costs") return json(await costsReport(env, user));
+  if (path === "/api/costs") {
+    if (!isAdmin(env, user)) throw new HttpError(403, "Réservé à l'administrateur");
+    return json(await costsReport(env, user));
+  }
   if (path === "/api/connections/gmail" && request.method === "DELETE") return disconnectGmail(env, user);
 
   let m = path.match(/^\/api\/conversations\/([0-9a-f-]{36})$/);

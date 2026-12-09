@@ -143,7 +143,7 @@ async function load() {
   if (r.status === 401) { location.href = "/login"; return; }
   R = await r.json();
   const d = Math.max(R.elapsedDays, 1 / 24);
-  $("sub").textContent = `Mesuré sur ${d >= 1 ? Math.round(d) + " jour" + (d >= 2 ? "s" : "") : Math.round(d * 24) + " h"} · mis à jour ${new Date(R.generatedAt).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}`;
+  $("sub").textContent = `Toute la plateforme · ${R.accounts} compte${R.accounts > 1 ? "s" : ""} · mesuré sur ${d >= 1 ? Math.round(d) + " jour" + (d >= 2 ? "s" : "") : Math.round(d * 24) + " h"} · mis à jour ${new Date(R.generatedAt).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}`;
   $("tProj").textContent = usd(micro(R.totals.projectedMonth));
   $("tToday").textContent = usd(micro(R.totals.today));
   $("tDay").textContent = usd(micro(R.totals.perDay));

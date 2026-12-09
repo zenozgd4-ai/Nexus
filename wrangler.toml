@@ -23,6 +23,8 @@ EMAIL_FROM = "Nexus <connexion@oncontrol.app>"
 # Modèle utilisé par Nexus et limite de messages par utilisateur et par 24 h
 NEXUS_MODEL = "claude-sonnet-5-5"
 MODEL_FAST = "claude-haiku-5-5"
+# Comptes qui voient la page Coûts (marges, calculatrice des plans)
+ADMIN_EMAILS = "zgdsaid31@gmail.com"
 DAILY_MESSAGE_LIMIT = "60"
 # Bêta fermée : seuls ces emails peuvent se connecter (séparés par des virgules)
 ALLOWED_EMAILS = "zgdsaid31@gmail.com"

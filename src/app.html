@@ -333,6 +333,7 @@
     .welcome h1 { font-size: 24px; }
     .foot-note { display: none; }
   }
+  .side-action[hidden] { display: none; }
 </style>
 </head>
 <body>
@@ -1070,7 +1071,7 @@ async function loadAccount() {
   $("acctAvatar").textContent = (me.user.name || me.user.email).charAt(0).toUpperCase();
   $("acctEmail").textContent = me.user.email;
   renderGmail(me.gmail);
-  $("sideCostBtn").hidden = false;
+  $("sideCostBtn").hidden = !me.user.admin;
   await refreshData();
 }
 

@@ -73,23 +73,28 @@ const dayKey = ms => new Date(ms).toLocaleDateString("fr-CA", { timeZone: TZ });
 // Estimations de départ tant qu'il n'y a pas assez de mesures (USD par unité)
 const UNIT_FALLBACK = { classify: 0.00005, draft: 0.006, chat: 0.012, email: INFRA_PRICES.email, run: INFRA_PRICES.agentRun };
 
+// Réservé aux administrateurs (ADMIN_EMAILS) : marges et coûts internes de la plateforme
+export const isAdmin = (env, user) => !!user && String(env.ADMIN_EMAILS || "").toLowerCase().split(/[\s,]+/).filter(Boolean).includes(String(user.email).toLowerCase());
+
+// Admin : toute la plateforme (tous les comptes)
 export async function costsReport(env, user, t = now()) {
+  const U = "1 = 1 AND ? IS NOT NULL";
   const since = t - 30 * DAY;
   const q = (sql, ...b) => env.DB.prepare(sql).bind(...b).all().then(r => r.results);
   const [events, runs, agents, chatMsgs] = await Promise.all([
     q(`SELECT agent_id, kind, model, SUM(input_tokens) AS tin, SUM(output_tokens) AS tout, SUM(cache_read) AS cr, SUM(cache_write) AS cw,
               SUM(units) AS units, COUNT(*) AS calls, SUM(cost_micros) AS cost FROM usage_events
-       WHERE user_id = ? AND created_at > ? GROUP BY agent_id, kind, model`, user.id, since),
-    q(`SELECT agent_id, COUNT(*) AS n FROM agent_runs WHERE user_id = ? AND created_at > ? GROUP BY agent_id`, user.id, since),
+       WHERE ${U} AND created_at > ? GROUP BY agent_id, kind, model`, user.id, since),
+    q(`SELECT agent_id, COUNT(*) AS n FROM agent_runs WHERE ${U} AND created_at > ? GROUP BY agent_id`, user.id, since),
     q(`SELECT a.id, a.code, a.name, a.spec, COALESCE(m.name, a.project) AS mission FROM agents a LEFT JOIN missions m ON m.id = a.mission_id
-       WHERE a.user_id = ? ORDER BY a.created_at`, user.id),
-    q(`SELECT COUNT(*) AS n FROM messages WHERE user_id = ? AND role = 'user' AND created_at > ?`, user.id, since)
+       WHERE ${U} ORDER BY a.created_at`, user.id),
+    q(`SELECT COUNT(*) AS n FROM messages WHERE ${U} AND role = 'user' AND created_at > ?`, user.id, since)
   ]);
-  const daily = await q(`SELECT created_at AS t, cost_micros AS c FROM usage_events WHERE user_id = ? AND created_at > ?`, user.id, since);
-  const runTimes = await q(`SELECT created_at AS t FROM agent_runs WHERE user_id = ? AND created_at > ?`, user.id, since);
+  const daily = await q(`SELECT created_at AS t, cost_micros AS c FROM usage_events WHERE ${U} AND created_at > ?`, user.id, since);
+  const runTimes = await q(`SELECT created_at AS t FROM agent_runs WHERE ${U} AND created_at > ?`, user.id, since);
 
   // Période de mesure réelle (depuis le premier événement, max 30 jours)
-  const first = await env.DB.prepare("SELECT MIN(created_at) AS t FROM usage_events WHERE user_id = ?").bind(user.id).first();
+  const first = await env.DB.prepare(`SELECT MIN(created_at) AS t FROM usage_events WHERE ${U}`).bind(user.id).first();
   const days = Math.max(1, Math.min(30, (t - (first && first.t ? first.t : t - DAY)) / DAY));
 
   const runCount = Object.fromEntries(runs.map(r => [r.agent_id, r.n]));
@@ -151,6 +156,7 @@ export async function costsReport(env, user, t = now()) {
   const total30 = lines.reduce((s, l) => s + l.total, 0);
   const today = series[dayKey(t)] || 0;
   return {
+    accounts: (await env.DB.prepare("SELECT COUNT(*) AS n FROM users").first()).n,
     generatedAt: t, measuredDays: days, elapsedDays: first && first.t ? (t - first.t) / DAY : 0, currency: "USD",
     totals: { today, last30: total30, perDay: total30 / days, projectedMonth: total30 / days * 30 },
     lines, series: Object.entries(series).map(([day, micros]) => ({ day, micros: Math.round(micros) })),
