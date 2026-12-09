@@ -197,6 +197,47 @@
   .upd-row .from { color: var(--dim); text-decoration: line-through; text-decoration-color: rgba(138, 149, 163, 0.5); }
   .upd-row .arrow { color: var(--amber); margin: 0 6px; }
   .upd-note { padding: 10px 14px; font-size: 13px; color: #e0a35a; border-bottom: 1px solid var(--border); line-height: 1.45; }
+  /* Navigateur en direct */
+  .bv { display: block; border-top: 1px solid rgba(255, 255, 255, 0.07); }
+  .bv-bar { display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 12px; background: #0d1014; font-size: 12px; }
+  .bv-dot { width: 8px; height: 8px; border-radius: 50%; background: #e09f5a; flex-shrink: 0; }
+  .bv[data-status="running"] .bv-dot { animation: bvPulse 1.2s ease-in-out infinite; }
+  .bv[data-status="done"] .bv-dot { background: #6fbf8f; }
+  .bv[data-status="failed"] .bv-dot, .bv[data-status="stopped"] .bv-dot { background: #e5675a; }
+  @keyframes bvPulse { 50% { opacity: 0.35; } }
+  .bv-url { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #9aa6b4; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px; }
+  .bv-state { color: #7d8896; white-space: nowrap; font-size: 11.5px; }
+  .bv-icon { width: 32px; height: 32px; display: grid; place-items: center; border: none; background: transparent; color: #9aa6b4; border-radius: 8px; cursor: pointer; flex-shrink: 0; }
+  .bv-icon:hover { background: rgba(255, 255, 255, 0.06); color: #e8ecf1; }
+  .bv-screen { position: relative; aspect-ratio: 16 / 10; background: #090b0e; overflow: hidden; }
+  .bv-img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top; }
+  .bv-img:not([src]) { visibility: hidden; }
+  .bv-wait[hidden] { display: none; }
+  .bv-wait { position: absolute; inset: 0; display: grid; place-items: center; color: #7d8896; font-size: 13px; }
+  .bv-now { padding: 10px 14px; font-size: 13.5px; line-height: 1.45; color: #e8ecf1; min-height: 20px; border-bottom: 1px solid rgba(255, 255, 255, 0.07); }
+  .bv-err { color: #f2a196; }
+  .bv-result { padding: 10px 14px; font-size: 14px; line-height: 1.55; color: #e8ecf1; border-bottom: 1px solid rgba(255, 255, 255, 0.07); overflow-wrap: anywhere; }
+  .bv-result p { margin: 0 0 6px; }
+  .bv-result ul { margin: 0 0 6px; padding-left: 18px; }
+  .bv-result a { color: #f2b872; }
+  .bv-steps { list-style: none; margin: 0; padding: 6px 8px; max-height: 168px; overflow-y: auto; }
+  .bv-steps li { display: flex; gap: 8px; padding: 6px 8px; border-radius: 8px; font-size: 12.5px; line-height: 1.4; color: #8a95a3; cursor: pointer; }
+  .bv-steps li .n { width: 18px; flex-shrink: 0; text-align: right; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px; padding-top: 1px; }
+  .bv-steps li .t { min-width: 0; overflow-wrap: anywhere; }
+  .bv-steps li .e { display: block; color: #f2a196; font-size: 11.5px; }
+  .bv-steps li.on { background: rgba(224, 159, 90, 0.1); color: #e8ecf1; }
+  .bv-steps li.ko .n { color: #e5675a; }
+  .bv-actions { display: flex; gap: 8px; padding: 10px 12px; flex-wrap: wrap; }
+  .bv-actions:empty { display: none; }
+  .bv-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.1); background: transparent; color: #c9d2dc; font: inherit; font-size: 13px; cursor: pointer; }
+  .bv-btn.stop { color: #f2a196; border-color: rgba(229, 103, 90, 0.35); }
+  .bv-btn[hidden] { display: none; }
+  .bv.bv-full { position: fixed; inset: 0; z-index: 2000; background: #0b0d0f; display: flex; flex-direction: column; border: none; }
+  .bv.bv-full .bv-screen { flex: 1; aspect-ratio: auto; min-height: 0; }
+  .bv.bv-full .bv-img { object-fit: contain; }
+  .bv.bv-full .bv-steps { max-height: 20vh; }
+  .bv.bv-full .bv-result { max-height: 30vh; overflow-y: auto; }
+  body.bv-lock { overflow: hidden; }
   /* Rapport */
   .plan.report { border-color: var(--border-strong); }
   .rep-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-bottom: 1px solid var(--border); }
@@ -1318,7 +1359,45 @@ function reportCard(plan) {
     </div>
   </div>`;
 }
+// Tâche navigateur : carte à lancer, puis fenêtre en direct (NX.browserView)
+const ICO_LAUNCH = `<svg class="tb-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6.5 10.5 12 5 17.5"/><path d="M12 6.5 17.5 12 12 17.5"/><path d="M20 7v10"/></svg>`;
+function browseCard(plan) {
+  const head = `<div class="plan-head"><div><div class="k">${NX.t("Tâche navigateur")}</div><div class="n">${esc(plan.task.length > 90 ? plan.task.slice(0, 88) + "…" : plan.task)}</div></div>
+    <span class="badge slate">${NX.t("Observer · lecture seule")}</span></div>`;
+  if (plan.runId) return `<div class="plan browse">${head}<div class="bv-mount" data-run="${esc(plan.runId)}" data-code="${esc(plan.agentCode || "")}"></div></div>`;
+  return `<div class="plan browse">${head}
+    ${plan.task.length > 90 ? `<div class="plan-reason">${esc(plan.task)}</div>` : ""}
+    ${plan.url ? `<div class="plan-reason">${NX.t("Départ")} : <span data-no-tr>${esc(plan.url)}</span></div>` : ""}
+    <div class="plan-reason">${NX.t("L'agent lit les pages dans un vrai navigateur. Il ne se connecte à aucun compte, n'envoie rien et n'achète rien. Tu le suis en direct et tu peux l'arrêter à tout moment.")}</div>
+    <div class="plan-actions">${plan.available === false ? `<div class="launched" style="color:var(--dim)">${NX.t("Le navigateur n'est pas encore activé sur ce serveur.")}</div>`
+      : `<button class="btn-primary" data-plan="confirm">${ICO_LAUNCH}${NX.t("Lancer la tâche")}</button><button class="btn-ghost" data-plan="cancel">${NX.t("Annuler")}</button>`}</div>
+  </div>`;
+}
+// Monte les fenêtres navigateur dès qu'une carte apparaît dans la discussion
+function mountBrowserViews(root) {
+  (root || document).querySelectorAll(".bv-mount:not([data-mounted])").forEach(el => {
+    el.setAttribute("data-mounted", "1");
+    const code = el.dataset.code;
+    NX.browserView(el, el.dataset.run, { onMap: code ? () => openMapAgent(code) : null, onDone: () => refreshData().catch(() => {}) });
+  });
+}
+new MutationObserver(() => { if (document.querySelector(".bv-mount:not([data-mounted])")) mountBrowserViews(); }).observe(document.body, { childList: true, subtree: true });
+function openMapAgent(code) {
+  openMap();
+  let tries = 0;
+  const go = () => {
+    try {
+      const w = $("mapFrame").contentWindow;
+      const node = w && w.nodes && w.nodes.find(n => n.code === code);
+      if (node && w.openInspector) { w.openInspector(node); return; }
+    } catch (_) {}
+    if (++tries < 40) setTimeout(go, 250);
+  };
+  setTimeout(go, 300);
+}
+
 function planCard(plan) {
+  if (plan.type === "browse") return browseCard(plan);
   if (plan.type === "action") return actionCard(plan);
   if (plan.type === "update") return updateCard(plan);
   if (plan.type === "report") return reportCard(plan);
@@ -1802,7 +1881,7 @@ inner.addEventListener("click", async e => {
       card.outerHTML = planCard(r.plan);
       conversations.forEach(c => (c.messages || []).forEach(m => { if (m.id === id) m.plan = r.plan; }));
       refreshData().catch(() => {});
-      toast(r.plan.type === "update" ? "Réglages mis à jour" : r.plan.action === "delete" ? "Agent supprimé" : r.plan.action === "pause" ? "Agent en pause" : "Agent repris");
+      toast(r.plan.type === "browse" ? "Tâche lancée" : r.plan.type === "update" ? "Réglages mis à jour" : r.plan.action === "delete" ? "Agent supprimé" : r.plan.action === "pause" ? "Agent en pause" : "Agent repris");
     } catch (e) { p.disabled = false; p.innerHTML = label; toast(e.message); }
   } else if (p.dataset.plan === "email") {
     const id = p.closest(".msg-nexus").dataset.id;

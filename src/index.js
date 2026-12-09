@@ -22,6 +22,8 @@ import { startGmail, gmailCallback, disconnectGmail, gmailInfo, gmailConfigured 
 import { connectStripe, disconnectStripe, stripeInfo } from "./stripe.js";
 import { connectGithub, disconnectGithub, githubInfo } from "./github.js";
 import { connectCloudflare, disconnectCloudflare, cloudflareInfo } from "./cloudflare.js";
+import { browserRoute, agentBrowserRuns, startBrowserRun, browserAvailable } from "./browser.js";
+export { BrowserRun } from "./browser.js";
 import {
   bootstrap, getConversation, renameConversation, deleteConversation,
   launchMission, agentsCsv, getSettings, putSettings, agentActionOne, confirmAgentAction, emailReport
@@ -111,7 +113,8 @@ async function handle(request, env, ctx) {
       gmail: user ? { available: gmailConfigured(env), connection: await gmailInfo(env, user.id) } : null,
       stripe: user ? { available: Boolean(env.TOKEN_KEY), connection: await stripeInfo(env, user.id) } : null,
       github: user ? { available: Boolean(env.TOKEN_KEY), connection: await githubInfo(env, user.id) } : null,
-      cloudflare: user ? { available: Boolean(env.TOKEN_KEY), connection: await cloudflareInfo(env, user.id) } : null
+      cloudflare: user ? { available: Boolean(env.TOKEN_KEY), connection: await cloudflareInfo(env, user.id) } : null,
+      browser: user ? { available: browserAvailable(env) } : null
     });
   }
   if (path === "/api/auth/request" && request.method === "POST") {
@@ -148,6 +151,7 @@ async function handle(request, env, ctx) {
   if (path === "/api/connections/github" && request.method === "DELETE") return disconnectGithub(env, user);
   if (path === "/api/connections/cloudflare" && request.method === "POST") return connectCloudflare(request, env, user);
   if (path === "/api/connections/cloudflare" && request.method === "DELETE") return disconnectCloudflare(env, user);
+  if (path.startsWith("/api/browser/")) return browserRoute(request, env, user, path);
 
   let m = path.match(/^\/api\/conversations\/([0-9a-f-]{36})$/);
   if (m) {
@@ -164,6 +168,17 @@ async function handle(request, env, ctx) {
   m = path.match(/^\/api\/agents\/(AG-\d{2,4})\/(run|runs)$/);
   if (m) {
     if (m[2] === "run" && request.method === "POST") {
+      // Agent navigateur : « Lancer maintenant » relance sa tâche dans le navigateur
+      const ag = await env.DB.prepare("SELECT id, code, status, spec FROM agents WHERE user_id = ? AND code = ?").bind(user.id, m[1]).first();
+      let spec = null;
+      try { spec = ag && ag.spec ? JSON.parse(ag.spec) : null; } catch (_) {}
+      if (ag && spec && spec.type === "browser") {
+        const last = await env.DB.prepare("SELECT task, url FROM browser_runs WHERE agent_id = ? ORDER BY created_at DESC LIMIT 1").bind(ag.id).first();
+        const task = spec.task || (last && last.task);
+        if (!task) throw new HttpError(400, "Pas encore de tâche pour cet agent : demande-la à Nexus dans la discussion.", "no_task");
+        const r = await startBrowserRun(env, user, { task, url: spec.url || (last && last.url), agent: ag });
+        return json({ code: ag.code, type: "browser", browserRun: r.runId });
+      }
       const r = await runOne(env, user.id, m[1]);
       if (!r) throw new HttpError(404, "Agent introuvable");
       if (r.paused) throw new HttpError(409, "Cet agent est en pause : reprends-le pour lancer un passage.", "paused");
@@ -171,6 +186,8 @@ async function handle(request, env, ctx) {
     }
     if (m[2] === "runs") return json({ runs: await recentRuns(env, user.id, m[1]) });
   }
+  m = path.match(/^\/api\/agents\/(AG-\d{2,4})\/browser$/);
+  if (m) return agentBrowserRuns(env, user, m[1]);
   m = path.match(/^\/api\/agents\/(AG-\d{2,4})\/settings$/);
   if (m) {
     if (request.method === "GET") return getSettings(env, user, m[1]);

@@ -10,6 +10,7 @@
 //   stripe_webhooks  webhooks Stripe désactivés ou livraisons en échec
 //   github       builds en échec, nouvelles issues « bug » (jeton GitHub fine-grained, lecture seule — github.js)
 //   cloudflare   pics d'erreurs 5xx et erreurs des Workers, avec diagnostic (jeton Cloudflare, lecture seule — cloudflare.js)
+//   browser      tâche web à la demande, pilotée par Claude dans un vrai navigateur (browser.js)
 //   manual       en attente d'un outil connecté
 
 import { now, newId, cleanKey } from "./lib.js";
@@ -181,6 +182,12 @@ export async function runAgent(env, a, t = now(), force = false) {
   const refUrl = settings && settings.context && findUrl(settings.context.refs);
   if (!spec || spec.type === "manual" || spec.type === "gmail") spec = inferSpec(a, a.mission_name);
   if (refUrl && spec.url && spec.type !== "report" && spec.type !== "manual") spec.url = refUrl;
+  // Agent navigateur : il ne tourne qu'à la demande (discussion ou « Lancer maintenant »)
+  if (spec.type === "browser") {
+    await env.DB.prepare("UPDATE agents SET next_run_at = ?, next_run = ?, updated_at = ? WHERE id = ?")
+      .bind(t + 365 * 86400_000, a.lang === "en" ? "On demand" : "À la demande", t, a.id).run();
+    return { code: a.code, type: "browser", status: a.status, situation: a.situation, next: a.lang === "en" ? "On demand" : "À la demande" };
+  }
 
   const en = a.lang === "en", L = (fr, e) => en ? e : fr;
   const mail = (subject, lines) => sendEmail(env, a.email, subject, lines, en);

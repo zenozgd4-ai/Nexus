@@ -185,6 +185,7 @@
     isLight: function () { return resolved() === "light"; },
     setTheme: function (p) { themePref = p; LS("nx_theme", p); setCookie("nx_theme", p); applyTheme(); },
     onTheme: function (f) { listeners.push(f); },
+    browserView: browserView,
     // Petites préférences communes : ⋯ libellés utilisés par les menus
     labels: function () {
       return lang === "en"
@@ -192,6 +193,107 @@
         : { language: "Langue", theme: "Thème", dark: "Sombre", light: "Clair", system: "Système" };
     }
   };
+  // ---------- Fenêtre « navigateur en direct » (discussion et carte) ----------
+  // NX.browserView(conteneur, runId, { onMap }) : suit une tâche de l'agent navigateur, étape par étape
+  var bvEsc = function (s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
+  function bvMd(s) {
+    var lines = bvEsc(s).split(/\n/), out = [], list = false;
+    lines.forEach(function (l) {
+      l = l.replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>").replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>')
+        .replace(/(^|[\s(])(https?:\/\/[^\s<)]+)/g, '$1<a href="$2" target="_blank" rel="noopener">$2</a>');
+      var li = /^\s*[-*•]\s+(.*)$/.exec(l);
+      if (li) { if (!list) { out.push("<ul>"); list = true; } out.push("<li>" + li[1] + "</li>"); return; }
+      if (list) { out.push("</ul>"); list = false; }
+      var h = /^#{1,4}\s+(.*)$/.exec(l);
+      if (h) out.push("<p><b>" + h[1] + "</b></p>"); else if (l.trim()) out.push("<p>" + l + "</p>");
+    });
+    if (list) out.push("</ul>");
+    return out.join("");
+  }
+  var BV_ICO = {
+    full: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>',
+    stop: '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>'
+  };
+  function browserView(el, runId, opts) {
+    opts = opts || {};
+    var T = tr, last = 0, sel = null, steps = [], status = "running", timer = null, dead = false;
+    el.classList.add("bv");
+    el.innerHTML =
+      '<div class="bv-bar"><span class="bv-dot"></span><span class="bv-url" data-no-tr>…</span><span class="bv-state"></span>' +
+      '<button type="button" class="bv-icon" data-bv="full" title="' + T("Plein écran") + '">' + BV_ICO.full + '</button></div>' +
+      '<div class="bv-screen"><img class="bv-img" alt=""><div class="bv-wait">' + T("Le navigateur démarre…") + '</div></div>' +
+      '<div class="bv-now"></div>' +
+      '<div class="bv-result" hidden></div>' +
+      '<ol class="bv-steps"></ol>' +
+      '<div class="bv-actions"><button type="button" class="bv-btn stop" data-bv="stop">' + BV_ICO.stop + T("Arrêter") + '</button>' +
+      (opts.onMap ? '<button type="button" class="bv-btn" data-bv="map">' + T("Voir sur la carte") + '</button>' : "") + '</div>';
+    var q = function (c) { return el.querySelector(c); };
+    function shot(n) { var img = q(".bv-img"); img.src = "/api/browser/runs/" + runId + "/shot/" + n; img.onload = function () { q(".bv-wait").hidden = true; }; }
+    function label() {
+      var n = steps.length;
+      return status === "running" ? T("En cours") + " · " + T("étape") + " " + n
+        : status === "done" ? T("Terminé") + " · " + n + " " + T(n > 1 ? "étapes" : "étape")
+        : status === "stopped" ? T("Arrêté") : T("En échec");
+    }
+    function paint() {
+      var cur = sel ? steps.filter(function (s) { return s.n === sel; })[0] : steps[steps.length - 1];
+      q(".bv-state").textContent = label();
+      el.setAttribute("data-status", status);
+      if (cur) { q(".bv-url").textContent = cur.url || ""; q(".bv-now").innerHTML = (cur.ok === false ? '<span class="bv-err">' + bvEsc(T(cur.error || "Refusé")) + "</span> " : "") + bvEsc(cur.note || ""); if (cur.shot) shot(cur.n); }
+      q(".bv-actions .stop").hidden = status !== "running";
+      [].forEach.call(el.querySelectorAll(".bv-steps li"), function (li) { li.classList.toggle("on", +li.dataset.n === (cur && cur.n)); });
+    }
+    function addSteps(list) {
+      var ol = q(".bv-steps");
+      list.forEach(function (s) {
+        steps.push(s);
+        var li = document.createElement("li");
+        li.dataset.n = s.n;
+        if (s.ok === false) li.className = "ko";
+        li.innerHTML = '<span class="n">' + s.n + '</span><span class="t">' + bvEsc(s.note || s.action) + (s.ok === false && s.error ? '<span class="e">' + bvEsc(s.error) + "</span>" : "") + "</span>";
+        ol.appendChild(li);
+      });
+      if (list.length && status === "running") ol.scrollTop = ol.scrollHeight;
+    }
+    async function poll() {
+      if (dead) return;
+      if (!el.isConnected && !holder) { dead = true; return; }
+      try {
+        var r = await fetch("/api/browser/runs/" + runId + "?after=" + last, { cache: "no-store" });
+        var d = await r.json();
+        if (!r.ok) throw new Error(d.error || "Erreur");
+        if (d.steps && d.steps.length) { addSteps(d.steps); last = d.steps[d.steps.length - 1].n; }
+        status = d.status === "missing" ? "failed" : d.status;
+        if (status !== "running") {
+          var res = q(".bv-result");
+          res.hidden = false;
+          res.innerHTML = d.result ? bvMd(d.result) : '<p class="bv-err">' + bvEsc(T(d.error || "La tâche n'a pas abouti.")) + "</p>";
+          if (opts.onDone) opts.onDone(d);
+        }
+        paint();
+      } catch (e) { q(".bv-now").textContent = T("Connexion perdue, nouvel essai…"); }
+      if (status === "running" && !dead) timer = setTimeout(poll, 1500);
+    }
+    el.addEventListener("click", async function (e) {
+      var b = e.target.closest("[data-bv]"), li = e.target.closest(".bv-steps li");
+      if (li) { sel = +li.dataset.n === (steps.length && steps[steps.length - 1].n) ? null : +li.dataset.n; paint(); return; }
+      if (!b) return;
+      if (b.dataset.bv === "full") setFull(!el.classList.contains("bv-full"));
+      if (b.dataset.bv === "map" && opts.onMap) opts.onMap();
+      if (b.dataset.bv === "stop") { b.disabled = true; try { await fetch("/api/browser/runs/" + runId + "/stop", { method: "POST", headers: { "content-type": "application/json" }, body: "{}" }); } catch (_) {} }
+    });
+    // Plein écran : la fenêtre passe directement sous <body> (un parent transformé la piégerait)
+    var holder = null;
+    function setFull(on) {
+      if (on && !holder) { holder = document.createComment("bv"); el.parentNode.insertBefore(holder, el); document.body.appendChild(el); }
+      if (!on && holder) { holder.parentNode.insertBefore(el, holder); holder.remove(); holder = null; }
+      el.classList.toggle("bv-full", on);
+      document.body.classList.toggle("bv-lock", on);
+    }
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape" && el.classList.contains("bv-full")) setFull(false); });
+    poll();
+    return { stop: function () { dead = true; clearTimeout(timer); } };
+  }
   applyTheme();
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", startTranslation); else startTranslation();
   // Les autres fenêtres (carte dans le chat) suivent les changements

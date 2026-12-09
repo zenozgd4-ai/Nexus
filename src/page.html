@@ -632,6 +632,59 @@
   .chip.on { color: var(--amber-bright); background: rgba(224,159,90,0.1); border-color: var(--border-amber); }
   .chip.on .ic { display: block; }
 
+  /* Navigateur en direct */
+  .bv { display: block; border-top: 1px solid rgba(255, 255, 255, 0.07); }
+  .bv-bar { display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 12px; background: #0d1014; font-size: 12px; }
+  .bv-dot { width: 8px; height: 8px; border-radius: 50%; background: #e09f5a; flex-shrink: 0; }
+  .bv[data-status="running"] .bv-dot { animation: bvPulse 1.2s ease-in-out infinite; }
+  .bv[data-status="done"] .bv-dot { background: #6fbf8f; }
+  .bv[data-status="failed"] .bv-dot, .bv[data-status="stopped"] .bv-dot { background: #e5675a; }
+  @keyframes bvPulse { 50% { opacity: 0.35; } }
+  .bv-url { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #9aa6b4; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px; }
+  .bv-state { color: #7d8896; white-space: nowrap; font-size: 11.5px; }
+  .bv-icon { width: 32px; height: 32px; display: grid; place-items: center; border: none; background: transparent; color: #9aa6b4; border-radius: 8px; cursor: pointer; flex-shrink: 0; }
+  .bv-icon:hover { background: rgba(255, 255, 255, 0.06); color: #e8ecf1; }
+  .bv-screen { position: relative; aspect-ratio: 16 / 10; background: #090b0e; overflow: hidden; }
+  .bv-img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top; }
+  .bv-img:not([src]) { visibility: hidden; }
+  .bv-wait[hidden] { display: none; }
+  .bv-wait { position: absolute; inset: 0; display: grid; place-items: center; color: #7d8896; font-size: 13px; }
+  .bv-now { padding: 10px 14px; font-size: 13.5px; line-height: 1.45; color: #e8ecf1; min-height: 20px; border-bottom: 1px solid rgba(255, 255, 255, 0.07); }
+  .bv-err { color: #f2a196; }
+  .bv-result { padding: 10px 14px; font-size: 14px; line-height: 1.55; color: #e8ecf1; border-bottom: 1px solid rgba(255, 255, 255, 0.07); overflow-wrap: anywhere; }
+  .bv-result p { margin: 0 0 6px; }
+  .bv-result ul { margin: 0 0 6px; padding-left: 18px; }
+  .bv-result a { color: #f2b872; }
+  .bv-steps { list-style: none; margin: 0; padding: 6px 8px; max-height: 168px; overflow-y: auto; }
+  .bv-steps li { display: flex; gap: 8px; padding: 6px 8px; border-radius: 8px; font-size: 12.5px; line-height: 1.4; color: #8a95a3; cursor: pointer; }
+  .bv-steps li .n { width: 18px; flex-shrink: 0; text-align: right; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px; padding-top: 1px; }
+  .bv-steps li .t { min-width: 0; overflow-wrap: anywhere; }
+  .bv-steps li .e { display: block; color: #f2a196; font-size: 11.5px; }
+  .bv-steps li.on { background: rgba(224, 159, 90, 0.1); color: #e8ecf1; }
+  .bv-steps li.ko .n { color: #e5675a; }
+  .bv-actions { display: flex; gap: 8px; padding: 10px 12px; flex-wrap: wrap; }
+  .bv-actions:empty { display: none; }
+  .bv-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.1); background: transparent; color: #c9d2dc; font: inherit; font-size: 13px; cursor: pointer; }
+  .bv-btn.stop { color: #f2a196; border-color: rgba(229, 103, 90, 0.35); }
+  .bv-btn[hidden] { display: none; }
+  .bv.bv-full { position: fixed; inset: 0; z-index: 2000; background: #0b0d0f; display: flex; flex-direction: column; border: none; }
+  .bv.bv-full .bv-screen { flex: 1; aspect-ratio: auto; min-height: 0; }
+  .bv.bv-full .bv-img { object-fit: contain; }
+  .bv.bv-full .bv-steps { max-height: 20vh; }
+  .bv.bv-full .bv-result { max-height: 30vh; overflow-y: auto; }
+  body.bv-lock { overflow: hidden; }
+  .bv-card { margin-top: 8px; border: 1px solid var(--border-subtle); border-radius: 12px; overflow: hidden; }
+  .bv-card:empty { display: none; }
+  .bv-card .bv { border-top: none; }
+  .bv-runs { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; }
+  .bv-run { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; background: rgba(255,255,255,0.02); border: 1px solid var(--border-subtle);
+    border-radius: 10px; padding: 8px 10px; color: var(--text-muted); font: inherit; font-size: 12.5px; cursor: pointer; }
+  .bv-run.on { border-color: var(--border-amber); color: var(--text-main); }
+  .bv-run .d { width: 7px; height: 7px; border-radius: 50%; background: #6fbf8f; flex-shrink: 0; }
+  .bv-run.failed .d, .bv-run.stopped .d { background: #e5675a; }
+  .bv-run.running .d { background: #e09f5a; }
+  .bv-run .w { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bv-run .t { color: var(--text-dim); font-size: 11.5px; white-space: nowrap; }
   /* Outils */
   .tools { display: flex; flex-direction: column; border: 1px solid var(--border-subtle); border-radius: 12px; overflow: hidden; }
   .tool-row { display: flex; align-items: center; gap: 10px; padding: 9px 10px; background: rgba(255,255,255,0.015); }
@@ -869,6 +922,11 @@
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>
           <span>Supprimer</span>
         </button>
+      </div>
+      <div class="bv-box" id="bvBox" hidden>
+        <div class="info-label" style="margin-top:14px">Navigateur</div>
+        <div class="bv-card" id="bvMount"></div>
+        <div class="bv-runs" id="bvRuns"></div>
       </div>
       <div class="info-label" style="margin-top:14px">Derniers passages</div>
       <div class="runs" id="runsList"><div class="runs-empty">Aucun passage pour l'instant.</div></div>
@@ -1575,7 +1633,38 @@ document.getElementById("closePanelBtn").addEventListener("click", closeInspecto
 
 // Passages réels de l'agent (compte connecté)
 function escRun(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+// Agent navigateur : fenêtre en direct et ré-écoute des dernières tâches
+let bvCtl = null;
+function showBrowserRun(runId) {
+  if (bvCtl) bvCtl.stop();
+  const mount = document.getElementById("bvMount");
+  mount.innerHTML = "";
+  if (!runId || !window.NX || !NX.browserView) return;
+  const el = document.createElement("div");
+  mount.appendChild(el);
+  bvCtl = NX.browserView(el, runId, { onDone: () => { if (selectedNode) loadBrowser(selectedNode.code, runId); } });
+  document.querySelectorAll("#bvRuns .bv-run").forEach(b => b.classList.toggle("on", b.dataset.run === runId));
+}
+async function loadBrowser(code, keep) {
+  const box = document.getElementById("bvBox");
+  try {
+    const r = await fetch(`/api/agents/${encodeURIComponent(code)}/browser`, { cache: "no-store" });
+    const d = r.ok ? await r.json() : { browser: false };
+    if (!selectedNode || selectedNode.code !== code) return;
+    box.hidden = !d.browser;
+    document.querySelector("#runNowBtn span").textContent = d.browser ? T(d.runs.length ? "Relancer la tâche" : "Lancer la tâche") : T("Lancer un passage maintenant");
+    if (!d.browser) { if (bvCtl) bvCtl.stop(); document.getElementById("bvMount").innerHTML = ""; return; }
+    const when = ms => new Date(ms).toLocaleString(NX.lang === "en" ? "en-GB" : "fr-FR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+    document.getElementById("bvRuns").innerHTML = d.runs.map(x => `<button type="button" class="bv-run ${x.status}" data-run="${escRun(x.id)}"><span class="d"></span><span class="w" data-no-tr>${escRun(x.task)}</span><span class="t">${escRun(when(x.created_at))}</span></button>`).join("");
+    if (!keep && d.runs.length) showBrowserRun(d.runs[0].id);
+    else if (!d.runs.length) document.getElementById("bvMount").innerHTML = "";
+    else document.querySelectorAll("#bvRuns .bv-run").forEach(b => b.classList.toggle("on", b.dataset.run === keep));
+  } catch (_) {}
+}
+document.getElementById("bvRuns").addEventListener("click", e => { const b = e.target.closest(".bv-run"); if (b) showBrowserRun(b.dataset.run); });
+
 async function loadRuns(code) {
+  loadBrowser(code);
   const list = document.getElementById("runsList");
   try {
     const r = await fetch(`/api/agents/${encodeURIComponent(code)}/runs`, { cache: "no-store" });
@@ -1595,6 +1684,7 @@ document.getElementById("runNowBtn").addEventListener("click", async () => {
     const r = await fetch(`/api/agents/${encodeURIComponent(code)}/run`, { method: "POST", headers: { "content-type": "application/json" }, body: "{}" });
     const data = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(data.error || "Échec");
+    if (data.browserRun) { await loadBrowser(code, data.browserRun); showBrowserRun(data.browserRun); await syncSheet(); return; }
     await syncSheet();
     const n = nodes.find(x => x.code === code);
     if (n && selectedNode && selectedNode.code === code) openInspector(n);
@@ -1602,7 +1692,9 @@ document.getElementById("runNowBtn").addEventListener("click", async () => {
   } catch (e) {
     document.getElementById("panelSituation").textContent = "Le passage a échoué : " + e.message;
   } finally {
-    btn.disabled = false; btn.querySelector("span").textContent = "Lancer un passage maintenant";
+    btn.disabled = false;
+    if (!document.getElementById("bvBox").hidden) loadBrowser(code, (document.querySelector("#bvRuns .bv-run.on") || {}).dataset ? document.querySelector("#bvRuns .bv-run.on").dataset.run : null);
+    else btn.querySelector("span").textContent = "Lancer un passage maintenant";
   }
 });
 

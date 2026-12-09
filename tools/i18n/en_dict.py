@@ -548,3 +548,20 @@ EX.update({
  "Ajoute des étiquettes, ne supprime rien": "Adds labels, deletes nothing", "Prépare des brouillons, n'envoie jamais": "Prepares drafts, never sends",
  "Repère les emails urgents": "Spots urgent emails", "Résumé quotidien de la boîte": "Daily inbox summary", "Chiffres de la boîte dans le résumé": "Inbox figures in the summary",
 })
+# ---------- Agent navigateur ----------
+EX.update({
+ "Tâche navigateur": "Browser task", "Observer · lecture seule": "Observe · read-only", "Départ": "Start",
+ "L'agent lit les pages dans un vrai navigateur. Il ne se connecte à aucun compte, n'envoie rien et n'achète rien. Tu le suis en direct et tu peux l'arrêter à tout moment.": "The agent reads pages in a real browser. It never signs in to any account, sends or buys anything. You follow it live and can stop it at any time.",
+ "Le navigateur n'est pas encore activé sur ce serveur.": "The browser isn't enabled on this server yet.",
+ "Lancer la tâche": "Start the task", "Relancer la tâche": "Run the task again", "Tâche lancée": "Task started",
+ "Plein écran": "Full screen", "Le navigateur démarre…": "The browser is starting…", "Arrêter": "Stop", "Voir sur la carte": "View on the map",
+ "étape": "step", "étapes": "steps", "Terminé": "Done", "Arrêté": "Stopped", "En échec": "Failed",
+ "Refusé": "Refused", "La tâche n'a pas abouti.": "The task didn't succeed.", "Connexion perdue, nouvel essai…": "Connection lost, retrying…",
+ "Navigateur": "Browser", "Tâches web ponctuelles demandées à Nexus": "One-off web tasks asked to Nexus", "Prêt pour une tâche web": "Ready for a web task", "À la demande": "On demand",
+ "Pas encore de tâche pour cet agent : demande-la à Nexus dans la discussion.": "No task for this agent yet: ask Nexus for one in the chat.",
+ "Une tâche de cet agent est déjà en cours.": "A task of this agent is already running.",
+ "Cet agent est en pause : reprends-le pour lancer une tâche.": "This agent is paused: resume it to start a task.",
+ "Adresse refusée : seules les pages web publiques (https://…) sont permises.": "Address refused: only public web pages (https://…) are allowed.",
+ "Tâche introuvable": "Task not found", "Captures effacées": "Screenshots erased", "Interrompu": "Interrupted",
+})
+RX += [[r"^Limite atteinte : (\d+) tâches navigateur par 24 h\.$", r"Limit reached: \1 browser tasks per 24 h."]]

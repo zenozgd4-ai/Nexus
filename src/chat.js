@@ -5,6 +5,7 @@ import { gmailInfo } from "./gmail.js";
 import { stripeInfo } from "./stripe.js";
 import { githubInfo } from "./github.js";
 import { cloudflareInfo } from "./cloudflare.js";
+import { allowedUrl, browserAvailable } from "./browser.js";
 import { modelFor, recordUsage } from "./costs.js";
 import { agentStats, statsForModel, toReport, toUpdate } from "./insights.js";
 
@@ -144,6 +145,7 @@ Ton rôle :
 - répondre directement aux questions simples sans proposer d'équipe ;
 - quand il demande comment vont ses agents, leur performance, leur fiabilité ou ce qui s'est passé, lis d'abord les chiffres réels avec agent_stats, puis réponds avec ces chiffres (jamais de chiffres inventés) ; s'il demande un rapport, un bilan, un graphique ou un tableau de bord, appelle ensuite show_report ;
 - quand il veut changer un réglage d'un agent (fréquence, heure, adresse, dépôt, autonomie, nom, mission), utilise update_agent ; si tu ne connais pas la valeur actuelle, lis-la avec agent_stats ; n'affirme jamais qu'un réglage a changé avant que l'utilisateur ait confirmé sur la carte ;
+- quand il demande une tâche à faire sur le web (chercher, comparer des prix ou des offres, lire une page, vérifier une information en ligne, trouver un contact public…), utilise browse_task : un agent navigateur la fera dans un vrai navigateur et l'utilisateur le suivra en direct. Pour l'instant il ne fait que lire : il ne se connecte à aucun compte, n'envoie aucun formulaire et n'achète rien ; si la tâche demande d'agir (réserver, acheter, s'inscrire), dis-le honnêtement et propose la partie lecture. Ne prétends jamais avoir le résultat avant la fin de la tâche ;
 - quand il veut arrêter, mettre en pause, relancer ou supprimer des agents (un agent, plusieurs, ou toute une mission), utiliser l'outil manage_agents avec les codes exacts de la liste des agents actuels. Pour « arrêter » sans plus de précision, propose la pause (réversible) plutôt que la suppression. Si tu ne sais pas de quels agents il parle, demande-le. N'affirme jamais qu'un agent est arrêté avant que l'utilisateur ait confirmé sur la carte.
 
 Avant de proposer une équipe :
@@ -215,6 +217,14 @@ function toSpec(a) {
 }
 
 // Convertit l'entrée de l'outil en carte d'équipe affichée par le chat
+// Carte « tâche navigateur » (rien n'est lancé avant le clic de l'utilisateur)
+function toBrowse(env, input) {
+  const task = clip(String(input.task || "").trim(), 1000);
+  if (!task) return null;
+  const url = input.start_url ? allowedUrl(env, input.start_url) : null;
+  return { type: "browse", task, url, level: 0, available: browserAvailable(env) };
+}
+
 // Une nouvelle équipe démarre au plus à « Agir avec accord » ; « Agir seul » se règle ensuite agent par agent
 const NEW_MAX_AUTONOMY = 2;
 async function toPlan(env, userId, input) {
@@ -237,7 +247,20 @@ async function toPlan(env, userId, input) {
   };
 }
 
-const TOOLS = [PROPOSE_TEAM_TOOL, MANAGE_AGENTS_TOOL, UPDATE_AGENT_TOOL, AGENT_STATS_TOOL, SHOW_REPORT_TOOL];
+const BROWSE_TOOL = {
+  name: "browse_task",
+  description: "Propose une tâche web ponctuelle que l'agent navigateur fera dans un vrai navigateur (rechercher, comparer, lire des pages, vérifier une information en ligne). Une carte s'affiche : l'utilisateur la lance lui-même et suit le navigateur en direct. Niveau actuel : lecture seule (pas de connexion à un compte, pas d'envoi de formulaire, pas d'achat).",
+  input_schema: {
+    type: "object",
+    properties: {
+      task: { type: "string", description: "La tâche, claire et complète, avec ce que l'utilisateur veut obtenir à la fin (dans sa langue)" },
+      start_url: { type: "string", description: "Adresse de départ https://… si elle est connue (sinon l'agent cherche lui-même)" }
+    },
+    required: ["task"]
+  }
+};
+
+const TOOLS = [PROPOSE_TEAM_TOOL, MANAGE_AGENTS_TOOL, UPDATE_AGENT_TOOL, AGENT_STATS_TOOL, SHOW_REPORT_TOOL, BROWSE_TOOL];
 const READ_TOOLS = new Set(["agent_stats"]);
 
 // Carte d'action (pause, reprise, suppression) : seuls les agents existants de l'utilisateur sont retenus
@@ -292,6 +315,11 @@ export async function chat(request, env, user, ctx) {
   const agents = (await env.DB.prepare("SELECT a.code, a.name, COALESCE(m.name, a.project) AS project, a.mission, a.autonomy, a.status FROM agents a LEFT JOIN missions m ON m.id = a.mission_id WHERE a.user_id = ? ORDER BY a.created_at LIMIT 40")
     .bind(user.id).all()).results;
 
+  // Résultats des tâches navigateur citées dans l'historique (pour pouvoir en reparler)
+  const runIds = history.map(m => { try { const p = m.plan ? JSON.parse(m.plan) : null; return p && p.type === "browse" && p.runId; } catch (_) { return null; } }).filter(Boolean);
+  const runs = new Map();
+  if (runIds.length) (await env.DB.prepare(`SELECT id, status, result FROM browser_runs WHERE user_id = ? AND id IN (${runIds.map(() => "?").join(",")})`).bind(user.id, ...runIds).all()).results.forEach(r => runs.set(r.id, r));
+
   // Historique au format de l'API (les rôles doivent alterner)
   const messages = [];
   for (const m of history) {
@@ -300,7 +328,11 @@ export async function chat(request, env, user, ctx) {
     if (m.plan) {
       try {
         const p = JSON.parse(m.plan);
-        if (p.type === "report") content += `\n\n(Dans ce message, tu as affiché un rapport « ${p.title} » sur ${p.period} avec show_report.)`;
+        if (p.type === "browse") {
+          const r = p.runId && runs.get(p.runId);
+          content += `\n\n(Dans ce message, tu as proposé avec browse_task la tâche navigateur « ${p.task} ». Statut : ${!p.runId ? "pas encore lancée" : !r ? "lancée" : r.status === "running" ? "en cours" : r.status === "done" ? `terminée. Résultat : ${String(r.result || "").slice(0, 1500)}` : r.status === "stopped" ? "arrêtée par l'utilisateur" : "en échec"}.)`;
+        }
+        else if (p.type === "report") content += `\n\n(Dans ce message, tu as affiché un rapport « ${p.title} » sur ${p.period} avec show_report.)`;
         else if (p.type === "update") content += `\n\n(Dans ce message, tu as proposé avec update_agent de modifier ${p.code} : ${p.changes.map(c => c.label + " → " + c.to).join(", ")}. Statut : ${p.done ? "confirmé et appliqué" : "pas encore confirmé"}.)`;
         else if (p.type === "action") content += `\n\n(Dans ce message, tu as proposé avec l'outil manage_agents l'action « ${p.action} » sur ${p.agents.map(a => a.code).join(", ")}. Statut : ${p.done ? "confirmée par l'utilisateur et appliquée" : "pas encore confirmée"}.)`;
         else content += `\n\n(Dans ce message, tu as proposé une équipe avec l'outil propose_team : « ${p.name} », agents ${p.agents.map(a => a.nm).join(", ")}. La carte a bien été affichée à l'utilisateur. Statut : ${p.launched ? "mission lancée, agents créés" : "pas encore lancée"}.)`;
@@ -402,6 +434,7 @@ export async function chat(request, env, user, ctx) {
             const p = tl.name === "manage_agents" ? await toAction(env, user.id, tl.input)
               : tl.name === "update_agent" ? await toUpdate(env, user.id, tl.input)
               : tl.name === "show_report" ? await toReport(env, user.id, tl.input)
+              : tl.name === "browse_task" ? toBrowse(env, tl.input)
               : await toPlan(env, user.id, tl.input);
             if (p) { plan = p; await emit({ t: "plan", plan }); }
           } catch (e) { console.error("plan", e); }
@@ -433,6 +466,7 @@ export async function chat(request, env, user, ctx) {
     if (!answer.trim() && plan) answer = plan.type === "action" || plan.type === "update"
       ? (lang === "en" ? "Confirm below and I'll apply it." : "Confirme ci-dessous et je l'applique.")
       : plan.type === "report" ? (lang === "en" ? "Here is the report." : "Voici le rapport.")
+      : plan.type === "browse" ? (lang === "en" ? "Start it below and follow the browser live." : "Lance-la ci-dessous et suis le navigateur en direct.")
       : `Voici l'équipe que je propose pour la mission **${plan.name}**.`;
     const msgId = newId();
     if (answer.trim() || plan) {

@@ -42,3 +42,16 @@ crons = ["* * * * *"]
 # Journaux du Worker (consultables dans le tableau de bord)
 [observability]
 enabled = true
+
+# Agent navigateur : Cloudflare Browser Run (vrai Chrome) et une tâche par Durable Object
+
+[browser]
+binding = "BROWSER"
+
+[[durable_objects.bindings]]
+name = "BROWSER_RUN"
+class_name = "BrowserRun"
+
+[[migrations]]
+tag = "v1-browser"
+new_sqlite_classes = ["BrowserRun"]
