@@ -819,9 +819,13 @@
     </div>
 
     <div class="run-box" id="runBox" hidden>
-      <a class="run-btn gmail" id="gmailConnectBtn" href="/auth/google/start" hidden>
+      <a class="run-btn gmail" id="gmailConnectBtn" href="/auth/google/start" target="_top" hidden>
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
         <span>Connecter Gmail</span>
+      </a>
+      <a class="run-btn gmail" id="stripeConnectBtn" href="/?connect=stripe" target="_top" hidden>
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M2.5 10h19"/></svg>
+        <span>Connecter Stripe</span>
       </a>
       <button class="run-btn" id="runNowBtn" type="button">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6.5 10.5 12 5 17.5"/><path d="M12 6.5 17.5 12 12 17.5"/><path d="M20 7v10"/></svg>
@@ -1495,7 +1499,8 @@ function openInspector(node) {
 
   document.querySelector("#tabOverview .status-banner").classList.toggle("alert", /alerte/i.test(node.status || ""));
   document.getElementById("runBox").hidden = !liveAgents;
-  document.getElementById("gmailConnectBtn").hidden = !/connecte gmail/i.test(node.situation || "");
+  document.getElementById("gmailConnectBtn").hidden = !/connecte gmail|connect gmail/i.test(node.situation || "");
+  document.getElementById("stripeConnectBtn").hidden = !/connecte stripe|connect stripe|clé stripe|stripe key/i.test(node.situation || "");
   if (changedAgent) { setTab("overview"); loadCustom(node); if (liveAgents) loadRuns(node.code); }
 
   inspectorPanel.classList.add("open");

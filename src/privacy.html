@@ -46,17 +46,22 @@
   <p>Pour classer un email ou rédiger un brouillon, son contenu est envoyé à l'API Claude d'Anthropic, qui ne l'utilise pas pour entraîner ses modèles selon ses conditions commerciales.</p>
   <div class="note">L'utilisation et le transfert par Nexus des informations reçues des API Google respectent la <a href="https://developers.google.com/terms/api-services-user-data-policy" rel="noopener">Règle relative aux données utilisateur des services d'API Google</a>, y compris les exigences d'utilisation limitée (Limited Use). Ces données ne sont ni vendues, ni utilisées pour de la publicité, ni partagées avec des tiers hors des sous-traitants nécessaires au service.</div>
 
+  <h2>Stripe (si tu le connectes)</h2>
+  <p>Tu donnes à Nexus une <b>clé restreinte en lecture seule</b> que tu crées dans Stripe. Nexus refuse la clé secrète complète. La clé est chiffrée et sert uniquement à lire tes paiements, tes litiges et l'état de tes webhooks pour t'alerter. Nexus ne crée, ne rembourse, ne modifie et ne supprime rien dans Stripe, et ne stocke pas tes données de paiement : seuls des compteurs (nombre de paiements, d'échecs et de litiges) apparaissent dans l'état de tes agents.</p>
+
   <h2>Sous-traitants</h2>
   <ul>
     <li>Cloudflare : hébergement et base de données.</li>
     <li>Anthropic : modèle d'IA Claude.</li>
     <li>Resend : envoi des emails de connexion et d'alerte.</li>
     <li>Google : accès à Gmail, uniquement si tu l'autorises.</li>
+    <li>Stripe : lecture de ton compte Stripe, uniquement si tu y connectes Nexus.</li>
   </ul>
 
   <h2>Tes droits</h2>
   <ul>
     <li>Tu peux déconnecter Gmail à tout moment depuis le menu de ton compte Nexus : l'accès est révoqué et les données d'emails sont effacées. Tu peux aussi retirer l'accès sur <a href="https://myaccount.google.com/permissions" rel="noopener">myaccount.google.com/permissions</a>.</li>
+    <li>Tu peux déconnecter Stripe à tout moment depuis Connecteurs : la clé est effacée de Nexus. Supprime-la aussi dans Stripe (Développeurs → Clés API) si tu ne t'en sers plus.</li>
     <li>Pour obtenir ou supprimer toutes tes données, écris à <a href="mailto:support@oncontrol.app">support@oncontrol.app</a>.</li>
   </ul>
 </main>

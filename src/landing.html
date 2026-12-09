@@ -695,7 +695,8 @@ Nexus は、あなたの SaaS のための AI コントロールルームです�
         { title: "Données de compte", text: "Ton adresse email, pour la connexion par lien magique et pour tes alertes et résumés ; tes conversations avec Nexus, tes missions et les réglages de tes agents." },
         { title: "Gmail, si tu le connectes", text: "Accès gmail.modify, uniquement pour lire les nouveaux emails afin de les classer, ajouter des étiquettes « Nexus/… » et créer des brouillons que tu envoies toi-même. Nexus n'envoie et ne supprime rien dans ta boîte." },
         { title: "Ce qui est conservé", text: "Seulement l'expéditeur, l'objet et un court résumé des emails récents, 7 jours au maximum. Le contenu complet n'est pas stocké. Les jetons d'accès Google sont chiffrés." },
-        { title: "Sous-traitants", text: "Cloudflare (hébergement et base de données), Anthropic (modèles Claude, qui n'utilisent pas ces données pour s'entraîner selon leurs conditions commerciales), Resend (emails), Google (Gmail, si tu l'autorises)." },
+        { title: "Sous-traitants", text: "Cloudflare (hébergement et base de données), Anthropic (modèles Claude, qui n'utilisent pas ces données pour s'entraîner selon leurs conditions commerciales), Resend (emails), Google (Gmail, si tu l'autorises), Stripe (lecture seule, si tu le connectes)." },
+        { title: "Stripe, si tu le connectes", text: "Une clé restreinte en lecture seule, chiffrée, pour lire paiements, litiges et webhooks. Nexus ne rembourse, ne modifie et ne supprime rien dans Stripe." },
         { title: "Tes droits", text: "Déconnecte Gmail à tout moment depuis ton compte : l'accès est révoqué et les données d'emails effacées. Tu peux aussi retirer l'accès sur myaccount.google.com/permissions." }
       ],
       docs: [
@@ -706,7 +707,7 @@ Nexus は、あなたの SaaS のための AI コントロールルームです�
       ],
       faq: [
         { q: "Je dois savoir coder ?", a: "Non. Tu écris ta mission comme à un collègue. Nexus pose les questions utiles, propose une équipe, et tu valides d'un clic." },
-        { q: "Que font les agents aujourd'hui ?", a: "Ils surveillent la disponibilité, la vitesse, des pages précises et le certificat SSL de ton site ; trient ta boîte Gmail, signalent les urgences, préparent des brouillons ; et t'envoient un brief chaque matin. Stripe et GitHub arrivent ensuite." },
+        { q: "Que font les agents aujourd'hui ?", a: "Ils surveillent la disponibilité, la vitesse, des pages précises et le certificat SSL de ton site ; trient ta boîte Gmail, signalent les urgences, préparent des brouillons ; repèrent dans Stripe les paiements échoués, les litiges et les webhooks en panne ; et t'envoient un brief chaque matin. GitHub et Cloudflare arrivent ensuite." },
         { q: "Nexus envoie-t-il des emails à ma place ?", a: "Non. Les réponses restent en brouillon dans ton Gmail. Nexus n'envoie que tes alertes et tes briefs, à ton adresse." },
         { q: "Que devient le contenu de mes emails ?", a: "Nexus ne garde que l'expéditeur, l'objet et un court résumé, 7 jours au maximum. Tes accès Google sont chiffrés et révocables à tout moment." },
         { q: "Comment est calculé le prix ?", a: "Chaque formule inclut un volume de travail. Le bon modèle d'IA est choisi pour chaque tâche, ce qui garde la facture basse." },

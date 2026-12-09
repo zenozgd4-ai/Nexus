@@ -350,6 +350,54 @@
   .map-close { background: transparent; border: none; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none;
     text-shadow: 0 1px 12px rgba(0,0,0,.9); }
   .map-close:hover { color: #ffd29a; }
+  /* ================= Connecteurs ================= */
+  .conn-wrap { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; padding: 16px;
+    background: rgba(5, 7, 9, 0.62); opacity: 0; transition: opacity .18s ease; }
+  .conn-wrap.open { opacity: 1; }
+  .conn-wrap[hidden] { display: none; }
+  .conn-sheet { width: 100%; max-width: 520px; max-height: calc(var(--app-h) - 32px); overflow-y: auto; overscroll-behavior: contain;
+    background: var(--panel); border: 1px solid var(--border-strong); border-radius: 18px; padding: 22px 22px 18px;
+    box-shadow: 0 24px 80px rgba(0, 0, 0, 0.5); transform: translateY(8px); transition: transform .18s ease; }
+  .conn-wrap.open .conn-sheet { transform: none; }
+  .conn-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .conn-head h2 { font-size: 18px; font-weight: 600; letter-spacing: -0.01em; }
+  .conn-intro { font-size: 13.5px; line-height: 1.55; color: var(--muted); margin: 6px 0 16px; }
+  .conn-row { border-top: 1px solid var(--border); padding: 14px 0; }
+  .conn-top { display: flex; align-items: center; gap: 12px; }
+  .conn-ico { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; flex-shrink: 0;
+    background: rgba(255, 255, 255, 0.04); border: 1px solid var(--border); color: var(--muted); }
+  .conn-main { flex: 1; min-width: 0; }
+  .conn-name { font-size: 14.5px; font-weight: 600; }
+  .conn-desc { font-size: 12.5px; color: var(--muted); margin-top: 2px; line-height: 1.45; }
+  .conn-state { font-family: var(--mono); font-size: 11px; color: var(--dim); margin-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .conn-state.on { color: #7fc79a; }
+  .conn-state.warn { color: #f0b46a; }
+  .conn-acts { display: flex; gap: 16px; flex-shrink: 0; }
+  .conn-acts .btn-primary, .conn-acts .btn-ghost { height: 32px; font-size: 13.5px; }
+  .conn-acts .danger { color: #f08a7e; }
+  .conn-soon { font-size: 12px; color: var(--dim); flex-shrink: 0; }
+  .conn-row.soon .conn-name { color: var(--muted); }
+  .conn-form { margin: 12px 0 0 46px; }
+  .conn-form[hidden] { display: none; }
+  .conn-steps { margin: 0 0 12px 18px; font-size: 13px; line-height: 1.6; color: var(--muted); }
+  .conn-steps li { margin-bottom: 4px; }
+  .conn-steps b { color: var(--text); font-weight: 600; }
+  .conn-steps a { color: var(--amber); text-decoration: none; }
+  .conn-steps a:hover { color: var(--amber-bright); text-decoration: underline; }
+  .conn-input { width: 100%; height: 42px; border-radius: 10px; border: 1px solid var(--border-strong); background: var(--bg);
+    color: var(--text); font-family: var(--mono); font-size: 13px; padding: 0 12px; outline: none; }
+  .conn-input:focus { border-color: var(--border-amber); }
+  .conn-err { font-size: 12.5px; color: #f08a7e; min-height: 0; margin-top: 8px; line-height: 1.45; }
+  .conn-err:empty { display: none; }
+  .conn-form .plan-actions { padding: 6px 0 0; }
+  .conn-note { font-size: 12px; color: var(--dim); margin-top: 6px; line-height: 1.5; }
+  @media (max-width: 560px) {
+    .conn-wrap { place-items: end stretch; padding: 0; }
+    .conn-sheet { max-width: none; border-radius: 18px 18px 0 0; padding: 20px 18px calc(18px + env(safe-area-inset-bottom)); max-height: 88dvh; }
+    .conn-form { margin-left: 0; }
+    .conn-top { flex-wrap: wrap; }
+    .conn-acts { width: 100%; padding-left: 46px; }
+  }
 </style>
 </head>
 <body>
@@ -480,13 +528,9 @@
 
 <div class="menu" id="acctMenu">
   <div class="menu-label" id="acctEmail"></div>
-  <button class="menu-item" data-act="gmail" id="gmailItem" hidden>
-    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
-    <span class="txt" id="gmailTxt">Connecter Gmail<span class="sub">Pour tes agents de boîte mail</span></span>
-  </button>
-  <button class="menu-item" data-act="gmail-off" id="gmailOff" hidden>
-    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
-    <span class="txt">Déconnecter Gmail</span>
+  <button class="menu-item" data-act="connectors" id="connItem">
+    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 15 15 9M8 12l-2 2a3 3 0 0 0 4 4l2-2M16 12l2-2a3 3 0 0 0-4-4l-2 2"/></svg>
+    <span class="txt">Connecteurs<span class="sub" id="connSub" data-no-tr>Gmail, Stripe</span></span>
   </button>
   <button class="menu-item" data-act="lang">
     <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>
@@ -500,6 +544,76 @@
     <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>
     <span class="txt">Se déconnecter</span>
   </button>
+</div>
+
+<div class="conn-wrap" id="connWrap" hidden>
+  <div class="conn-sheet" role="dialog" aria-modal="true" aria-labelledby="connTitle">
+    <div class="conn-head">
+      <h2 id="connTitle">Connecteurs</h2>
+      <button class="act" id="connClose" aria-label="Fermer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+    </div>
+    <p class="conn-intro">Les outils que tes agents peuvent lire. Nexus n'envoie, ne paie et ne supprime rien à ta place.</p>
+
+    <div class="conn-row" id="connGmail">
+      <div class="conn-top">
+        <div class="conn-ico"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></div>
+        <div class="conn-main">
+          <div class="conn-name">Gmail</div>
+          <div class="conn-desc">Tri, urgences, brouillons de réponse et résumé quotidien.</div>
+          <div class="conn-state" id="gmailState" data-no-tr></div>
+        </div>
+        <div class="conn-acts" id="gmailActs"></div>
+      </div>
+    </div>
+
+    <div class="conn-row" id="connStripe">
+      <div class="conn-top">
+        <div class="conn-ico"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M2.5 10h19M6.5 15h4"/></svg></div>
+        <div class="conn-main">
+          <div class="conn-name">Stripe</div>
+          <div class="conn-desc">Paiements échoués, litiges et webhooks, en lecture seule.</div>
+          <div class="conn-state" id="stripeState" data-no-tr></div>
+        </div>
+        <div class="conn-acts" id="stripeActs"></div>
+      </div>
+      <div class="conn-form" id="stripeForm" hidden>
+        <ol class="conn-steps">
+          <li>Ouvre <a href="https://dashboard.stripe.com/apikeys" target="_blank" rel="noopener">les clés API de Stripe</a> et clique sur « Créer une clé restreinte ».</li>
+          <li>Nomme-la « Nexus » et mets <b>Lecture</b> sur Charges, Disputes, Events et Webhook Endpoints. Laisse tout le reste sur « Aucun ».</li>
+          <li>Copie la clé (elle commence par rk_live_) et colle-la ici.</li>
+        </ol>
+        <input class="conn-input" id="stripeKey" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="rk_live_…" data-no-tr />
+        <div class="conn-err" id="stripeErr"></div>
+        <div class="plan-actions">
+          <button class="btn-primary" id="stripeSave"><svg class="tb-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6.5 10.5 12 5 17.5"/><path d="M12 6.5 17.5 12 12 17.5"/><path d="M20 7v10"/></svg>Connecter Stripe</button>
+          <button class="btn-ghost" id="stripeCancel">Annuler</button>
+        </div>
+        <p class="conn-note">La clé est chiffrée et ne sert qu'à lire. Tu peux la retirer ici à tout moment, ou la supprimer dans Stripe.</p>
+      </div>
+    </div>
+
+    <div class="conn-row soon">
+      <div class="conn-top">
+        <div class="conn-ico"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="2.2"/><circle cx="6" cy="18" r="2.2"/><circle cx="18" cy="8" r="2.2"/><path d="M6 8.2v7.6M18 10.2c0 4-6 3-10.6 6.3"/></svg></div>
+        <div class="conn-main"><div class="conn-name">GitHub</div><div class="conn-desc">Relier une erreur au code, en lecture seule.</div></div>
+        <span class="conn-soon">Bientôt</span>
+      </div>
+    </div>
+    <div class="conn-row soon">
+      <div class="conn-top">
+        <div class="conn-ico"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18h10.5a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.3 9.2 4.5 4.5 0 0 0 7 18Z"/></svg></div>
+        <div class="conn-main"><div class="conn-name">Cloudflare</div><div class="conn-desc">Trafic, erreurs et diagnostic en cas de panne.</div></div>
+        <span class="conn-soon">Bientôt</span>
+      </div>
+    </div>
+    <div class="conn-row soon">
+      <div class="conn-top">
+        <div class="conn-ico"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 9h16M4 15h16M10 9v12"/></svg></div>
+        <div class="conn-main"><div class="conn-name">Google Sheets</div><div class="conn-desc">Exporter les rapports de tes agents.</div></div>
+        <span class="conn-soon">Bientôt</span>
+      </div>
+    </div>
+  </div>
 </div>
 
 <div class="menu" id="convMenu">
@@ -750,7 +864,8 @@ $("plusMenu").addEventListener("click", e => {
   const b = e.target.closest("[data-act]");
   if (!b) return;
   closeMenus();
-  toast(b.dataset.act === "attach" ? "Pièces jointes : bientôt disponible" : "Connexion des outils : bientôt disponible");
+  if (b.dataset.act === "connect") { openConnectors(); return; }
+  toast("Pièces jointes : bientôt disponible");
 });
 
 function syncMode() {
@@ -1102,6 +1217,7 @@ async function loadAccount() {
   $("acctAvatar").textContent = (me.user.name || me.user.email).charAt(0).toUpperCase();
   $("acctEmail").textContent = me.user.email;
   renderGmail(me.gmail);
+  renderStripe(me.stripe);
   $("sideCostBtn").hidden = !me.user.admin;
   // La langue choisie sert aussi aux emails d'alerte et aux résumés
   if (me.user.lang !== NX.lang) api("/api/prefs", { method: "POST", body: { lang: NX.lang } }).catch(() => {});
@@ -1127,18 +1243,104 @@ $("acctBtn").addEventListener("click", e => {
   const r = e.currentTarget.getBoundingClientRect();
   openMenu($("acctMenu"), r.left, r.top, true);
 });
+const ICO_GO = '<svg class="tb-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6.5 10.5 12 5 17.5"/><path d="M12 6.5 17.5 12 12 17.5"/><path d="M20 7v10"/></svg>';
+function connState(el, text, cls) { el.textContent = text; el.className = "conn-state" + (cls ? " " + cls : ""); }
+function renderConnSub() {
+  const on = [];
+  if (state.gmail && state.gmail.connection && state.gmail.connection.status !== "expired") on.push("Gmail");
+  if (state.stripe && state.stripe.connection && state.stripe.connection.status === "active") on.push("Stripe");
+  $("connSub").textContent = on.length ? NX.t("Connectés : " + on.join(", ")) : "Gmail, Stripe";
+}
 function renderGmail(g) {
   state.gmail = g;
-  const item = $("gmailItem"), off = $("gmailOff");
-  item.hidden = !g || !g.available;
-  off.hidden = !g || !g.connection;
-  if (!g || !g.available) return;
-  const c = g.connection;
-  $("gmailTxt").innerHTML = !c ? 'Connecter Gmail<span class="sub">Pour tes agents de boîte mail</span>'
-    : c.status === "expired" ? 'Reconnecter Gmail<span class="sub">L\'accès a expiré</span>'
-    : 'Gmail connecté<span class="sub"></span>';
-  if (c && c.status !== "expired") $("gmailTxt").querySelector(".sub").textContent = c.account || "";
+  const acts = $("gmailActs"), st = $("gmailState");
+  const c = g && g.connection;
+  if (!g || !g.available) { connState(st, NX.t("Pas encore disponible sur ce serveur")); acts.innerHTML = ""; }
+  else if (!c) { connState(st, NX.t("Non connecté")); acts.innerHTML = `<button class="btn-primary" data-conn="gmail-on">${ICO_GO}${NX.t("Connecter")}</button>`; }
+  else if (c.status === "expired") { connState(st, NX.t("Accès expiré"), "warn"); acts.innerHTML = `<button class="btn-primary" data-conn="gmail-on">${ICO_GO}${NX.t("Reconnecter")}</button><button class="btn-ghost danger" data-conn="gmail-off">${NX.t("Retirer")}</button>`; }
+  else { connState(st, "● " + (c.account || "Gmail"), "on"); acts.innerHTML = `<button class="btn-ghost danger" data-conn="gmail-off">${NX.t("Déconnecter")}</button>`; }
+  renderConnSub();
 }
+function renderStripe(sx) {
+  state.stripe = sx;
+  const acts = $("stripeActs"), st = $("stripeState");
+  const c = sx && sx.connection;
+  if (!sx || !sx.available) { connState(st, NX.t("Pas encore disponible sur ce serveur")); acts.innerHTML = ""; }
+  else if (!c) { connState(st, NX.t("Non connecté")); acts.innerHTML = `<button class="btn-primary" data-conn="stripe-on">${ICO_GO}${NX.t("Connecter")}</button>`; }
+  else if (c.status !== "active") { connState(st, NX.t("Clé refusée par Stripe"), "warn"); acts.innerHTML = `<button class="btn-primary" data-conn="stripe-on">${ICO_GO}${NX.t("Reconnecter")}</button><button class="btn-ghost danger" data-conn="stripe-off">${NX.t("Retirer")}</button>`; }
+  else {
+    connState(st, "● " + (c.account || "Stripe") + (c.live ? "" : " · " + NX.t("mode test")) + (c.last4 ? " · rk_…" + c.last4 : ""), "on");
+    acts.innerHTML = `<button class="btn-ghost" data-conn="stripe-on">${NX.t("Changer de clé")}</button><button class="btn-ghost danger" data-conn="stripe-off">${NX.t("Déconnecter")}</button>`;
+  }
+  renderConnSub();
+}
+let connLastFocus = null;
+function openConnectors(focus) {
+  if (!state.live) { toast("Mode démo : connexion pas encore activée"); return; }
+  closeMenus(); closeSideMobile();
+  connLastFocus = document.activeElement;
+  const w = $("connWrap");
+  w.hidden = false;
+  requestAnimationFrame(() => w.classList.add("open"));
+  if (focus === "stripe" && !(state.stripe && state.stripe.connection && state.stripe.connection.status === "active")) showStripeForm(true);
+  else setTimeout(() => $("connClose").focus(), 50);
+}
+function closeConnectors() {
+  const w = $("connWrap");
+  w.classList.remove("open");
+  setTimeout(() => { w.hidden = true; showStripeForm(false); }, 180);
+  if (connLastFocus && connLastFocus.focus) connLastFocus.focus();
+}
+function showStripeForm(on) {
+  $("stripeForm").hidden = !on;
+  $("stripeErr").textContent = "";
+  $("stripeKey").value = "";
+  if (on) setTimeout(() => $("stripeKey").focus(), 60);
+}
+$("connClose").addEventListener("click", closeConnectors);
+$("connWrap").addEventListener("pointerdown", e => { if (e.target === e.currentTarget) closeConnectors(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("connWrap").hidden) closeConnectors(); });
+$("stripeCancel").addEventListener("click", () => showStripeForm(false));
+$("stripeKey").addEventListener("keydown", e => { if (e.key === "Enter") $("stripeSave").click(); });
+$("stripeSave").addEventListener("click", async () => {
+  const key = $("stripeKey").value.trim(), btn = $("stripeSave");
+  if (!key) { $("stripeErr").textContent = NX.t("Colle d'abord ta clé restreinte."); return; }
+  btn.disabled = true; $("stripeErr").textContent = NX.t("Vérification auprès de Stripe…");
+  try {
+    const r = await api("/api/connections/stripe", { method: "POST", body: { key } });
+    renderStripe({ available: true, connection: r.connection });
+    showStripeForm(false);
+    toast("Stripe est connecté. Tes agents Stripe démarrent dans la minute.");
+  } catch (e) { $("stripeErr").textContent = NX.t(e.message || "Une erreur est survenue."); }
+  finally { btn.disabled = false; }
+});
+$("connWrap").addEventListener("click", async e => {
+  const b = e.target.closest("[data-conn]");
+  if (!b) return;
+  const act = b.dataset.conn;
+  if (act === "gmail-on") { location.href = "/auth/google/start"; return; }
+  if (act === "stripe-on") { showStripeForm(true); return; }
+  if (act === "gmail-off") {
+    if (!confirm(NX.t("Déconnecter Gmail ? L'accès est révoqué et les données d'emails sont effacées."))) return;
+    try { await api("/api/connections/gmail", { method: "DELETE" }); } catch (_) {}
+    renderGmail({ available: true, connection: null });
+    toast("Gmail est déconnecté et l'accès est révoqué.");
+  }
+  if (act === "stripe-off") {
+    if (!confirm(NX.t("Déconnecter Stripe ? La clé est effacée de Nexus et tes agents Stripe se mettent en attente."))) return;
+    try { await api("/api/connections/stripe", { method: "DELETE" }); } catch (_) {}
+    renderStripe({ available: true, connection: null });
+    toast("Stripe est déconnecté. Pense à supprimer la clé dans Stripe si tu ne t'en sers plus.");
+  }
+});
+// Lien direct /?connect=stripe (depuis la carte ou un email)
+(function connectReturn() {
+  const r = new URLSearchParams(location.search).get("connect");
+  if (!r) return;
+  history.replaceState(null, "", location.pathname);
+  const go = () => state.live ? openConnectors(r) : setTimeout(go, 300);
+  setTimeout(go, 300);
+})();
 // Retour de Google après « Autoriser »
 (function gmailReturn() {
   const r = new URLSearchParams(location.search).get("gmail");
@@ -1159,10 +1361,7 @@ $("acctMenu").addEventListener("click", async e => {
   const b = e.target.closest("[data-act]");
   if (!b) return;
   closeMenus();
-  if (b.dataset.act === "gmail") {
-    if (state.gmail && state.gmail.connection && state.gmail.connection.status !== "expired") { toast("Gmail est connecté : " + (state.gmail.connection.account || "")); return; }
-    location.href = "/auth/google/start"; return;
-  }
+  if (b.dataset.act === "connectors") { openConnectors(); return; }
   if (b.dataset.act === "lang") {
     const next = NX.lang === "fr" ? "en" : "fr";
     if (state.live) { try { await api("/api/prefs", { method: "POST", body: { lang: next } }); } catch (_) {} }
@@ -1171,12 +1370,6 @@ $("acctMenu").addEventListener("click", async e => {
   if (b.dataset.act === "theme") {
     const order = ["dark", "light", "system"], next = order[(order.indexOf(NX.themePref) + 1) % 3];
     NX.setTheme(next); renderPrefs(); return;
-  }
-  if (b.dataset.act === "gmail-off") {
-    try { await api("/api/connections/gmail", { method: "DELETE" }); } catch (_) {}
-    renderGmail({ available: true, connection: null });
-    toast("Gmail est déconnecté et l'accès est révoqué.");
-    return;
   }
   try { await api("/api/auth/logout", { method: "POST", body: {} }); } catch (_) {}
   location.href = "/login";

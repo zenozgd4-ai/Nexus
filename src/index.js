@@ -19,6 +19,7 @@ import { chat } from "./chat.js";
 import { runDue, runOne, recentRuns } from "./runner.js";
 import { costsReport, isAdmin } from "./costs.js";
 import { startGmail, gmailCallback, disconnectGmail, gmailInfo, gmailConfigured } from "./gmail.js";
+import { connectStripe, disconnectStripe, stripeInfo } from "./stripe.js";
 import {
   bootstrap, getConversation, renameConversation, deleteConversation,
   launchMission, agentsCsv, getSettings, putSettings
@@ -105,7 +106,8 @@ async function handle(request, env, ctx) {
   if (path === "/api/me") {
     return json({
       auth, user: user ? { email: user.email, name: user.name, plan: user.plan, lang: user.lang || "fr", admin: isAdmin(env, user) } : null, ai: Boolean(env.ANTHROPIC_API_KEY),
-      gmail: user ? { available: gmailConfigured(env), connection: await gmailInfo(env, user.id) } : null
+      gmail: user ? { available: gmailConfigured(env), connection: await gmailInfo(env, user.id) } : null,
+      stripe: user ? { available: Boolean(env.TOKEN_KEY), connection: await stripeInfo(env, user.id) } : null
     });
   }
   if (path === "/api/auth/request" && request.method === "POST") {
@@ -136,6 +138,8 @@ async function handle(request, env, ctx) {
     return json(await costsReport(env, user));
   }
   if (path === "/api/connections/gmail" && request.method === "DELETE") return disconnectGmail(env, user);
+  if (path === "/api/connections/stripe" && request.method === "POST") return connectStripe(request, env, user);
+  if (path === "/api/connections/stripe" && request.method === "DELETE") return disconnectStripe(env, user);
 
   let m = path.match(/^\/api\/conversations\/([0-9a-f-]{36})$/);
   if (m) {

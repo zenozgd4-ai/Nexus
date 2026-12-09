@@ -6,11 +6,14 @@
 //   ssl          date d'expiration du certificat (journal public crt.sh)
 //   report       résumé quotidien par email de tous les agents du compte
 //   gmail_*      tri, urgences, brouillons et résumé de la boîte Gmail (gmail.js)
-//   manual       en attente d'un outil connecté (Gmail, Stripe…)
+//   stripe       paiements échoués et litiges (clé Stripe restreinte, lecture seule — stripe.js)
+//   stripe_webhooks  webhooks Stripe désactivés ou livraisons en échec
+//   manual       en attente d'un outil connecté
 
 import { now, newId, cleanKey } from "./lib.js";
 import { runGmailAgent, mailSummary, prepareGmail } from "./gmail.js";
 import { recordEmail } from "./costs.js";
+import { runStripeAgent } from "./stripe.js";
 
 const TZ = "Europe/Lisbon";
 const MAX_PER_TICK = 40;
@@ -77,7 +80,8 @@ export function inferSpec(agent, missionName) {
     return { type: "gmail_triage", every: Math.max(5, every || 15) };
   }
   if (has(/résum|rapport|brief|bilan/)) return { type: "report", time: (settings && settings.schedule && settings.schedule.time) || "08:00" };
-  if (has(/stripe|webhook|litige|remboursement/) && !url) return { type: "manual", needs: "Stripe" };
+  if (has(/stripe|webhook|litiges?\b|dispute|chargeback|remboursement|paiements? échoués?|failed payments?/))
+    return has(/webhook/) ? { type: "stripe_webhooks", every: every || 60 } : { type: "stripe", every: every || 15 };
   if (!url) return { type: "manual", needs: "l'adresse du site (à ajouter dans Personnaliser → Contexte)" };
   if (has(/ssl|certificat|expiration|domaine/)) return { type: "ssl", url, every: 1440 };
   if (has(/chargement|performance|vitesse|lent|rapide|temps de réponse|optimis/)) return { type: "performance", url, every: every || 15 };
@@ -89,6 +93,7 @@ function intervalMin(spec, settings) {
   const f = settings && settings.schedule && FREQ_MIN[settings.schedule.freq];
   if (spec.type === "uptime" || spec.type === "page") return Math.max(2, Math.min(f || spec.every || 5, spec.every || 1440));
   if (spec.type && spec.type.startsWith("gmail_")) return Math.max(5, f || spec.every || 15);
+  if (spec.type && spec.type.startsWith("stripe")) return Math.max(5, f || spec.every || 15);
   return f || spec.every || 15;
 }
 
@@ -170,7 +175,7 @@ export async function runAgent(env, a, t = now(), force = false) {
   try { state = a.state ? JSON.parse(a.state) : {}; } catch (_) {}
   const every = intervalMin(spec, settings);
   let status = "En cours", situation = "", ok = true, alert = false, latency = null, nextAt = t + every * MIN;
-  let nextLabel = every >= 1440 ? L("Chaque jour", "Every day") : every >= 60 ? L(`Toutes les ${Math.round(every / 60)} h`, `Every ${Math.round(every / 60)} h`) : L(`Toutes les ${every} min`, `Every ${every} min`);
+  let nextLabel = every >= 1440 ? L("Chaque jour", "Every day") : every === 60 ? L("Toutes les heures", "Every hour") : every >= 60 ? L(`Toutes les ${Math.round(every / 60)} h`, `Every ${Math.round(every / 60)} h`) : L(`Toutes les ${every} min`, `Every ${every} min`);
   const site = spec.url ? host(spec.url) : "";
   let showNext = spec.type !== "manual" && spec.type !== "report";
 
@@ -283,6 +288,11 @@ export async function runAgent(env, a, t = now(), force = false) {
     if (r.nextAt) nextAt = r.nextAt;
     if (r.nextLabel) { nextLabel = r.nextLabel; showNext = false; }
     if (r.waiting) { nextLabel = L("Après connexion Gmail", "After connecting Gmail"); nextAt = t + 6 * 60 * MIN; showNext = false; }
+  } else if (spec.type === "stripe" || spec.type === "stripe_webhooks") {
+    const r = await runStripeAgent(env, a, spec, state, t, force, mail, en);
+    status = r.status; situation = r.situation || ""; ok = r.ok !== false; alert = !!r.alert;
+    if (r.nextAt) nextAt = r.nextAt;
+    if (r.waiting) { nextLabel = L("Après connexion Stripe", "After connecting Stripe"); nextAt = t + 6 * 60 * MIN; showNext = false; }
   } else {
     status = "En attente";
     situation = L(`Prêt, en attente de ${spec.needs || "un outil connecté"}`, `Ready, waiting for ${NEEDS_EN[spec.needs] || spec.needs || "a connected tool"}`);

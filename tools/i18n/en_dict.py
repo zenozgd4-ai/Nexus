@@ -376,3 +376,46 @@ RX += [[r"“Suggérer”", "“Suggest”"], [r"“Observer”", "“Observe”
 EX.update({"Site, paiements, trafic, emails": "Site, payments, traffic, emails", "Plateforme": "Platform", "Nexus Core · Orchestrateur": "Nexus Core · Orchestrator",
  "Préparer l'update investisseurs": "Prepare the investor update", "Paiements échoués de novembre": "November's failed payments"})
 RX += [[r" € / passage", " € / run"], [r"^(\d+),(\d+) € ", r"€\1.\2 "]]
+# ---------- Connecteurs (Stripe) ----------
+EX.update({
+ "Connecteurs": "Connectors", "Connectés": "Connected", "Connecter": "Connect", "Reconnecter": "Reconnect", "Déconnecter": "Disconnect",
+ "Retirer": "Remove", "Bientôt": "Soon", "Accès expiré": "Access expired", "mode test": "test mode", "Changer de clé": "Change key",
+ "Pas encore disponible sur ce serveur": "Not available on this server yet", "Clé refusée par Stripe": "Key rejected by Stripe",
+ "Les outils que tes agents peuvent lire. Nexus n'envoie, ne paie et ne supprime rien à ta place.": "The tools your agents can read. Nexus never sends, pays or deletes anything on your behalf.",
+ "Tri, urgences, brouillons de réponse et résumé quotidien.": "Sorting, emergencies, reply drafts and a daily summary.",
+ "Paiements échoués, litiges et webhooks, en lecture seule.": "Failed payments, disputes and webhooks, read-only.",
+ "Ouvre": "Open", "les clés API de Stripe": "Stripe's API keys", "et clique sur « Créer une clé restreinte ».": "and click “Create restricted key”.",
+ "Nomme-la « Nexus » et mets": "Name it “Nexus” and set", "Lecture": "Read",
+ "sur Charges, Disputes, Events et Webhook Endpoints. Laisse tout le reste sur « Aucun ».": "on Charges, Disputes, Events and Webhook Endpoints. Leave everything else on “None”.",
+ "Copie la clé (elle commence par rk_live_) et colle-la ici.": "Copy the key (it starts with rk_live_) and paste it here.",
+ "Connecter Stripe": "Connect Stripe", "Après connexion Stripe": "After connecting Stripe",
+ "La clé est chiffrée et ne sert qu'à lire. Tu peux la retirer ici à tout moment, ou la supprimer dans Stripe.": "The key is encrypted and only used to read. You can remove it here at any time, or delete it in Stripe.",
+ "Relier une erreur au code, en lecture seule.": "Link an error to the code, read-only.",
+ "Trafic, erreurs et diagnostic en cas de panne.": "Traffic, errors and diagnosis when something breaks.",
+ "Exporter les rapports de tes agents.": "Export your agents' reports.",
+ "Colle d'abord ta clé restreinte.": "Paste your restricted key first.", "Vérification auprès de Stripe…": "Checking with Stripe…",
+ "Stripe est connecté. Tes agents Stripe démarrent dans la minute.": "Stripe is connected. Your Stripe agents start within a minute.",
+ "Déconnecter Gmail ? L'accès est révoqué et les données d'emails sont effacées.": "Disconnect Gmail? Access is revoked and email data is erased.",
+ "Déconnecter Stripe ? La clé est effacée de Nexus et tes agents Stripe se mettent en attente.": "Disconnect Stripe? The key is erased from Nexus and your Stripe agents go on hold.",
+ "Stripe est déconnecté. Pense à supprimer la clé dans Stripe si tu ne t'en sers plus.": "Stripe is disconnected. Remember to delete the key in Stripe if you no longer use it.",
+ "La connexion Stripe n'est pas encore configurée côté serveur.": "The Stripe connection is not configured on the server yet.",
+ "C'est la clé secrète complète. Crée plutôt une clé restreinte en lecture seule (elle commence par rk_).": "That's the full secret key. Create a read-only restricted key instead (it starts with rk_).",
+ "C'est la clé publiable. Il faut une clé restreinte en lecture seule (elle commence par rk_).": "That's the publishable key. You need a read-only restricted key (it starts with rk_).",
+ "Clé non reconnue. Colle la clé restreinte complète, elle commence par rk_live_ ou rk_test_.": "Key not recognized. Paste the full restricted key, it starts with rk_live_ or rk_test_.",
+ "Stripe refuse cette clé : elle est invalide ou a été supprimée.": "Stripe rejects this key: it's invalid or was deleted.",
+ "Stripe ne répond pas pour l'instant. Réessaie dans un instant.": "Stripe isn't responding right now. Try again in a moment.",
+ "Paiements échoués, litiges et webhooks Stripe": "Failed payments, disputes and Stripe webhooks",
+})
+RX += [[r"^Il manque le droit « Lecture » sur (.+) dans cette clé\.$", r"This key is missing “Read” permission on \1."],
+       [r"^Connectés : (.+)$", r"Connected: \1"]]
+EX.update({
+ "Cloudflare (hébergement et base de données), Anthropic (modèles Claude, qui n'utilisent pas ces données pour s'entraîner selon leurs conditions commerciales), Resend (emails), Google (Gmail, si tu l'autorises), Stripe (lecture seule, si tu le connectes).": "Cloudflare (hosting and database), Anthropic (Claude models, which don't train on this data under their commercial terms), Resend (emails), Google (Gmail, if you authorize it), Stripe (read-only, if you connect it).",
+ "Stripe, si tu le connectes": "Stripe, if you connect it",
+ "Une clé restreinte en lecture seule, chiffrée, pour lire paiements, litiges et webhooks. Nexus ne rembourse, ne modifie et ne supprime rien dans Stripe.": "An encrypted, read-only restricted key to read payments, disputes and webhooks. Nexus never refunds, changes or deletes anything in Stripe.",
+ "Ils surveillent la disponibilité, la vitesse, des pages précises et le certificat SSL de ton site ; trient ta boîte Gmail, signalent les urgences, préparent des brouillons ; repèrent dans Stripe les paiements échoués, les litiges et les webhooks en panne ; et t'envoient un brief chaque matin. GitHub et Cloudflare arrivent ensuite.": "They monitor your site's uptime, speed, specific pages and SSL certificate; sort your Gmail inbox, flag emergencies, prepare drafts; spot failed payments, disputes and broken webhooks in Stripe; and send you a brief every morning. GitHub and Cloudflare come next.",
+ "Stripe (si tu le connectes)": "Stripe (if you connect it)",
+ "Tu donnes à Nexus une": "You give Nexus a", "clé restreinte en lecture seule": "read-only restricted key",
+ "que tu crées dans Stripe. Nexus refuse la clé secrète complète. La clé est chiffrée et sert uniquement à lire tes paiements, tes litiges et l'état de tes webhooks pour t'alerter. Nexus ne crée, ne rembourse, ne modifie et ne supprime rien dans Stripe, et ne stocke pas tes données de paiement : seuls des compteurs (nombre de paiements, d'échecs et de litiges) apparaissent dans l'état de tes agents.": "that you create in Stripe. Nexus refuses the full secret key. The key is encrypted and only used to read your payments, disputes and webhook status to alert you. Nexus never creates, refunds, changes or deletes anything in Stripe, and doesn't store your payment data: only counters (number of payments, failures and disputes) appear in your agents' status.",
+ "Stripe : lecture de ton compte Stripe, uniquement si tu y connectes Nexus.": "Stripe: reading your Stripe account, only if you connect Nexus to it.",
+ "Tu peux déconnecter Stripe à tout moment depuis Connecteurs : la clé est effacée de Nexus. Supprime-la aussi dans Stripe (Développeurs → Clés API) si tu ne t'en sers plus.": "You can disconnect Stripe at any time from Connectors: the key is erased from Nexus. Also delete it in Stripe (Developers → API keys) if you no longer use it.",
+})
