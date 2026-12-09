@@ -639,6 +639,19 @@
   .tool-ic { width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; color: var(--text-dim); background: rgba(255,255,255,0.04); flex-shrink: 0; }
   .tool-row.active .tool-ic { color: var(--amber-bright); background: rgba(224,159,90,0.1); }
   .tool-name { flex: 1; min-width: 0; font-size: 13.5px; }
+  .tool-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .tool-main .tool-name { flex: none; }
+  .tool-detail { font-size: 12px; color: var(--text-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tool-side { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; flex-shrink: 0; }
+  .tbadge { font-size: 11.5px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--border-subtle); color: var(--text-dim); white-space: nowrap; }
+  .tbadge.read { color: var(--amber-bright); border-color: var(--border-amber); background: rgba(224,159,90,0.08); }
+  .tbadge.write { color: #f0a35e; border-color: rgba(240,163,94,0.45); background: rgba(240,163,94,0.1); }
+  .tstate { font-size: 11.5px; color: var(--text-dim); white-space: nowrap; }
+  .tstate.ok { color: #7fc99a; }
+  .tstate.warn { color: #f0a35e; }
+  .tstate a { color: var(--amber-bright); text-decoration: none; font-weight: 500; }
+  .tool-row.soon .tool-name, .tool-row.soon .tool-ic { opacity: 0.6; }
+  .tools-hint a { color: var(--amber-bright); text-decoration: none; }
   .seg { display: inline-flex; background: #0d1014; border: 1px solid var(--border-subtle); border-radius: 9px; padding: 2px; flex-shrink: 0; }
   .seg button { background: none; border: none; color: var(--text-dim); font: inherit; font-size: 12px; padding: 0 9px; height: 30px; border-radius: 7px; cursor: pointer; }
   .seg button.on { background: rgba(224,159,90,0.15); color: var(--amber-bright); }
@@ -1781,6 +1794,10 @@ function summary(id, v) {
       return parts.join(" · ") || "Rien de renseigné";
     }
     case "tools": {
+      if (custState.real) {
+        const used = custState.real.filter(x => x.use !== "off").map(x => T(x.tool) + (x.use === "write" ? " (" + T("écriture limitée") + ")" : ""));
+        return used.length ? used.join(" · ") : T("Aucun outil connecté");
+      }
       const on = Object.entries(v).filter(([, m]) => m !== "off").map(([t, m]) => t + (m === "write" ? " (écriture)" : ""));
       return on.length ? on.join(" · ") : "Aucun outil activé";
     }
@@ -1811,6 +1828,7 @@ function loadCustom(node) {
   const d = nexusDefaults(node);
   const stored = readStore(node.code);
   custState.code = node.code;
+  custState.real = null;
   custState.defaults = d;
   custState.saved = stored && stored.current ? stored.current : clone(d.s);
   custState.history = stored && stored.history ? stored.history : [];
@@ -1824,7 +1842,9 @@ function loadCustom(node) {
     fetch(`/api/agents/${encodeURIComponent(code)}/settings`, { cache: "no-store" })
       .then(r => r.ok ? r.json() : null)
       .then(data => {
-        if (!data || custState.code !== code || isDirty()) return;
+        if (!data || custState.code !== code) return;
+        if (data.tools) custState.real = data.tools;
+        if (isDirty()) { renderCustom(); return; }
         if (data.current) custState.saved = data.current;
         custState.history = data.history || [];
         custState.draft = clone(custState.saved);
@@ -1862,6 +1882,29 @@ function switchHtml(path, on, label, sub) {
   return `<label class="switch"><span><span class="t">${label}</span>${sub ? `<span class="sub">${sub}</span>` : ""}</span><input type="checkbox" data-f="${path}"${on ? " checked" : ""} /></label>`;
 }
 
+// Outils réels de l'agent (calculés par le serveur) : lecture seule, avec l'état de chaque connecteur
+const TOOL_IC = Object.fromEntries(TOOLS);
+const TOOL_CONNECT = { "Stripe": "stripe", "Cloudflare": "cloudflare", "GitHub": "github", "Gmail": "gmail" };
+function realToolsHtml(list) {
+  const state = x => {
+    if (x.status === "soon") return `<span class="tstate">${T(x.tool === "Navigateur" ? "En développement" : "Bientôt")}</span>`;
+    if (x.status === "none") return "";
+    if (x.status === "connected") return `<span class="tstate ok">● ${T("Connecté")}</span>`;
+    const k = TOOL_CONNECT[x.tool];
+    const label = x.status === "expired" ? "Reconnecter" : "Connecter";
+    return `<span class="tstate${x.use !== "off" ? " warn" : ""}">${x.use !== "off" ? `<a href="/?connect=${k}" target="_top">${T(label)}</a>` : T("Non connecté")}</span>`;
+  };
+  const badge = x => x.status === "soon" ? "" : x.use === "write" ? `<span class="tbadge write">${T("Écriture limitée")}</span>`
+    : x.use === "read" ? `<span class="tbadge read">${T("Lecture")}</span>` : `<span class="tbadge">${T("Non utilisé")}</span>`;
+  return `
+      <div class="tools">${list.map(x => `
+        <div class="tool-row${x.use !== "off" ? " active" : ""}${x.status === "soon" ? " soon" : ""}"><span class="tool-ic">${svg(TOOL_IC[x.tool] || "web", "sm")}</span>
+          <span class="tool-main"><span class="tool-name">${T(x.tool)}</span>${x.detail ? `<span class="tool-detail" title="${custEsc(T(x.detail))}">${custEsc(T(x.detail))}</span>` : ""}</span>
+          <span class="tool-side">${badge(x)}${state(x)}</span>
+        </div>`).join("")}</div>
+      <div class="hint tools-hint">${T("Ce que cet agent utilise vraiment, selon sa mission. Nexus n'envoie jamais d'email, ne paie rien et ne supprime rien à ta place.")} <a href="/?connect=1" target="_top">${T("Gérer les connecteurs")}</a></div>`;
+}
+
 function sectionBody(id, v) {
   switch (id) {
     case "goal": return `
@@ -1871,7 +1914,7 @@ function sectionBody(id, v) {
       <div class="fld"><span class="lbl">À propos de ton business</span><textarea class="txt" data-f="context.business" placeholder="Ex. SaaS de gestion pour artisans, 300 clients, offre à 29 € par mois">${custEsc(v.business)}</textarea></div>
       <div class="fld"><span class="lbl">Documents et liens de référence</span><textarea class="txt" data-f="context.refs" placeholder="Un lien par ligne">${custEsc(v.refs)}</textarea></div>
       <div class="fld"><span class="lbl">Règles à respecter</span><textarea class="txt" data-f="context.rules" placeholder="Une règle par ligne. Ex. ne jamais rembourser plus de 50 €">${custEsc(v.rules)}</textarea></div>`;
-    case "tools": return `
+    case "tools": if (custState.real) return realToolsHtml(custState.real); return `
       <div class="tools">${TOOLS.map(([t, ic]) => `
         <div class="tool-row${v[t] !== "off" ? " active" : ""}" data-toolrow="${t}"><span class="tool-ic">${svg(ic, "sm")}</span><span class="tool-name">${t}</span>
           <span class="seg">${[["off", "Off"], ["read", "Lecture"], ["write", "Écriture"]].map(([k, l]) =>
@@ -1928,7 +1971,7 @@ function sectionBody(id, v) {
 }
 
 function sectionHtml(sec) {
-  const d = custState.draft, mod = secModified(sec.id), open = custState.open === sec.id;
+  const d = custState.draft, mod = secModified(sec.id) && !(sec.id === "tools" && custState.real), open = custState.open === sec.id;
   return `<div class="cust-sec${open ? " open" : ""}${mod ? " mod" : ""}" data-sec="${sec.id}">
     <button type="button" class="cust-head" data-toggle="${sec.id}" aria-expanded="${open}">
       <span class="cust-icon">${svg(sec.id)}</span>
@@ -1939,9 +1982,9 @@ function sectionHtml(sec) {
       ${svg("chev", "sm cust-chev")}
     </button>
     <div class="cust-collapse"><div class="cust-inner"><div class="cust-body">
-      <div class="cust-why">${svg("spark", "sm")}<span><b>Choix de Nexus.</b> ${custEsc(custState.defaults.why[sec.id])}</span></div>
+      ${sec.id === "tools" && custState.real ? "" : `<div class="cust-why">${svg("spark", "sm")}<span><b>Choix de Nexus.</b> ${custEsc(custState.defaults.why[sec.id])}</span></div>`}
       ${sectionBody(sec.id, d[sec.id])}
-      ${mod ? `<button type="button" class="cust-reset" data-reset="${sec.id}">${svg("reset", "xs")}Rétablir le réglage de Nexus</button>` : ""}
+      ${mod && !(sec.id === "tools" && custState.real) ? `<button type="button" class="cust-reset" data-reset="${sec.id}">${svg("reset", "xs")}Rétablir le réglage de Nexus</button>` : ""}
     </div></div></div>
   </div>`;
 }

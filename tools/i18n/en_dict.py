@@ -536,3 +536,15 @@ EX.update({
 })
 RX += [[r"^(\d+) domaines$", r"\1 domains"],
        [r"^Il manque le droit « (.+) » dans ce jeton\.$", r"This token is missing the “\1” permission."]]
+# ---------- Outils réels de l'agent (carte Nexus) ----------
+EX.update({
+ "Site web": "Website", "Navigateur": "Browser", "Lecture": "Read", "Écriture limitée": "Limited write", "écriture limitée": "limited write", "Non utilisé": "Not used",
+ "Connecté": "Connected", "Connecter": "Connect", "Reconnecter": "Reconnect", "Non connecté": "Not connected", "Bientôt": "Soon", "En développement": "In development",
+ "Aucun outil connecté": "No connected tool", "Gérer les connecteurs": "Manage connectors",
+ "Ce que cet agent utilise vraiment, selon sa mission. Nexus n'envoie jamais d'email, ne paie rien et ne supprime rien à ta place.": "What this agent actually uses, based on its mission. Nexus never sends emails, pays or deletes anything on your behalf.",
+ "Webhooks et livraisons d'événements": "Webhooks and event deliveries", "Paiements échoués et litiges": "Failed payments and disputes",
+ "Tous les domaines du jeton": "All domains in the token", "Diagnostic ajouté aux alertes de panne": "Diagnosis added to outage alerts",
+ "Tous les dépôts du jeton": "All repositories in the token",
+ "Ajoute des étiquettes, ne supprime rien": "Adds labels, deletes nothing", "Prépare des brouillons, n'envoie jamais": "Prepares drafts, never sends",
+ "Repère les emails urgents": "Spots urgent emails", "Résumé quotidien de la boîte": "Daily inbox summary", "Chiffres de la boîte dans le résumé": "Inbox figures in the summary",
+})

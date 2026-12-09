@@ -2,7 +2,7 @@
 
 import { now, newId, json, readJson, HttpError, clip } from "./lib.js";
 import { applyUpdate, reportEmail } from "./insights.js";
-import { sendEmail } from "./runner.js";
+import { sendEmail, inferSpec } from "./runner.js";
 import { recordEmail } from "./costs.js";
 
 const AUTONOMY = ["Observer", "Suggérer", "Agir avec accord", "Agir seul"];
@@ -114,13 +114,67 @@ async function findAgent(env, user, code) {
   return a;
 }
 
+// Outils réellement utilisés par un agent, d'après ce qu'il exécute et les connecteurs du compte
+const CONN_PROVIDERS = ["gmail", "stripe", "github", "cloudflare"];
+async function realTools(env, user, code) {
+  const a = await env.DB.prepare("SELECT name, mission, project, settings, spec FROM agents WHERE user_id = ? AND code = ?").bind(user.id, code).first();
+  if (!a) return null;
+  let spec = null;
+  try { spec = a.spec ? JSON.parse(a.spec) : null; } catch (_) {}
+  if (!spec) spec = inferSpec(a, a.project);
+  const type = spec.type || "manual";
+  const rows = (await env.DB.prepare(`SELECT provider, status, scopes FROM connections WHERE user_id = ? AND provider IN (${CONN_PROVIDERS.map(() => "?").join(",")})`)
+    .bind(user.id, ...CONN_PROVIDERS).all()).results;
+  const conn = {};
+  rows.forEach(r => { conn[r.provider] = r; });
+  const st = p => !conn[p] ? "missing" : (conn[p].status === "active" || (p === "gmail" && conn[p].status !== "expired")) ? "connected" : "expired";
+  const host = (() => { try { return spec.url ? new URL(spec.url).hostname.toLowerCase() : ""; } catch (_) { return ""; } })();
+  const cfZone = (() => {
+    if (!host || !conn.cloudflare) return null;
+    try { return (JSON.parse(conn.cloudflare.scopes || "{}").zones || []).find(z => host === z.name || host.endsWith("." + z.name)) || null; } catch (_) { return null; }
+  })();
+  const URL_T = ["uptime", "performance", "page", "ssl"];
+  const t = [];
+  // Site web
+  t.push(URL_T.includes(type)
+    ? { tool: "Site web", use: "read", detail: spec.url, status: "none" }
+    : { tool: "Site web", use: "off", status: "none" });
+  // Stripe
+  t.push(type.startsWith("stripe")
+    ? { tool: "Stripe", use: "read", detail: type === "stripe_webhooks" ? "Webhooks et livraisons d'événements" : "Paiements échoués et litiges", status: st("stripe") }
+    : { tool: "Stripe", use: "off", status: st("stripe") });
+  // Cloudflare : agent dédié, ou diagnostic ajouté aux alertes de panne
+  if (type === "cloudflare") t.push({ tool: "Cloudflare", use: "read", detail: spec.zone ? spec.zone : "Tous les domaines du jeton", status: st("cloudflare") });
+  else if ((type === "uptime" || type === "page") && cfZone && st("cloudflare") === "connected") t.push({ tool: "Cloudflare", use: "read", detail: "Diagnostic ajouté aux alertes de panne", status: "connected" });
+  else t.push({ tool: "Cloudflare", use: "off", status: st("cloudflare") });
+  // GitHub
+  t.push(type === "github"
+    ? { tool: "GitHub", use: "read", detail: spec.repo ? spec.repo : "Tous les dépôts du jeton", status: st("github") }
+    : { tool: "GitHub", use: "off", status: st("github") });
+  // Gmail
+  const GM = {
+    gmail_triage: ["write", "Ajoute des étiquettes, ne supprime rien"],
+    gmail_drafts: ["write", "Prépare des brouillons, n'envoie jamais"],
+    gmail_urgent: ["read", "Repère les emails urgents"],
+    gmail_digest: ["read", "Résumé quotidien de la boîte"]
+  };
+  if (GM[type]) t.push({ tool: "Gmail", use: GM[type][0], detail: GM[type][1], status: st("gmail") });
+  else if (type === "report" && st("gmail") === "connected") t.push({ tool: "Gmail", use: "read", detail: "Chiffres de la boîte dans le résumé", status: "connected" });
+  else t.push({ tool: "Gmail", use: "off", status: st("gmail") });
+  t.push({ tool: "Google Sheets", use: "off", status: "soon" });
+  t.push({ tool: "Navigateur", use: "off", status: "soon" });
+  return { type, tools: t };
+}
+
 // GET /api/agents/:code/settings
 export async function getSettings(env, user, code) {
   const a = await findAgent(env, user, code);
+  const real = await realTools(env, user, code).catch(e => { console.error("realTools", e && e.message); return null; });
   const history = (await env.DB.prepare("SELECT label, settings, created_at FROM agent_versions WHERE agent_id = ? ORDER BY created_at DESC LIMIT 10")
     .bind(a.id).all()).results;
   return json({
     current: a.settings ? JSON.parse(a.settings) : null,
+    tools: real ? real.tools : null,
     history: history.map(h => ({ t: new Date(h.created_at).toISOString(), label: h.label, settings: JSON.parse(h.settings) }))
   });
 }
