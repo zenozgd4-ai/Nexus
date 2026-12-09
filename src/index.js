@@ -1,5 +1,5 @@
 // Nexus — Worker Cloudflare
-//   /            → chat (app.html), ou page de connexion si la connexion est active
+//   /            → chat (app.html) si connecté, sinon page d'accueil (landing.html)
 //   /login       → page de connexion (lien magique)
 //   /nexus       → carte des agents (page.html)
 //   /api/...     → backend (comptes, chat Claude, missions, agents)
@@ -9,6 +9,7 @@ import MAP_HTML from "./page.html";
 import LOGIN_HTML from "./login.html";
 import PRIVACY_HTML from "./privacy.html";
 import COSTS_HTML from "./costs.html";
+import LANDING_HTML from "./landing.html";
 import { LOGO_WEBP, FAVICON_PNG, TOUCH_ICON_PNG } from "./assets.js";
 import { json, error, HttpError, checkSameOrigin } from "./lib.js";
 import { authEnabled, getUser, requestLink, verifyLink, logout } from "./auth.js";
@@ -83,8 +84,9 @@ async function handle(request, env, ctx) {
     if (auth && !user) return Response.redirect(url.origin + "/login", 302);
     return html(MAP_HTML);
   }
+  if (path === "/accueil") return html(LANDING_HTML);
   if (!path.startsWith("/api/")) {
-    if (auth && !user) return html(LOGIN_HTML);
+    if (auth && !user) return path === "/" ? html(LANDING_HTML) : html(LOGIN_HTML);
     return html(APP_HTML);
   }
 

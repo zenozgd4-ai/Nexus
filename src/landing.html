@@ -1,0 +1,627 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Nexus · La salle de contrôle IA de ton SaaS</title>
+<meta name="description" content="Nexus est la salle de contrôle IA de ton SaaS : une équipe d'agents qui surveille ton site, trie ta boîte mail et te remet un brief chaque matin.">
+<meta name="theme-color" content="#0b0d0f">
+<link rel="icon" href="/favicon.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta property="og:title" content="Nexus · La salle de contrôle IA de ton SaaS">
+<meta property="og:description" content="Une équipe d'agents IA qui veille sur ton SaaS pendant que tu dors.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0b0d0f}
+a{color:#f2b872;text-decoration:none}a:hover{color:#ffd29a}
+@keyframes nxPulse{0%,100%{opacity:1}50%{opacity:.35}}
+@keyframes nxGlow{0%,100%{box-shadow:0 0 0 0 rgba(224,159,90,.35),0 0 40px rgba(224,159,90,.25)}50%{box-shadow:0 0 0 10px rgba(224,159,90,0),0 0 60px rgba(224,159,90,.4)}}
+@keyframes nxIn{from{opacity:0;transform:translate(-50%,-48%) scale(.97)}to{opacity:1;transform:translate(-50%,-50%) scale(1)}}
+@keyframes nxFade{from{opacity:0}to{opacity:1}}
+.nx-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.nx-modal{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(720px,calc(100% - 32px));max-height:min(78vh,700px);animation:nxIn .28s cubic-bezier(.2,.8,.2,1)}
+
+.nx-glass,.nx-glass-accent{cursor:pointer;background:rgba(255,255,255,.035) !important;border:1px solid rgba(255,255,255,.09) !important;color:#dfe4ea !important;
+backdrop-filter:blur(12px) !important;-webkit-backdrop-filter:blur(12px) !important;box-shadow:none !important;transition:background-color .15s ease,border-color .15s ease,color .15s ease}
+.nx-glass:hover{background:rgba(255,255,255,.07) !important;border-color:rgba(255,255,255,.16) !important;color:#fff !important}
+.nx-glass-accent{background:#e09f5a !important;border-color:#e09f5a !important;color:#15100a !important;backdrop-filter:none !important;-webkit-backdrop-filter:none !important}
+.nx-glass-accent:hover{background:#eaad6c !important;border-color:#eaad6c !important;color:#15100a !important}
+.nx-glass:active,.nx-glass-accent:active{transform:translateY(1px)}
+.nx-glass:focus-visible,.nx-glass-accent:focus-visible{outline:2px solid #f2b872;outline-offset:2px}
+.nx-cta.nx-glass-accent{background:transparent!important;border:1px solid transparent!important;color:#f2b872!important;box-shadow:none!important}
+.nx-cta.nx-glass-accent:hover{color:#ffd29a!important;background:rgba(224,159,90,.08)!important}
+.nx-cta-ico{flex:none;transition:transform .2s ease}.nx-cta:hover .nx-cta-ico{transform:translateX(3px)}
+.nx-txtbtn{background:transparent;border:none;color:#f2b872;cursor:pointer;font:inherit;transition:color .15s ease,transform .15s ease}
+.nx-txtbtn:hover{color:#ffd29a}.nx-txtbtn:active{transform:translateY(1px)}
+.nx-txtbtn:focus-visible{outline:2px solid #f2b872;outline-offset:2px;border-radius:6px}
+.nx-txtbtn-muted{color:#7d8897}.nx-txtbtn-muted:hover{color:#eef1f5}
+.nx-txtbtn .nx-cta-ico{transition:transform .2s ease}.nx-txtbtn:hover .nx-plus{transform:rotate(90deg)}
+.nx-brand.nx-glass{background:transparent !important;border-color:transparent !important;backdrop-filter:none !important;-webkit-backdrop-filter:none !important}
+.nx-brand.nx-glass:hover{background:rgba(255,255,255,.04) !important}
+.nx-foot nav button.nx-glass{background:transparent !important;border-color:transparent !important;backdrop-filter:none !important;-webkit-backdrop-filter:none !important;color:#98a3b1 !important;border-radius:8px !important;padding:7px 10px !important;min-height:36px !important;font-size:13px}
+.nx-foot nav button.nx-glass:hover{color:#eef1f5 !important;background:rgba(255,255,255,.05) !important}
+.nx-info{position:absolute;left:0;top:0;z-index:3;visibility:hidden;width:min(310px,calc(100% - 24px));box-sizing:border-box;padding:16px 18px 18px;border-radius:16px;
+background:rgba(15,18,22,.84);backdrop-filter:blur(18px) saturate(120%);-webkit-backdrop-filter:blur(18px) saturate(120%);border:1px solid rgba(255,255,255,.1);
+box-shadow:0 16px 48px rgba(0,0,0,.45);animation:nxFade .2s ease}
+.t-kicker{font-family:'DM Mono',ui-monospace,monospace;font-size:11px;font-weight:500;line-height:1;letter-spacing:.14em;text-transform:uppercase;color:#e9a86a;margin:0 0 12px}
+.t-label{display:block;font-family:'DM Mono',ui-monospace,monospace;font-size:11px;font-weight:400;line-height:1.45;letter-spacing:.06em;text-transform:uppercase;color:#7d8897}
+.t-h1{font-family:'Sora',system-ui,sans-serif;font-size:36px;font-weight:600;line-height:1.1;letter-spacing:-.035em;color:#f3f5f8;margin:20px 0 16px;text-wrap:balance}
+.t-h2{font-family:'Sora',system-ui,sans-serif;font-size:24px;font-weight:600;line-height:1.2;letter-spacing:-.025em;color:#f3f5f8;margin:0 0 16px;text-wrap:balance}
+.t-h3{font-family:'Sora',system-ui,sans-serif;font-size:15px;font-weight:600;line-height:1.4;letter-spacing:-.012em;color:#eef1f5;margin:0 0 4px}
+.t-num{font-family:'Sora',system-ui,sans-serif;font-size:24px;font-weight:600;line-height:1.1;letter-spacing:-.03em;color:#f3f5f8;font-variant-numeric:tabular-nums;margin:0 0 8px}
+.t-num-lg{font-size:32px;margin:0}
+.t-accent{color:#e09f5a}
+.t-lead{font-size:15.5px;line-height:1.65;color:#aeb8c4;margin:0 0 24px;max-width:62ch;text-wrap:pretty}
+.t-body{font-size:14px;line-height:1.6;color:#9aa5b3;margin:0;text-wrap:pretty}
+.t-note{font-size:12.5px;line-height:1.55;color:#7d8897;margin:0}
+.t-chip{display:inline-flex;align-items:center;gap:8px;font-family:'DM Mono',ui-monospace,monospace;font-size:11px;font-weight:500;line-height:1;letter-spacing:.08em;color:#f2b872;background:rgba(224,159,90,.07);border:1px solid rgba(224,159,90,.24);border-radius:6px;padding:7px 10px}
+.t-dot{width:6px;height:6px;border-radius:50%;background:#6fbf8e;box-shadow:0 0 0 3px rgba(111,191,142,.16)}
+.t-mono-link{font-family:'DM Mono',ui-monospace,monospace;font-size:14px}
+.card{display:block;box-sizing:border-box;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.07);border-radius:14px;padding:18px;color:#e6eaef}
+.card>.t-label{margin:0}
+.g-4{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px}
+.g-3{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+.g-2{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.stack{display:flex;flex-direction:column;gap:20px}
+.stack-cards{display:flex;flex-direction:column;gap:12px}
+.row{display:flex;gap:16px;align-items:flex-start}
+.idx{flex:none;width:32px;height:32px;border-radius:8px;background:rgba(224,159,90,.08);border:1px solid rgba(224,159,90,.24);display:flex;align-items:center;justify-content:center;color:#f2b872;font-family:'DM Mono',ui-monospace,monospace;font-size:12px;font-weight:500}
+.legend{display:flex;flex-wrap:wrap;gap:8px 20px;margin:-8px 0 24px;font-family:'DM Mono',ui-monospace,monospace;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#9aa5b3}
+.legend span{display:flex;align-items:center;gap:8px}.legend i{width:8px;height:8px;border-radius:50%}
+.tl{position:relative}
+.tl:before{content:"";position:absolute;left:67px;top:8px;bottom:8px;width:1px;background:linear-gradient(rgba(224,159,90,.8),rgba(224,159,90,.05))}
+.tl-row{display:grid;grid-template-columns:48px 40px 1fr;align-items:start;padding-bottom:20px}
+.tl-row:last-child{padding-bottom:0}
+.tl-time{font-family:'DM Mono',ui-monospace,monospace;font-size:12px;font-weight:500;line-height:21px;color:#f2b872;font-variant-numeric:tabular-nums;text-align:right}
+.tl-dot{justify-self:center;margin-top:6px;width:9px;height:9px;border-radius:50%;background:#111418;border:1.5px solid #e09f5a;box-sizing:border-box}
+.plan{display:flex;flex-direction:column}
+.plan .t-kicker{margin-bottom:16px}
+@media (min-width:640px){.plan>.t-body{min-height:4.8em}}
+.price{display:flex;align-items:baseline;gap:6px;margin:0 0 12px}
+.checks{display:flex;flex-direction:column;gap:8px;margin-top:16px;padding-top:16px;border-top:1px solid rgba(255,255,255,.06);font-size:13.5px;line-height:1.5;color:#c9d0d8}
+.checks>span{display:grid;grid-template-columns:16px 1fr;gap:8px}
+.checks b{font-weight:600;color:#6fbf8e}
+.checks-no{margin-top:0;padding-top:0;border-top:none}.checks-no b{color:#e5675a}
+.faq{margin-top:-12px}
+.faq-item{border-bottom:1px solid rgba(255,255,255,.07)}
+.faq-q{width:100%;background:none;border:none;color:#eef1f5;font:inherit;font-size:15px;font-weight:500;letter-spacing:-.008em;text-align:left;padding:18px 0;display:flex;justify-content:space-between;align-items:center;gap:16px;cursor:pointer;min-height:44px}
+.faq-sign{flex:none;width:24px;height:24px;color:#f2b872;display:flex;align-items:center;justify-content:center;font-family:'DM Mono',ui-monospace,monospace;font-size:18px;font-weight:400;line-height:1;transition:color .15s ease}
+.faq-q:hover .faq-sign{color:#ffd29a}
+.faq-a{margin:-6px 40px 18px 0}
+.form{display:flex;flex-direction:column;gap:16px;margin-top:24px}
+.form label{display:flex;flex-direction:column;gap:8px}
+.form .nx-input{font:inherit;font-size:14.5px;padding:12px 14px;min-height:44px;box-sizing:border-box;resize:vertical}
+.btn-txt{align-self:flex-start;display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:600;padding:10px 0;min-height:44px}
+.btn-txt:hover .nx-cta-ico{transform:translateX(3px)}
+.btn{align-self:flex-start;font:inherit;font-size:14px;font-weight:600;border-radius:10px;padding:12px 20px;min-height:44px;cursor:pointer}
+.nx-serif{font-family:'Instrument Serif',Georgia,serif;font-style:italic;font-weight:400;letter-spacing:-.01em;font-size:1.14em;line-height:1;background:linear-gradient(100deg,#f6c58c 0%,#e09f5a 55%,#c9803f 100%);-webkit-background-clip:text;background-clip:text;color:transparent;padding-right:.04em}
+.nx-modal p,.nx-info p{text-wrap:pretty}
+.nx-modal h1,.nx-modal h2{text-wrap:balance}
+.nx-mbody{scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.14) transparent}
+.nx-mbody::-webkit-scrollbar{width:8px}.nx-mbody::-webkit-scrollbar-thumb{background:rgba(255,255,255,.12);border-radius:8px;border:2px solid transparent;background-clip:padding-box}
+.nx-input{background:rgba(0,0,0,.22);border:1px solid rgba(255,255,255,.1);border-radius:12px;color:#eef1f5;box-shadow:inset 0 1px 2px rgba(0,0,0,.25);transition:border-color .15s ease,box-shadow .15s ease;outline:none}
+.nx-input::placeholder{color:#5f6a78}
+.nx-input:focus{border-color:rgba(242,184,114,.55);box-shadow:0 0 0 3px rgba(224,159,90,.14)}
+.nx-tile{transition:border-color .2s ease,transform .2s ease}.nx-tile:hover{border-color:rgba(242,184,114,.3)!important;transform:translateY(-1px)}
+::selection{background:rgba(224,159,90,.35);color:#fff}
+@keyframes nxUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@media (max-width:760px){.nx-modal{max-height:calc(100% - 150px)}}
+@media (max-width:600px){
+.nx-root{height:100dvh!important;min-height:520px!important;font-size:14.5px!important}
+.nx-head{padding:10px 12px!important;gap:10px!important}
+.nx-brand{gap:8px!important;padding:6px 12px 6px 7px!important;border-radius:14px!important;min-height:40px!important}
+.nx-brand img{width:26px!important;height:26px!important}
+.nx-brand span{font-size:13px!important;letter-spacing:.24em!important}
+.nx-cta{width:44px!important;height:44px!important;min-height:44px!important;padding:0!important;border-radius:50%!important;justify-content:center!important;gap:0!important}
+.nx-cta-txt{display:none}
+.nx-cta-ico{width:24px!important;height:24px!important}
+.nx-cta.nx-glass-accent:hover{background:transparent!important}
+.nx-modal{left:10px;right:10px;top:66px;bottom:58px;width:auto;max-height:none;transform:none;border-radius:18px!important;animation:nxUp .26s cubic-bezier(.2,.8,.2,1)}
+.nx-mhead{padding:18px 18px 16px!important}
+.nx-mtitle{font-size:19px!important}
+.nx-mline{margin:0 18px!important}
+.nx-mbody{padding:20px 18px 24px!important}
+.nx-h1{font-size:28px!important;margin:16px 0 12px!important}
+.t-lead{font-size:15px}
+.card{padding:16px}
+.tl-row{grid-template-columns:44px 32px 1fr}.tl:before{left:59px}
+.nx-foot{padding:4px 6px calc(4px + env(safe-area-inset-bottom))!important;justify-content:center!important;font-size:13px!important}
+.nx-foot-copy{display:none}
+.nx-foot nav{flex-wrap:nowrap!important;gap:6px!important;overflow-x:auto;max-width:100%}
+.nx-foot nav button{white-space:nowrap;padding:6px 10px!important;font-size:12.5px!important}
+.nx-status{display:none!important}
+}
+</style>
+</head>
+<body>
+<div class="nx-root" style="position:relative;height:100vh;min-height:720px;display:flex;flex-direction:column;background:radial-gradient(ellipse at 50% 55%,#151a20 0%,#0b0d0f 62%);color:#e6eaef;font-family:'DM Sans',system-ui,-apple-system,'Segoe UI',sans-serif;font-size:15px;line-height:1.6;letter-spacing:-.003em;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility;font-feature-settings:'kern','liga','calt';overflow:hidden">
+<canvas id="nxCanvas" role="img" aria-label="Carte Nexus : le cœur au centre, relié aux sections Fonctionnalités, Produit, Tarifs et Docs" style="position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;z-index:1"></canvas>
+<div id="nxDyn" style="display:contents"></div>
+</div>
+<script type="text/html" id="nxTpl">
+
+<sc-if value="{{hasInfo}}" hint-placeholder-val="{{false}}">
+<div data-ref="{{infoRef}}" class="nx-info" role="dialog" aria-label="{{infoTitle}}">
+<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px">
+<div style="font-family:'DM Mono',ui-monospace,monospace;font-size:11px;font-weight:500;line-height:1;letter-spacing:.14em;color:#e9a86a;padding-top:10px">{{infoKicker}}</div>
+<button class="nx-txtbtn nx-txtbtn-muted" data-on-click="{{infoClose}}" aria-label="Fermer" style="flex:none;width:32px;height:32px;display:flex;align-items:center;justify-content:center;padding:0;margin:-6px -8px 0 0"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+</div>
+<div style="font-family:'Sora',system-ui,sans-serif;font-weight:600;font-size:16px;line-height:1.3;letter-spacing:-.015em;margin:8px 0 6px;color:#f3f5f8">{{infoTitle}}</div>
+<p style="margin:0 0 16px;color:#9aa5b3;font-size:14px;line-height:1.6;text-wrap:pretty">{{infoText}}</p>
+<div style="display:flex;align-items:flex-end;justify-content:space-between;gap:10px">
+<div style="display:flex;flex-wrap:wrap;gap:6px">
+<sc-for list="{{infoFacts}}" as="f" hint-placeholder-count="3"><span style="font-family:'DM Mono',ui-monospace,monospace;font-size:11px;font-weight:500;line-height:1;color:#f2c48e;background:rgba(224,159,90,.07);border:1px solid rgba(224,159,90,.22);border-radius:6px;padding:6px 8px">{{f.t}}</span></sc-for>
+</div>
+<button class="nx-txtbtn" data-on-click="{{infoMore}}" aria-label="{{infoMoreAria}}" title="{{infoMoreAria}}" style="flex:none;width:34px;height:34px;padding:0;margin:0 -8px -8px 0;display:flex;align-items:center;justify-content:center"><svg class="nx-cta-ico nx-plus" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+</div>
+</div>
+</sc-if>
+
+<header class="nx-head" style="flex:none;padding:14px 20px;display:flex;align-items:center;justify-content:space-between;gap:16px;position:relative;z-index:6">
+<button class="nx-brand nx-glass" data-on-click="{{goCore}}" aria-label="Nexus, revenir au cœur" style="display:flex;align-items:center;gap:12px;background:rgba(255,255,255,.04);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.1);border-radius:18px;padding:8px 16px 8px 10px;color:#e6eaef;cursor:pointer;min-height:44px">
+<img src="/logo.webp" alt="" style="width:36px;height:36px">
+<span style="font-family:'Sora',system-ui,sans-serif;font-weight:600;letter-spacing:.28em;font-size:14px">NEXUS</span>
+</button>
+<a class="nx-cta nx-glass-accent" hdata-ref="/login" aria-label="Lancer ma mission" style="display:inline-flex;align-items:center;gap:8px;font-weight:600;font-size:14px;padding:10px 16px;border-radius:10px;min-height:42px;box-sizing:border-box">
+<svg class="nx-cta-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6.5 10.5 12 5 17.5"/><path d="M12 6.5 17.5 12 12 17.5"/><path d="M20 7v10"/></svg><span class="nx-cta-txt">Lancer ma mission</span></a>
+</header>
+
+<main style="flex:1;min-height:0;position:relative">
+<div class="nx-status" style="position:absolute;left:0;right:0;bottom:10px;padding:0 20px;display:flex;justify-content:space-between;gap:12px;font-family:'DM Mono',ui-monospace,monospace;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#6f7a89;pointer-events:none;z-index:2">
+<span style="display:flex;align-items:center;gap:8px"><span style="width:8px;height:8px;border-radius:50%;background:#e09f5a;animation:nxPulse 2s infinite"></span>En service</span>
+<span>Toucher un nœud pour explorer</span>
+</div>
+<nav aria-label="Sections" class="nx-sr">
+<button data-on-click="{{goCore}}">Core</button><button data-on-click="{{goFeatures}}">Fonctionnalités</button><button data-on-click="{{goProduct}}">Produit</button><button data-on-click="{{goPricing}}">Tarifs</button><button data-on-click="{{goDocs}}">Docs</button>
+</nav>
+</main>
+
+<sc-if value="{{hasPanel}}" hint-placeholder-val="{{true}}">
+<button data-on-click="{{close}}" aria-label="Fermer et revenir à la carte" style="position:absolute;inset:0;z-index:4;border:none;padding:0;cursor:default;background:rgba(8,10,12,.16);backdrop-filter:blur(1.5px);-webkit-backdrop-filter:blur(1.5px);animation:nxFade .25s ease"></button>
+<section class="nx-modal" role="dialog" aria-label="{{panelTitle}}" style="z-index:5;background:rgba(15,18,22,.78);backdrop-filter:blur(22px) saturate(120%);-webkit-backdrop-filter:blur(22px) saturate(120%);border:1px solid rgba(255,255,255,.09);border-radius:20px;box-shadow:0 24px 70px rgba(0,0,0,.45);display:flex;flex-direction:column;overflow:hidden">
+<div class="nx-mhead" style="flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:24px 28px 20px">
+<div><div style="font-family:'DM Mono',ui-monospace,monospace;font-size:11px;font-weight:500;line-height:1;letter-spacing:.14em;color:#e9a86a;text-transform:uppercase">{{panelKicker}}</div><div class="nx-mtitle" style="font-family:'Sora',system-ui,sans-serif;font-size:21px;font-weight:600;letter-spacing:-.02em;line-height:1.25;margin-top:8px;color:#f3f5f8">{{panelTitle}}</div></div>
+<button class="nx-txtbtn nx-txtbtn-muted" data-on-click="{{close}}" aria-label="Fermer" style="flex:none;width:36px;height:36px;display:flex;align-items:center;justify-content:center;padding:0;margin-right:-8px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+</div>
+<div class="nx-mline" style="height:1px;margin:0 28px;background:linear-gradient(90deg,rgba(255,255,255,.14),rgba(255,255,255,.02) 70%,rgba(255,255,255,0))"></div>
+<div class="nx-mbody" style="flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:24px 28px 28px">
+
+<sc-if value="{{isCore}}" hint-placeholder-val="{{true}}">
+<div class="t-chip t-chip-live"><span class="t-dot"></span>EN SERVICE · 03:14 · TOUT EST CALME</div>
+<h1 class="t-h1 nx-h1">Ton SaaS ne dort jamais.<br><span class="t-accent">Ta garde non plus.</span></h1>
+<p class="t-lead">Nexus est la salle de contrôle IA de ton SaaS. Décris une mission en une phrase : Nexus recrute une équipe d'agents qui surveille ton site, trie ta boîte mail et te remet un brief chaque matin.</p>
+<div class="g-4">
+<div class="card"><div class="t-num">2 min</div><div class="t-label">Entre deux vérifications</div></div>
+<div class="card"><div class="t-num">1 phrase</div><div class="t-label">Pour lancer une mission</div></div>
+<div class="card"><div class="t-num">0 envoi</div><div class="t-label">Depuis ta boîte sans toi</div></div>
+<div class="card"><div class="t-num">08:00</div><div class="t-label">Ton brief, chaque matin</div></div>
+</div>
+</sc-if>
+
+<sc-if value="{{isFeatures}}" hint-placeholder-val="{{false}}">
+<p class="t-lead">Une nuit de garde, de 22:00 à 08:00. Pendant que tu dors, chaque agent fait une seule chose, et la fait bien.</p>
+<div class="tl">
+<sc-for list="{{night}}" as="s" hint-placeholder-count="8">
+<div class="tl-row"><div class="tl-time">{{s.t}}</div><div class="tl-dot"></div><div><div class="t-h3">{{s.title}}</div><div class="t-body">{{s.text}}</div></div></div>
+</sc-for>
+</div>
+</sc-if>
+
+<sc-if value="{{isProduct}}" hint-placeholder-val="{{false}}">
+<p class="t-lead">Toute ton équipe sur une seule carte. Chaque mission forme une orbite autour du cœur.</p>
+<div class="legend">
+<span><i style="background:#6fbf8e"></i>Tout va bien</span>
+<span><i style="background:#e09f5a"></i>Un agent travaille</span>
+<span><i style="background:#e5675a"></i>Il t'a écrit</span>
+</div>
+<div class="stack">
+<sc-for list="{{product}}" as="p" hint-placeholder-count="5">
+<div class="row"><span class="idx">{{p.n}}</span><div><div class="t-h3">{{p.title}}</div><div class="t-body">{{p.text}}</div></div></div>
+</sc-for>
+</div>
+</sc-if>
+
+<sc-if value="{{isPricing}}" hint-placeholder-val="{{false}}">
+<p class="t-lead">Tu paies pour le travail de l'équipe, pas pour le nombre d'agents. Sans engagement.</p>
+<div class="g-3">
+<sc-for list="{{plans}}" as="p" hint-placeholder-count="3">
+<div class="card plan" style="border-color:{{p.border}}">
+<div class="t-kicker">{{p.name}}</div>
+<div class="price"><span class="t-num t-num-lg">{{p.price}} €</span><span class="t-note">/ mois</span></div>
+<div class="t-body">{{p.pitch}}</div>
+<div class="checks"><sc-for list="{{p.list}}" as="it" hint-placeholder-count="5"><span><b>✓</b><span>{{it}}</span></span></sc-for></div>
+</div>
+</sc-for>
+</div>
+<p class="t-note" style="margin-top:16px">Prix hors taxes. Paiement sécurisé par Stripe.</p>
+</sc-if>
+
+<sc-if value="{{isDocs}}" hint-placeholder-val="{{false}}">
+<p class="t-lead">Le manuel de la salle de contrôle.</p>
+<div class="g-2">
+<sc-for list="{{docs}}" as="d" hint-placeholder-count="4">
+<a class="card nx-tile" hdata-ref="#"><div class="t-kicker">{{d.k}}</div><div class="t-h3">{{d.title}}</div><div class="t-body">{{d.text}}</div></a>
+</sc-for>
+</div>
+</sc-if>
+
+<sc-if value="{{isFaq}}" hint-placeholder-val="{{false}}">
+<div class="faq">
+<sc-for list="{{faq}}" as="f" hint-placeholder-count="6">
+<div class="faq-item">
+<button class="faq-q" data-on-click="{{f.toggle}}" aria-expanded="{{f.open}}">{{f.q}}<span class="faq-sign">{{f.sign}}</span></button>
+<sc-if value="{{f.open}}" hint-placeholder-val="{{false}}"><p class="t-body faq-a">{{f.a}}</p></sc-if>
+</div>
+</sc-for>
+</div>
+</sc-if>
+
+<sc-if value="{{isAbout}}" hint-placeholder-val="{{false}}">
+<h2 class="t-h2">Construit par un fondateur <span class="t-accent">qui voulait dormir.</span></h2>
+<p class="t-lead" style="margin-bottom:12px">Quand on lance un SaaS seul ou à deux, on est à la fois développeur, support, comptable et veilleur de nuit. Les outils crient, les boîtes mail débordent, et personne ne fait le tri.</p>
+<p class="t-lead">Nexus est né de cette fatigue : une équipe d'agents IA qui se partage la garde, qui sait quand se taire et quand te réveiller.</p>
+<div class="card">
+<div class="t-kicker">Ce que ta garde ne fera jamais</div>
+<div class="checks checks-no">
+<span><b>×</b><span>Envoyer un email depuis ta boîte : les réponses restent en brouillon.</span></span>
+<span><b>×</b><span>Supprimer un email ou un fichier.</span></span>
+<span><b>×</b><span>Garder le contenu de tes emails : seulement expéditeur, objet et résumé, 7 jours.</span></span>
+<span><b>×</b><span>Stocker tes accès Google en clair : ils sont chiffrés.</span></span>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{isContact}}" hint-placeholder-val="{{false}}">
+<p class="t-lead" style="margin-bottom:8px">Une question, une démo, une mission sur mesure ? Réponse humaine sous 24 h ouvrées.</p>
+<a class="t-mono-link" hdata-ref="mailto:support@oncontrol.app">support@oncontrol.app</a>
+<form class="form">
+<label><span class="t-label">Ton email</span><input class="nx-input" type="email" placeholder="toi@tonsaas.com"></label>
+<label><span class="t-label">Ta mission</span><textarea class="nx-input" rows="3" placeholder="Surveille mon site et préviens-moi si les paiements échouent"></textarea></label>
+<button type="button" class="nx-txtbtn btn-txt">Envoyer<svg class="nx-cta-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6.5 10.5 12 5 17.5"/><path d="M12 6.5 17.5 12 12 17.5"/><path d="M20 7v10"/></svg></button>
+</form>
+</sc-if>
+
+<sc-if value="{{isPrivacy}}" hint-placeholder-val="{{false}}">
+<p class="t-lead">Quelles données Nexus traite, pourquoi, et comment elles sont protégées. Dernière mise à jour : 9 décembre 2026.</p>
+<div class="stack-cards">
+<sc-for list="{{privacy}}" as="pv" hint-placeholder-count="5">
+<div class="card"><div class="t-h3">{{pv.title}}</div><div class="t-body">{{pv.text}}</div></div>
+</sc-for>
+</div>
+<p class="t-note" style="margin-top:16px">L'utilisation et le transfert par Nexus des informations reçues des API Google respectent la Règle relative aux données utilisateur des services d'API Google, y compris les exigences d'utilisation limitée (Limited Use). Pour obtenir ou supprimer tes données : <a hdata-ref="mailto:support@oncontrol.app">support@oncontrol.app</a>.</p>
+</sc-if>
+
+</div>
+</section>
+</sc-if>
+
+<footer class="nx-foot" style="flex:none;position:relative;z-index:6;border-top:1px solid rgba(255,255,255,.07);background:rgba(11,13,15,.55);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);padding:12px 20px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 20px;font-size:13.5px;color:#7d8897">
+<span class="nx-foot-copy" style="font-size:13px;color:#6f7a89">© 2026 Nexus · La salle de contrôle IA de ton SaaS</span>
+<nav style="display:flex;gap:8px;flex-wrap:wrap;padding:2px" aria-label="Pied de page">
+<button class="nx-glass" data-on-click="{{goFaq}}" style="border:none;color:#c3cad3;font:inherit;padding:8px 10px;cursor:pointer;min-height:40px">FAQ</button>
+<button class="nx-glass" data-on-click="{{goAbout}}" style="border:none;color:#c3cad3;font:inherit;padding:8px 10px;cursor:pointer;min-height:40px">À propos</button>
+<button class="nx-glass" data-on-click="{{goContact}}" style="border:none;color:#c3cad3;font:inherit;padding:8px 10px;cursor:pointer;min-height:40px">Contact</button>
+<button class="nx-glass" data-on-click="{{goPrivacy}}" style="border:none;color:#c3cad3;font:inherit;padding:8px 10px;cursor:pointer;min-height:40px">Confidentialité</button>
+</nav>
+</footer>
+</script>
+<script>
+class DCLogic { constructor(){ this.state = {}; } setState(x){ this.state = Object.assign({}, this.state, x); schedule(); } }
+
+class Component extends DCLogic {
+  // ---------- Carte : même rendu que l'interface Nexus (cœur, hexagones, pistes à 45°, impulsions) ----------
+  canvasRef = el => { this.cv = el; };
+  infoRef = el => { this.infoEl = el; };
+  outerInfo = [
+    { kicker: "AGENT · DISPONIBILITÉ", title: "Ton site, vérifié en continu", text: "Nexus appelle ton site comme un visiteur. Après deux échecs de suite, tu reçois un email ; un second quand il revient.", facts: ["Toutes les 2 min", "Alerte après 2 échecs", "Email de retour"], more: "features", moreLabel: "Fonctionnalités" },
+    { kicker: "AGENT · VITESSE", title: "Le temps de chargement mesuré", text: "Chaque passage chronomètre ta page. Un ralentissement isolé est ignoré, une lenteur qui dure te réveille.", facts: ["Toutes les 15 min", "Seuil 3 s", "3 fois de suite"], more: "features", moreLabel: "Fonctionnalités" },
+    { kicker: "AGENT · SSL", title: "Ton certificat ne t'échappe plus", text: "La date d'expiration est lue chaque jour. Tu es prévenu bien avant que le cadenas disparaisse chez tes clients.", facts: ["Chaque jour", "Rappels J-30, J-14, J-7"], more: "features", moreLabel: "Fonctionnalités" },
+    { kicker: "AGENT · TRI GMAIL", title: "Ta boîte mail rangée seule", text: "Chaque nouvel email reçoit une étiquette Nexus dans Gmail. Rien n'est supprimé, rien n'est déplacé.", facts: ["Client · Paiement · Support", "Partenaire · Spam", "Gmail requis"], more: "features", moreLabel: "Fonctionnalités" },
+    { kicker: "AGENT · URGENCES", title: "L'urgence te trouve", text: "Paiement échoué, client bloqué, alerte de sécurité : un email immédiat avec le lien direct vers le message.", facts: ["Temps réel", "Lien direct", "Gmail requis"], more: "features", moreLabel: "Fonctionnalités" },
+    { kicker: "AGENT · BROUILLONS", title: "Des réponses prêtes, jamais envoyées", text: "Les emails qui attendent une réponse reçoivent un brouillon dans Gmail. Tu relis, tu envoies. Si une info manque : [à compléter].", facts: ["Jamais d'envoi", "Ton ton", "Gmail requis"], more: "features", moreLabel: "Fonctionnalités" },
+    { kicker: "AGENT · BRIEF", title: "Un seul email chaque matin", text: "État du site, incidents de la nuit, emails qui attendent ta réponse : tout ce qu'il faut savoir en une lecture.", facts: ["08:00", "Site + boîte mail", "1 email"], more: "features", moreLabel: "Fonctionnalités" },
+    { kicker: "RÉGLAGE · AUTONOMIE", title: "Tu fixes la limite", text: "Chaque agent a son niveau : il observe et te prévient, il propose, ou il agit seul dans le cadre que tu as validé.", facts: ["Observer", "Suggérer", "Agir"], more: "product", moreLabel: "Produit" }
+  ];
+
+  componentDidMount() {
+    const cv = this.cv; if (!cv) return;
+    const ctx = cv.getContext("2d");
+    const M = this.map = { ctx, w: 0, h: 0, dpr: 1, panX: 0, panY: 0, zoom: 1, nodes: [], pulses: [], hover: null, drag: null, panning: false, moved: false, down: null, raf: 0 };
+    const MAIN = [
+      { key: "features", label: "FONCTIONNALITÉS", tip: "La nuit de garde, de 22:00 à 08:00" },
+      { key: "product", label: "PRODUIT", tip: "La carte, l'autonomie, les modèles" },
+      { key: "pricing", label: "TARIFS", tip: "Veille, Garde, Quartier général" },
+      { key: "docs", label: "DOCS", tip: "Le manuel de la salle de contrôle" }
+    ];
+    const OUTER = [
+      { key: "features", label: "DISPO", tip: "Site vérifié toutes les 2 min" },
+      { key: "features", label: "VITESSE", tip: "Chargement mesuré toutes les 15 min" },
+      { key: "features", label: "SSL", tip: "Certificat surveillé chaque jour" },
+      { key: "features", label: "TRI", tip: "Emails classés dans Gmail" },
+      { key: "features", label: "URGENCES", tip: "Alerte immédiate par email" },
+      { key: "features", label: "BROUILLONS", tip: "Réponses prêtes, jamais envoyées" },
+      { key: "features", label: "BRIEF", tip: "Un email chaque matin à 08:00" },
+      { key: "product", label: "AUTONOMIE", tip: "Observer, suggérer ou agir" }
+    ];
+    const safe = () => {
+      const narrow = M.w < 600, top = narrow ? 64 : 78, bot = narrow ? 82 : 96, usable = Math.max(240, M.h - top - bot);
+      return { cx: M.w / 2, cy: top + usable / 2, R: Math.min(narrow ? (M.w / 2 - 36) / 0.96 : M.w * 0.42, usable * 0.46, 330) };
+    };
+    const layout = () => {
+      const { cx, cy, R } = safe();
+      const rIn = Math.max(M.w < 600 ? 72 : 78, R * 0.54), rOut = Math.max(M.w < 600 ? 120 : 140, R * 0.96);
+      M.rIn = rIn; M.rOut = rOut;
+      const core = { key: "core", label: "CORE", tip: "Qu'est-ce que Nexus ?", x: cx, y: cy, r: 24, core: true };
+      const inner = MAIN.map((n, i) => { const a = -Math.PI / 2 + i * Math.PI / 2; return { ...n, x: cx + Math.cos(a) * rIn, y: cy + Math.sin(a) * rIn, r: 17, ring: 1 }; });
+      const outer = OUTER.map((n, i) => { const a = -Math.PI / 2 + Math.PI / 8 + i * Math.PI / 4; return { ...n, idx: i, x: cx + Math.cos(a) * rOut, y: cy + Math.sin(a) * rOut, r: 12, ring: 2 }; });
+      M.nodes = [core, ...inner, ...outer];
+      M.pulses = M.nodes.slice(1).map((n, i) => ({ i: i + 1, p: Math.random(), dir: i % 2 ? -1 : 1, speed: 0.0028 + Math.random() * 0.0022 }));
+    };
+    const resize = () => {
+      const r = cv.getBoundingClientRect();
+      M.w = r.width || 1280; M.h = r.height || 800; M.dpr = Math.min(window.devicePixelRatio || 1, 2);
+      cv.width = Math.floor(M.w * M.dpr); cv.height = Math.floor(M.h * M.dpr);
+      M.panX = 0; M.panY = 0; M.zoom = 1;
+      layout();
+    };
+    const pcb = (x1, y1, x2, y2) => {
+      const dx = x2 - x1, dy = y2 - y1, ax = Math.abs(dx), ay = Math.abs(dy), d = Math.min(ax, ay) * 0.58, sx = Math.sign(dx), sy = Math.sign(dy);
+      const p1 = { x: x1 + sx * d, y: y1 + sy * d };
+      const p2 = ax > ay ? { x: x2 - sx * d, y: y1 + sy * d } : { x: x1 + sx * d, y: y2 - sy * d };
+      return [{ x: x1, y: y1 }, p1, p2, { x: x2, y: y2 }];
+    };
+    const along = (pts, t) => {
+      const seg = []; let tot = 0;
+      for (let i = 0; i < pts.length - 1; i++) { const l = Math.hypot(pts[i + 1].x - pts[i].x, pts[i + 1].y - pts[i].y); seg.push(l); tot += l; }
+      let k = t * tot;
+      for (let i = 0; i < seg.length; i++) { if (k <= seg[i] || i === seg.length - 1) { const u = seg[i] ? k / seg[i] : 0; return { x: pts[i].x + (pts[i + 1].x - pts[i].x) * u, y: pts[i].y + (pts[i + 1].y - pts[i].y) * u }; } k -= seg[i]; }
+      return pts[pts.length - 1];
+    };
+    const hex = (x, y, r) => { ctx.beginPath(); for (let i = 0; i < 6; i++) { const a = Math.PI / 3 * i - Math.PI / 6; i ? ctx.lineTo(x + r * Math.cos(a), y + r * Math.sin(a)) : ctx.moveTo(x + r * Math.cos(a), y + r * Math.sin(a)); } ctx.closePath(); };
+    // Parent d'un nœud extérieur : le nœud principal le plus proche
+    const parentOf = n => { let best = M.nodes[0], bd = Infinity; for (const m of M.nodes) if (m.ring === 1) { const d = Math.hypot(m.x - n.x, m.y - n.y); if (d < bd) { bd = d; best = m; } } return best; };
+    const route = n => { const from = n.ring === 2 ? parentOf(n) : M.nodes[0]; return pcb(from.x, from.y, n.x, n.y); };
+
+    const draw = time => {
+      const active = (this.state && this.state.active !== undefined) ? this.state.active : null;
+      ctx.save(); ctx.scale(M.dpr, M.dpr); ctx.clearRect(0, 0, M.w, M.h);
+      ctx.translate(M.panX, M.panY); ctx.scale(M.zoom, M.zoom);
+      const core = M.nodes[0];
+      if (core) {
+        [M.rIn, M.rOut].forEach((r, i) => { ctx.beginPath(); ctx.arc(core.x, core.y, r, 0, Math.PI * 2); ctx.strokeStyle = i ? "rgba(110,127,145,.11)" : "rgba(110,127,145,.16)"; ctx.lineWidth = 1; ctx.stroke(); });
+        [-2.55, -0.55, 0.52, 2.62].forEach(a => {
+          const sx = core.x + Math.cos(a) * M.rOut, sy = core.y + Math.sin(a) * M.rOut, ex = sx + Math.cos(a) * 40, ey = sy + Math.sin(a) * 40, tx = ex + Math.sign(Math.cos(a)) * 34;
+          ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(ex, ey); ctx.lineTo(tx, ey); ctx.strokeStyle = "rgba(74,88,104,.28)"; ctx.lineWidth = 1; ctx.stroke();
+          ctx.beginPath(); ctx.arc(tx, ey, 2, 0, Math.PI * 2); ctx.fillStyle = "rgba(110,127,145,.35)"; ctx.fill();
+        });
+        const info = this.state ? this.state.info : null;
+        const lit = n => M.hover === n || (active && n.key === active && n.ring === 1) || (info != null && n.ring === 2 && n.idx === info);
+        for (let i = 1; i < M.nodes.length; i++) {
+          const n = M.nodes[i], pts = route(n);
+          ctx.beginPath(); ctx.moveTo(pts[0].x, pts[0].y); for (let j = 1; j < pts.length; j++) ctx.lineTo(pts[j].x, pts[j].y);
+          ctx.strokeStyle = lit(n) ? "rgba(242,184,114,.72)" : n.ring === 2 ? "rgba(92,109,128,.3)" : "rgba(92,109,128,.45)";
+          ctx.lineWidth = lit(n) ? 1.6 : 1.15; ctx.stroke();
+        }
+        // Impulsions : aller-retour le long des pistes
+        M.pulses.forEach(p => {
+          p.p += p.speed * p.dir;
+          if (p.p > 1) { p.p = 1; p.dir = -1; } else if (p.p < 0) { p.p = 0; p.dir = 1; }
+          const pos = along(route(M.nodes[p.i]), p.p);
+          const g = ctx.createRadialGradient(pos.x, pos.y, 0, pos.x, pos.y, 6.5);
+          g.addColorStop(0, "rgba(242,184,114,.95)"); g.addColorStop(1, "rgba(224,159,90,0)");
+          ctx.beginPath(); ctx.arc(pos.x, pos.y, 6.5, 0, Math.PI * 2); ctx.fillStyle = g; ctx.fill();
+        });
+        for (let i = 1; i < M.nodes.length; i++) {
+          const n = M.nodes[i], on = lit(n), main = n.ring === 1;
+          const gr = on ? 32 : main ? 24 : 16;
+          const glow = ctx.createRadialGradient(n.x, n.y, 2, n.x, n.y, gr);
+          glow.addColorStop(0, main ? "rgba(224,159,90,.28)" : "rgba(130,150,175,.22)"); glow.addColorStop(1, "rgba(0,0,0,0)");
+          ctx.beginPath(); ctx.arc(n.x, n.y, gr, 0, Math.PI * 2); ctx.fillStyle = glow; ctx.fill();
+          const r = n.r * (on ? 1.12 : 1);
+          hex(n.x, n.y, r); ctx.fillStyle = "#101317"; ctx.fill();
+          ctx.lineWidth = on ? 2 : 1.3; ctx.strokeStyle = on ? "#f2b872" : main ? "#e09f5a" : "#7c8ea3"; ctx.stroke();
+          ctx.beginPath(); ctx.arc(n.x, n.y, main ? 5 : 3.6, 0, Math.PI * 2); ctx.fillStyle = main ? "#e09f5a" : "#9fb0c4"; ctx.fill();
+          ctx.font = (main ? "500 10.5px " : "500 9px ") + "'DM Mono', ui-monospace, monospace"; if ("letterSpacing" in ctx) ctx.letterSpacing = main ? "1.4px" : "1.1px"; ctx.textAlign = "center"; ctx.textBaseline = "top";
+          ctx.fillStyle = on ? "#f2b872" : main ? "#c3cad3" : "#8f9bab"; ctx.fillText(n.label, n.x, n.y + r + 7);
+        }
+        const coreOn = M.hover === core || active === "core";
+        const ps = 1 + Math.sin(time * 0.003) * 0.05;
+        const cg = ctx.createRadialGradient(core.x, core.y, 4, core.x, core.y, 50 * ps);
+        cg.addColorStop(0, "rgba(224,159,90,.36)"); cg.addColorStop(1, "rgba(224,159,90,0)");
+        ctx.beginPath(); ctx.arc(core.x, core.y, 50 * ps, 0, Math.PI * 2); ctx.fillStyle = cg; ctx.fill();
+        const cr = core.r * (M.hover === core ? 1.08 : 1);
+        ctx.beginPath(); ctx.arc(core.x, core.y, cr, 0, Math.PI * 2); ctx.fillStyle = "#0e1115"; ctx.fill();
+        ctx.lineWidth = coreOn ? 2.6 : 2; ctx.strokeStyle = "#f2b872"; ctx.stroke();
+        ctx.beginPath(); ctx.arc(core.x, core.y, cr - 7, 0, Math.PI * 2); ctx.strokeStyle = "rgba(224,159,90,.45)"; ctx.lineWidth = 1; ctx.stroke();
+        ctx.beginPath(); ctx.arc(core.x, core.y, 7, 0, Math.PI * 2); ctx.fillStyle = "#e09f5a"; ctx.fill();
+        ctx.font = "600 11px 'DM Mono', ui-monospace, monospace"; if ("letterSpacing" in ctx) ctx.letterSpacing = "2.4px"; ctx.textAlign = "center"; ctx.textBaseline = "top"; ctx.fillStyle = "#e6eaef";
+        ctx.fillText("CORE", core.x, core.y + cr + 8);
+        // Info-bulle du nœud survolé
+        if (M.hover && !M.drag && !(M.hover.ring === 2 && info === M.hover.idx)) {
+          const n = M.hover; ctx.font = "500 12.5px 'DM Sans', system-ui, sans-serif"; if ("letterSpacing" in ctx) ctx.letterSpacing = "0px";
+          const tw = ctx.measureText(n.tip).width + 22, tx = n.x - tw / 2, ty = n.y - n.r - 40;
+          ctx.beginPath(); ctx.roundRect ? ctx.roundRect(tx, ty, tw, 26, 9) : ctx.rect(tx, ty, tw, 26);
+          ctx.fillStyle = "rgba(20,24,30,.82)"; ctx.fill(); ctx.strokeStyle = "rgba(255,255,255,.12)"; ctx.lineWidth = 1; ctx.stroke();
+          ctx.fillStyle = "#e6eaef"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(n.tip, n.x, ty + 13);
+        }
+      }
+      ctx.restore();
+      const el = this.infoEl, si = this.state ? this.state.info : null;
+      if (el && si != null) {
+        const n = M.nodes.find(m => m.ring === 2 && m.idx === si);
+        if (n) {
+          const sx = n.x * M.zoom + M.panX, sy = n.y * M.zoom + M.panY, cw = el.offsetWidth, ch = el.offsetHeight;
+          const left = Math.max(10, Math.min(M.w - cw - 10, sx - cw / 2));
+          let top = sy - n.r * M.zoom - 18 - ch;
+          if (top < 70) top = sy + n.r * M.zoom + 30;
+          top = Math.max(66, Math.min(M.h - ch - 60, top));
+          el.style.transform = "translate(" + Math.round(left) + "px," + Math.round(top) + "px)";
+          el.style.visibility = "visible";
+        }
+      }
+      M.raf = requestAnimationFrame(draw);
+    };
+
+    const world = e => { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left - M.panX) / M.zoom, y: (e.clientY - r.top - M.panY) / M.zoom }; };
+    const hit = (x, y) => { for (let i = M.nodes.length - 1; i >= 0; i--) { const n = M.nodes[i]; if (Math.hypot(x - n.x, y - n.y) <= n.r + 12) return n; } return null; };
+    const onDown = e => {
+      cv.setPointerCapture(e.pointerId); M.down = { x: e.clientX, y: e.clientY }; M.moved = false;
+      const w = world(e), h = hit(w.x, w.y);
+      if (h && !h.core) M.drag = h; else { M.panning = true; M.ps = { x: e.clientX - M.panX, y: e.clientY - M.panY }; }
+    };
+    const onMove = e => {
+      if (M.down && Math.hypot(e.clientX - M.down.x, e.clientY - M.down.y) > (e.pointerType === "touch" ? 12 : 5)) M.moved = true;
+      const w = world(e);
+      if (M.drag && M.moved) { M.drag.x = w.x; M.drag.y = w.y; return; }
+      if (M.panning && M.moved) { M.panX = e.clientX - M.ps.x; M.panY = e.clientY - M.ps.y; return; }
+      M.hover = hit(w.x, w.y); cv.style.cursor = M.hover ? "pointer" : "grab";
+    };
+    const onUp = e => {
+      if (!M.moved) { const w = world(e), h = hit(w.x, w.y); if (h && h.ring === 2) this.setState({ info: h.idx }); else if (h) this.setState({ active: h.key, info: null }); else this.setState({ info: null }); }
+      M.drag = null; M.panning = false; M.down = null;
+      if (e.pointerType === "touch") M.hover = null;
+    };
+    const onLeave = () => { M.hover = null; };
+    const onWheel = e => {
+      e.preventDefault();
+      const z = Math.min(2.2, Math.max(0.6, M.zoom * (e.deltaY < 0 ? 1.08 : 0.92))), r = cv.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
+      M.panX = mx - (mx - M.panX) / M.zoom * z; M.panY = my - (my - M.panY) / M.zoom * z; M.zoom = z;
+    };
+    cv.addEventListener("pointerdown", onDown); cv.addEventListener("pointermove", onMove); cv.addEventListener("pointerup", onUp);
+    cv.addEventListener("pointercancel", onUp); cv.addEventListener("pointerleave", onLeave); cv.addEventListener("wheel", onWheel, { passive: false });
+    this.ro = new ResizeObserver(resize); this.ro.observe(cv);
+    resize(); M.raf = requestAnimationFrame(draw);
+    this.cleanup = () => {
+      cancelAnimationFrame(M.raf); this.ro.disconnect();
+      cv.removeEventListener("pointerdown", onDown); cv.removeEventListener("pointermove", onMove); cv.removeEventListener("pointerup", onUp);
+      cv.removeEventListener("pointercancel", onUp); cv.removeEventListener("pointerleave", onLeave); cv.removeEventListener("wheel", onWheel);
+    };
+  }
+
+  componentWillUnmount() { if (this.cleanup) this.cleanup(); }
+
+  renderVals() {
+    const st = this.state || {};
+    const active = st.active === undefined ? null : st.active;
+    const go = k => () => this.setState({ active: k, info: null });
+    const inf = st.info != null ? this.outerInfo[st.info] : null;
+    const openF = st.openF || {};
+    const titles = {
+      core: ["CORE", "Qu'est-ce que Nexus ?"], features: ["NŒUD 01", "Fonctionnalités"], product: ["NŒUD 02", "Produit"],
+      pricing: ["NŒUD 03", "Tarifs"], docs: ["NŒUD 04", "Docs"], faq: ["AIDE", "Questions fréquentes"],
+      about: ["NOTRE HISTOIRE", "À propos"], contact: ["SUPPORT", "Contact"], privacy: ["DONNÉES & VIE PRIVÉE", "Confidentialité"]
+    };
+    return {
+      goCore: go("core"), goFaq: go("faq"), goAbout: go("about"), goContact: go("contact"), goFeatures: go("features"), goProduct: go("product"), goPricing: go("pricing"), goDocs: go("docs"), canvasRef: this.canvasRef, infoRef: this.infoRef, hasInfo: !!inf, infoKicker: inf ? inf.kicker : "", infoTitle: inf ? inf.title : "", infoText: inf ? inf.text : "", infoFacts: inf ? inf.facts.map(t => ({ t })) : [], infoMoreLabel: inf ? inf.moreLabel : "", infoMoreAria: inf ? "En savoir plus · " + inf.moreLabel : "", infoMore: () => inf && this.setState({ active: inf.more, info: null }), infoClose: () => this.setState({ info: null }), goPrivacy: go("privacy"), isPrivacy: active === "privacy", close: go(null),
+      hasPanel: !!active, panelKicker: active ? titles[active][0] : "", panelTitle: active ? titles[active][1] : "",
+      isCore: active === "core", isFeatures: active === "features", isProduct: active === "product", isPricing: active === "pricing",
+      isDocs: active === "docs", isFaq: active === "faq", isAbout: active === "about", isContact: active === "contact",
+      night: [
+        { t: "22:00", title: "Tu décris une mission", text: "Une phrase suffit. Nexus pose les questions utiles, puis propose une équipe que tu valides d'un clic." },
+        { t: "22:02", title: "Ton site vérifié toutes les 2 min", text: "Email après deux échecs, puis un second quand le site revient." },
+        { t: "23:15", title: "La vitesse mesurée en continu", text: "Alerte si le chargement dépasse 3 secondes trois fois de suite." },
+        { t: "01:40", title: "Ta boîte mail se range", text: "Chaque email reçoit une étiquette Gmail : client, paiement, support, partenaire, spam." },
+        { t: "03:12", title: "L'urgence te trouve", text: "Paiement échoué, client bloqué, alerte de sécurité : email immédiat avec lien direct." },
+        { t: "05:30", title: "Les réponses en brouillon", text: "Prêtes dans Gmail, jamais envoyées. [à compléter] plutôt qu'une promesse inventée." },
+        { t: "06:00", title: "Le certificat SSL surveillé", text: "Vérifié chaque jour, rappels à 30, 14 et 7 jours de l'expiration." },
+        { t: "08:00", title: "Un seul email pour tout savoir", text: "État du site, incidents de la nuit, emails qui attendent ta réponse." }
+      ],
+      product: [
+        { n: "01", title: "La carte de ton équipe", text: "Toutes tes missions et leurs agents, leur état en un coup d'œil." },
+        { n: "02", title: "Chaque agent se personnalise", text: "Fréquence, horaires, pages à surveiller, ton des brouillons." },
+        { n: "03", title: "Trois niveaux d'autonomie", text: "Observer, suggérer ou agir : tu décides jusqu'où va chaque agent." },
+        { n: "04", title: "Un passage à la demande", text: "Un bouton pour vérifier maintenant, et l'historique des passages." },
+        { n: "05", title: "Le bon modèle pour chaque tâche", text: "Un modèle rapide pour trier, un modèle plus fin pour rédiger." }
+      ],
+      plans: [
+        { name: "Veille", price: "19", border: "rgba(255,255,255,.1)", pitch: "Pour un premier SaaS qui veut dormir tranquille.", list: ["1 site surveillé", "30 emails triés / jour", "2 brouillons / jour", "5 messages avec Nexus / jour", "Brief matinal"] },
+        { name: "Garde", price: "49", border: "rgba(224,159,90,.55)", pitch: "Le plus choisi : un SaaS avec des clients, et des urgences.", list: ["3 sites surveillés", "150 emails triés / jour", "10 brouillons / jour", "20 messages / jour", "Alertes urgentes en continu"] },
+        { name: "Quartier général", price: "129", border: "rgba(255,255,255,.1)", pitch: "Plusieurs produits et une boîte mail chargée.", list: ["10 sites surveillés", "600 emails triés / jour", "40 brouillons / jour", "60 messages / jour", "Support prioritaire"] }
+      ],
+
+      privacy: [
+        { title: "Données de compte", text: "Ton adresse email, pour la connexion par lien magique et pour tes alertes et résumés ; tes conversations avec Nexus, tes missions et les réglages de tes agents." },
+        { title: "Gmail, si tu le connectes", text: "Accès gmail.modify, uniquement pour lire les nouveaux emails afin de les classer, ajouter des étiquettes « Nexus/… » et créer des brouillons que tu envoies toi-même. Nexus n'envoie et ne supprime rien dans ta boîte." },
+        { title: "Ce qui est conservé", text: "Seulement l'expéditeur, l'objet et un court résumé des emails récents, 7 jours au maximum. Le contenu complet n'est pas stocké. Les jetons d'accès Google sont chiffrés." },
+        { title: "Sous-traitants", text: "Cloudflare (hébergement et base de données), Anthropic (modèles Claude, qui n'utilisent pas ces données pour s'entraîner selon leurs conditions commerciales), Resend (emails), Google (Gmail, si tu l'autorises)." },
+        { title: "Tes droits", text: "Déconnecte Gmail à tout moment depuis ton compte : l'accès est révoqué et les données d'emails effacées. Tu peux aussi retirer l'accès sur myaccount.google.com/permissions." }
+      ],
+      docs: [
+        { k: "01 · DÉMARRER", title: "Ta première mission", text: "Connexion, première phrase, validation de l'équipe." },
+        { k: "02 · AGENTS", title: "Missions et agents", text: "Types d'agents, fréquences, autonomie et carte." },
+        { k: "03 · GMAIL", title: "Connecter ta boîte", text: "Autorisation Google, étiquettes, brouillons, déconnexion." },
+        { k: "04 · SÉCURITÉ", title: "Tes données", text: "Chiffrement, conservation, ce que Nexus ne fait jamais." }
+      ],
+      faq: [
+        { q: "Je dois savoir coder ?", a: "Non. Tu écris ta mission comme à un collègue. Nexus pose les questions utiles, propose une équipe, et tu valides d'un clic." },
+        { q: "Que font les agents aujourd'hui ?", a: "Ils surveillent la disponibilité, la vitesse, des pages précises et le certificat SSL de ton site ; trient ta boîte Gmail, signalent les urgences, préparent des brouillons ; et t'envoient un brief chaque matin. Stripe et GitHub arrivent ensuite." },
+        { q: "Nexus envoie-t-il des emails à ma place ?", a: "Non. Les réponses restent en brouillon dans ton Gmail. Nexus n'envoie que tes alertes et tes briefs, à ton adresse." },
+        { q: "Que devient le contenu de mes emails ?", a: "Nexus ne garde que l'expéditeur, l'objet et un court résumé, 7 jours au maximum. Tes accès Google sont chiffrés et révocables à tout moment." },
+        { q: "Comment est calculé le prix ?", a: "Chaque formule inclut un volume de travail. Le bon modèle d'IA est choisi pour chaque tâche, ce qui garde la facture basse." },
+        { q: "Puis-je arrêter quand je veux ?", a: "Oui. Abonnement mensuel sans engagement. Tu peux mettre un agent en pause, déconnecter Gmail ou supprimer ton compte." }
+      ].map((f, i) => ({ ...f, open: !!openF[i], sign: openF[i] ? "–" : "+", toggle: () => this.setState({ openF: { ...openF, [i]: !openF[i] } }) }))
+    };
+  }
+}
+
+;(function(){
+  const TPL = document.getElementById("nxTpl").innerHTML;
+  const tpl = document.createElement("template"); tpl.innerHTML = TPL;
+  const dyn = document.getElementById("nxDyn");
+  const C = new Component();
+  const get = (sc, path) => path.split(".").reduce((o, k) => o == null ? undefined : o[k], sc);
+  const interp = (str, sc) => {
+    const whole = str.match(/^\{\{\s*([\w.]+)\s*\}\}$/);
+    if (whole) return get(sc, whole[1]);
+    return str.replace(/\{\{\s*([\w.]+)\s*\}\}/g, (_, p) => { const v = get(sc, p); return v == null ? "" : String(v); });
+  };
+  function render(node, sc, out) {
+    if (node.nodeType === 3) { out.push(document.createTextNode(node.data.includes("{{") ? String(interp(node.data, sc) ?? "") : node.data)); return; }
+    if (node.nodeType !== 1) return;
+    const tag = node.tagName.toLowerCase();
+    if (tag === "sc-if") { if (interp(node.getAttribute("value"), sc)) for (const c of node.childNodes) render(c, sc, out); return; }
+    if (tag === "sc-for") {
+      const list = interp(node.getAttribute("list"), sc) || [], as = node.getAttribute("as");
+      for (const it of list) { const s2 = Object.assign({}, sc, { [as]: it }); for (const c of node.childNodes) render(c, s2, out); }
+      return;
+    }
+    const el = document.createElementNS(node.namespaceURI, node.tagName.toLowerCase() === node.tagName ? node.tagName : tag);
+    for (const a of node.attributes) {
+      if (a.name === "data-on-click") { const fn = interp(a.value, sc); if (typeof fn === "function") el.addEventListener("click", fn); continue; }
+      if (a.name === "data-ref") { const fn = interp(a.value, sc); if (typeof fn === "function") fn(el); continue; }
+      if (a.name.startsWith("hint-")) continue;
+      const v = a.value.includes("{{") ? interp(a.value, sc) : a.value;
+      el.setAttribute(a.name, v == null ? "" : String(v));
+    }
+    const kids = [];
+    for (const c of (tag === "template" ? node.content.childNodes : node.childNodes)) render(c, sc, kids);
+    el.append(...kids);
+    out.push(el);
+  }
+  let prev = { active: undefined, info: undefined }, queued = false;
+  function paint() {
+    queued = false;
+    const st = C.state || {};
+    const body = dyn.querySelector(".nx-mbody"), scroll = body ? body.scrollTop : 0;
+    const sameP = prev.active === st.active, sameI = prev.info === st.info;
+    C.infoEl = null;
+    const out = []; for (const c of tpl.content.childNodes) render(c, C.renderVals(), out);
+    dyn.replaceChildren(...out);
+    if (sameP && st.active) {
+      const m = dyn.querySelector(".nx-modal"); if (m) m.style.animation = "none";
+      const s = dyn.querySelector('[aria-label="Fermer et revenir à la carte"]'); if (s) s.style.animation = "none";
+      const b2 = dyn.querySelector(".nx-mbody"); if (b2) b2.scrollTop = scroll;
+    }
+    if (sameI && st.info != null) { const i = dyn.querySelector(".nx-info"); if (i) i.style.animation = "none"; }
+    prev = { active: st.active, info: st.info };
+  }
+  window.schedule = () => { if (!queued) { queued = true; requestAnimationFrame(paint); } };
+  paint();
+  C.canvasRef(document.getElementById("nxCanvas"));
+  C.componentDidMount();
+  addEventListener("keydown", e => { if (e.key === "Escape" && (C.state.active || C.state.info != null)) C.setState({ active: null, info: null }); });
+})();
+</script>
+</body>
+</html>
