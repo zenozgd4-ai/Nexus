@@ -367,7 +367,46 @@ class Component extends DCLogic {
       M.w = r.width || 1280; M.h = r.height || 800; M.dpr = Math.min(window.devicePixelRatio || 1, 2);
       cv.width = Math.floor(M.w * M.dpr); cv.height = Math.floor(M.h * M.dpr);
       M.panX = 0; M.panY = 0; M.zoom = 1;
-      layout();
+      layout(); seedRain();
+    };
+
+    // ---------- Pluie « Matrix » : presque invisible, elle s'éteint en arrivant sur les nœuds ----------
+    const GLYPHS = "01アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワン0123456789ABCDEF<>/=+*";
+    const RAIN_LH = 17, RAIN_COL = 18;
+    const reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const glyph = () => GLYPHS[(Math.random() * GLYPHS.length) | 0];
+    const newDrop = (x, first) => {
+      const len = 8 + ((Math.random() * 16) | 0);
+      return { x, len, y: first ? Math.random() * M.h * 0.9 - 40 : -Math.random() * M.h * 0.6, speed: 0.45 + Math.random() * 0.9,
+        chars: Array.from({ length: len }, glyph), warm: Math.random() < 0.045, tick: 0 };
+    };
+    const seedRain = () => {
+      M.rain = [];
+      if (reduceMotion) return;
+      const n = Math.floor(M.w / RAIN_COL);
+      for (let i = 0; i < n; i++) if (Math.random() < 0.55) M.rain.push(newDrop(i * RAIN_COL + RAIN_COL / 2, true));
+    };
+    const drawRain = () => {
+      if (!M.rain || !M.rain.length || !M.nodes.length) return;
+      const core = M.nodes[0], cx = core.x * M.zoom + M.panX, cy = core.y * M.zoom + M.panY, R = (M.rOut + 26) * M.zoom, FADE = 70;
+      ctx.font = "400 12px 'DM Mono', ui-monospace, monospace"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      if ("letterSpacing" in ctx) ctx.letterSpacing = "0px";
+      for (const d of M.rain) {
+        d.y += d.speed;
+        if (++d.tick % 9 === 0) d.chars[(Math.random() * d.len) | 0] = glyph();
+        const dx = Math.abs(d.x - cx), stop = dx < R ? cy - Math.sqrt(R * R - dx * dx) : M.h + 40;
+        for (let i = 0; i < d.len; i++) {
+          const y = d.y - i * RAIN_LH;
+          if (y < -20 || y > stop) continue;
+          const near = Math.min(1, (stop - y) / FADE), edge = Math.min(1, y / 90, (M.h - y) / 90);
+          const k = (1 - i / d.len) * near * Math.max(0, edge);
+          if (k <= 0.01) continue;
+          if (i === 0 && d.warm) ctx.fillStyle = "rgba(224,159,90," + (0.22 * k).toFixed(3) + ")";
+          else ctx.fillStyle = "rgba(120,138,158," + ((i === 0 ? 0.16 : 0.09) * k).toFixed(3) + ")";
+          ctx.fillText(d.chars[i], d.x, y);
+        }
+        if (d.y - d.len * RAIN_LH > Math.min(stop, M.h)) Object.assign(d, newDrop(d.x, false));
+      }
     };
     const pcb = (x1, y1, x2, y2) => {
       const dx = x2 - x1, dy = y2 - y1, ax = Math.abs(dx), ay = Math.abs(dy), d = Math.min(ax, ay) * 0.58, sx = Math.sign(dx), sy = Math.sign(dy);
@@ -390,6 +429,7 @@ class Component extends DCLogic {
     const draw = time => {
       const active = (this.state && this.state.active !== undefined) ? this.state.active : null;
       ctx.save(); ctx.scale(M.dpr, M.dpr); ctx.clearRect(0, 0, M.w, M.h);
+      drawRain();
       ctx.translate(M.panX, M.panY); ctx.scale(M.zoom, M.zoom);
       const core = M.nodes[0];
       if (core) {
