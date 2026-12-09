@@ -11,8 +11,9 @@ import PRIVACY_HTML from "./privacy.html";
 import COSTS_HTML from "./costs.html";
 import LANDING_HTML from "./landing.html";
 import { BRIEF_MD } from "./brief.js";
+import { NX_JS } from "./nxclient.js";
 import { LOGO_WEBP, FAVICON_PNG, TOUCH_ICON_PNG } from "./assets.js";
-import { json, error, HttpError, checkSameOrigin } from "./lib.js";
+import { json, error, HttpError, checkSameOrigin, readJson } from "./lib.js";
 import { authEnabled, getUser, requestLink, verifyLink, logout } from "./auth.js";
 import { chat } from "./chat.js";
 import { runDue, runOne, recentRuns } from "./runner.js";
@@ -66,6 +67,9 @@ async function handle(request, env, ctx) {
     return Response.redirect(env.APP_URL.replace(/\/$/, "") + path + url.search, 301);
   }
   if (path === "/confidentialite" || path === "/privacy") return html(PRIVACY_HTML);
+  if (path === "/nx.js") return new Response(NX_JS, {
+    headers: { "content-type": "application/javascript;charset=UTF-8", "cache-control": "public, max-age=300", ...SECURITY_HEADERS }
+  });
   // Fiche de Nexus pour les assistants IA (même texte que la pluie de la page d'accueil)
   if (path === "/llms.txt") return new Response(BRIEF_MD + "\n", {
     headers: { "content-type": "text/markdown;charset=UTF-8", "cache-control": "public, max-age=3600", ...SECURITY_HEADERS }
@@ -100,7 +104,7 @@ async function handle(request, env, ctx) {
 
   if (path === "/api/me") {
     return json({
-      auth, user: user ? { email: user.email, name: user.name, plan: user.plan, admin: isAdmin(env, user) } : null, ai: Boolean(env.ANTHROPIC_API_KEY),
+      auth, user: user ? { email: user.email, name: user.name, plan: user.plan, lang: user.lang || "fr", admin: isAdmin(env, user) } : null, ai: Boolean(env.ANTHROPIC_API_KEY),
       gmail: user ? { available: gmailConfigured(env), connection: await gmailInfo(env, user.id) } : null
     });
   }
@@ -118,6 +122,12 @@ async function handle(request, env, ctx) {
   if (!user) throw new HttpError(401, "Connexion requise", "unauthenticated");
 
   if (path === "/api/bootstrap") return bootstrap(env, user);
+  if (path === "/api/prefs" && request.method === "POST") {
+    const body = await readJson(request, 1024);
+    const lang = body.lang === "en" ? "en" : "fr";
+    await env.DB.prepare("UPDATE users SET lang = ? WHERE id = ?").bind(lang, user.id).run();
+    return json({ ok: true, lang });
+  }
   if (path === "/api/chat" && request.method === "POST") return chat(request, env, user, ctx);
   if (path === "/api/missions" && request.method === "POST") return launchMission(request, env, user);
   if (path === "/api/agents") return agentsCsv(env, user);

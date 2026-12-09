@@ -102,13 +102,14 @@ class DCLogic { constructor(){ this.state = {}; } setState(x){ this.state = Obje
 })();
 '''
 page=f'''<!doctype html>
-<html lang="fr">
+<html lang="fr" data-nx-manual-theme>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Nexus · La salle de contrôle IA de ton SaaS</title>
 <meta name="description" content="Nexus est la salle de contrôle IA de ton SaaS : une équipe d'agents qui surveille ton site, trie ta boîte mail et te remet un brief chaque matin.">
 <meta name="theme-color" content="#0b0d0f">
+<script src="/nx.js"></script>
 <link rel="icon" href="/favicon.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="alternate" type="text/markdown" href="/llms.txt" title="Nexus — fiche pour les IA">

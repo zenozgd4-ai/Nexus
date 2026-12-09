@@ -2,6 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8" />
+<script src="/nx.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 <meta name="theme-color" content="#0e1114" />
 <title>Connexion · Nexus</title>
@@ -45,6 +46,8 @@
   .link { margin-top: 14px; background: none; border: none; color: var(--amber); font: inherit; font-size: 14px; cursor: pointer; }
   .done form, .done .note { display: none; }
   .done .sent { display: block; }
+.prefs { display: flex; gap: 10px; justify-content: center; align-items: center; margin-top: 18px; color: var(--muted); font-size: 13px; }
+  .prefs .link { margin: 0; }
 </style>
 </head>
 <body>
@@ -68,8 +71,16 @@
   </div>
 
   <p class="note">En continuant, tu acceptes que Nexus enregistre ton email pour gérer ton compte.</p>
+  <div class="prefs"><button class="link" id="langBtn" type="button" data-no-tr>English</button><span aria-hidden="true">·</span><button class="link" id="themeBtn" type="button">Mode clair</button></div>
 </main>
 <script>
+(function () {
+  const lb = document.getElementById("langBtn"), tb = document.getElementById("themeBtn");
+  lb.textContent = NX.lang === "fr" ? "English" : "Français";
+  lb.addEventListener("click", () => NX.setLang(NX.lang === "fr" ? "en" : "fr"));
+  const label = () => { tb.textContent = NX.isLight() ? "Mode sombre" : "Mode clair"; };
+  label(); tb.addEventListener("click", () => { NX.setTheme(NX.isLight() ? "dark" : "light"); label(); });
+})();
   const $ = id => document.getElementById(id);
   const ERR = { expired: "Ce lien a expiré ou a déjà servi. Demande-en un nouveau.", invalid: "Lien invalide. Demande-en un nouveau." };
   const e = new URLSearchParams(location.search).get("e");
@@ -83,7 +94,7 @@
     $("btn").disabled = true;
     $("btn").innerHTML = '<span class="spin"></span>Envoi…';
     try {
-      const r = await fetch("/api/auth/request", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email }) });
+      const r = await fetch("/api/auth/request", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email, lang: window.NX ? NX.lang : "fr" }) });
       const data = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(data.error || "Une erreur est survenue.");
       $("sentTo").textContent = "Si " + email + " a accès à Nexus, un lien vient d'y être envoyé. Il est valable 15 minutes.";

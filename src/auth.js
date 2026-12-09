@@ -21,7 +21,7 @@ export async function getUser(request, env) {
   const sid = getCookie(request, SESSION_COOKIE);
   if (!sid) return null;
   const row = await env.DB.prepare(
-    `SELECT u.id, u.email, u.name, u.plan FROM sessions s JOIN users u ON u.id = s.user_id
+    `SELECT u.id, u.email, u.name, u.plan, u.lang FROM sessions s JOIN users u ON u.id = s.user_id
      WHERE s.id_hash = ? AND s.expires_at > ?`
   ).bind(await sha256(sid), now()).first();
   return row || null;
@@ -31,15 +31,15 @@ function appUrl(request, env) {
   return (env.APP_URL || new URL(request.url).origin).replace(/\/$/, "");
 }
 
-function emailHtml(link) {
+function emailHtml(link, en) {
   return `<!doctype html><html><body style="margin:0;background:#0e1114;font-family:-apple-system,Segoe UI,Roboto,sans-serif;color:#e8ecf0">
   <table width="100%" cellpadding="0" cellspacing="0" style="padding:40px 16px"><tr><td align="center">
     <table width="100%" style="max-width:440px;background:#14181d;border:1px solid #232a32;border-radius:16px;padding:32px">
       <tr><td style="font-size:13px;letter-spacing:.24em;font-weight:700;color:#e09f5a">NEXUS</td></tr>
-      <tr><td style="padding-top:18px;font-size:20px;font-weight:600">Ton lien de connexion</td></tr>
-      <tr><td style="padding-top:10px;font-size:14px;line-height:1.55;color:#9aa6b2">Touche le bouton pour te connecter à Nexus. Le lien est valable ${LINK_MINUTES} minutes et ne fonctionne qu'une fois.</td></tr>
-      <tr><td style="padding-top:24px"><a href="${link}" style="display:inline-block;background:#e09f5a;color:#1a1208;text-decoration:none;font-weight:600;font-size:15px;padding:12px 22px;border-radius:12px">Se connecter</a></td></tr>
-      <tr><td style="padding-top:24px;font-size:12px;line-height:1.5;color:#6b7785">Si tu n'as pas demandé ce lien, ignore simplement cet email.</td></tr>
+      <tr><td style="padding-top:18px;font-size:20px;font-weight:600">${en ? "Your sign-in link" : "Ton lien de connexion"}</td></tr>
+      <tr><td style="padding-top:10px;font-size:14px;line-height:1.55;color:#9aa6b2">${en ? `Tap the button to sign in to Nexus. The link is valid for ${LINK_MINUTES} minutes and works only once.` : `Touche le bouton pour te connecter à Nexus. Le lien est valable ${LINK_MINUTES} minutes et ne fonctionne qu'une fois.`}</td></tr>
+      <tr><td style="padding-top:24px"><a href="${link}" style="display:inline-block;background:#e09f5a;color:#1a1208;text-decoration:none;font-weight:600;font-size:15px;padding:12px 22px;border-radius:12px">${en ? "Sign in" : "Se connecter"}</a></td></tr>
+      <tr><td style="padding-top:24px;font-size:12px;line-height:1.5;color:#6b7785">${en ? "If you didn't request this link, just ignore this email." : "Si tu n'as pas demandé ce lien, ignore simplement cet email."}</td></tr>
     </table>
   </td></tr></table></body></html>`;
 }
@@ -48,6 +48,7 @@ function emailHtml(link) {
 export async function requestLink(request, env) {
   const body = await readJson(request, 4096);
   const email = String(body.email || "").trim().toLowerCase();
+  const en = body.lang === "en";
   if (!isEmail(email)) throw new HttpError(400, "Adresse email invalide");
 
   // Même réponse que l'adresse soit autorisée ou non : on ne révèle pas qui a accès
@@ -71,9 +72,9 @@ export async function requestLink(request, env) {
     body: JSON.stringify({
       from: env.EMAIL_FROM || "Nexus <connexion@oncontrol.app>",
       to: [email],
-      subject: "Ton lien de connexion à Nexus",
-      html: emailHtml(link),
-      text: `Connecte-toi à Nexus (lien valable ${LINK_MINUTES} minutes) : ${link}`
+      subject: en ? "Your Nexus sign-in link" : "Ton lien de connexion à Nexus",
+      html: emailHtml(link, en),
+      text: en ? `Sign in to Nexus (link valid for ${LINK_MINUTES} minutes): ${link}` : `Connecte-toi à Nexus (lien valable ${LINK_MINUTES} minutes) : ${link}`
     })
   });
   if (!res.ok) {

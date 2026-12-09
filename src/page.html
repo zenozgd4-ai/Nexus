@@ -2,6 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8" />
+<script src="/nx.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
 <title>Nexus · Carte des agents</title>
 <link rel="icon" type="image/png" href="/favicon.png" />
@@ -1657,7 +1658,7 @@ function nexusDefaults(a) {
   return {
     s: {
       goal: { mission: a.mission || "", success: has("surveill", "panne") ? "Alerte en moins de 2 min, zéro fausse alerte" : "Rapport clair et à l'heure, sans erreur" },
-      context: { business: "", refs: "", rules: write ? "Toujours demander avant d'envoyer, payer ou supprimer." : "Ne jamais modifier de données : lecture seule." },
+      context: { business: "", refs: "", rules: (window.NX ? NX.t : x => x)(write ? "Toujours demander avant d'envoyer, payer ou supprimer." : "Ne jamais modifier de données : lecture seule.") },
       tools,
       autonomy: { level: write ? 2 : 1, approvals: write ? SENSITIVE.slice(0, 3) : SENSITIVE.slice() },
       schedule: { type: permanent ? "Permanent" : "Temporaire", freq, time: "08:00", end: permanent ? "" : "Quand la mission est terminée", triggers },

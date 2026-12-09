@@ -2,6 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8" />
+<script src="/nx.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
 <meta name="theme-color" content="#0e1114" />
 <title>Nexus</title>
@@ -487,6 +488,14 @@
     <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
     <span class="txt">Déconnecter Gmail</span>
   </button>
+  <button class="menu-item" data-act="lang">
+    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>
+    <span class="txt">Langue<span class="sub" id="langSub" data-no-tr>Français</span></span>
+  </button>
+  <button class="menu-item" data-act="theme">
+    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg>
+    <span class="txt">Thème<span class="sub" id="themeSub">Sombre</span></span>
+  </button>
   <button class="menu-item danger" data-act="logout">
     <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>
     <span class="txt">Se déconnecter</span>
@@ -615,7 +624,7 @@ requestAnimationFrame(updateEdgeFades);
 })();
 $("suggestions").addEventListener("click", e => {
   const b = e.target.closest(".suggestion");
-  if (b) send(SUGGESTIONS[+b.dataset.i].t);
+  if (b) send(NX.t(SUGGESTIONS[+b.dataset.i].t));
 });
 
 // ---------- Barre latérale ----------
@@ -1074,6 +1083,13 @@ async function api(path, opts = {}) {
   return data;
 }
 
+function renderPrefs() {
+  const L = NX.labels();
+  $("langSub").textContent = NX.lang === "en" ? "English" : "Français";
+  $("themeSub").textContent = L[NX.themePref] || L.dark;
+}
+renderPrefs();
+
 async function loadAccount() {
   let me;
   try { me = await (await fetch("/api/me", { cache: "no-store" })).json(); } catch (_) { return; }
@@ -1087,6 +1103,8 @@ async function loadAccount() {
   $("acctEmail").textContent = me.user.email;
   renderGmail(me.gmail);
   $("sideCostBtn").hidden = !me.user.admin;
+  // La langue choisie sert aussi aux emails d'alerte et aux résumés
+  if (me.user.lang !== NX.lang) api("/api/prefs", { method: "POST", body: { lang: NX.lang } }).catch(() => {});
   await refreshData();
 }
 
@@ -1145,6 +1163,15 @@ $("acctMenu").addEventListener("click", async e => {
     if (state.gmail && state.gmail.connection && state.gmail.connection.status !== "expired") { toast("Gmail est connecté : " + (state.gmail.connection.account || "")); return; }
     location.href = "/auth/google/start"; return;
   }
+  if (b.dataset.act === "lang") {
+    const next = NX.lang === "fr" ? "en" : "fr";
+    if (state.live) { try { await api("/api/prefs", { method: "POST", body: { lang: next } }); } catch (_) {} }
+    NX.setLang(next); return;
+  }
+  if (b.dataset.act === "theme") {
+    const order = ["dark", "light", "system"], next = order[(order.indexOf(NX.themePref) + 1) % 3];
+    NX.setTheme(next); renderPrefs(); return;
+  }
   if (b.dataset.act === "gmail-off") {
     try { await api("/api/connections/gmail", { method: "DELETE" }); } catch (_) {}
     renderGmail({ available: true, connection: null });
@@ -1157,6 +1184,7 @@ $("acctMenu").addEventListener("click", async e => {
 
 // Lecture du flux SSE renvoyé par /api/chat
 async function streamChat(body, onEvent, signal) {
+  body = Object.assign({ lang: NX.lang }, body);
   const r = await fetch("/api/chat", {
     method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), signal
   });

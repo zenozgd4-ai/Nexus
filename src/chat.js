@@ -17,7 +17,7 @@ const PROPOSE_TEAM_TOOL = {
   input_schema: {
     type: "object",
     properties: {
-      mission_name: { type: "string", description: "Nom court de la mission (2 à 5 mots), en français" },
+      mission_name: { type: "string", description: "Nom court de la mission (2 à 5 mots), dans la langue de l'utilisateur" },
       permanent: { type: "boolean", description: "true si la mission tourne en continu, false si elle a une fin" },
       duration: { type: "string", description: "Pour une mission temporaire : durée courte, par ex. « 48 h » ou « 2 semaines »" },
       project: { type: "string", description: "Produit ou projet concerné, s'il est connu" },
@@ -76,13 +76,15 @@ Ce que les agents savent déjà faire pour de vrai (champ check de l'outil) :
 - gmail_triage, gmail_urgent, gmail_drafts, gmail_digest : travailler sur la boîte Gmail (classer avec des étiquettes, signaler les urgences, préparer des brouillons que l'utilisateur relit et envoie lui-même, résumé quotidien). Nexus n'envoie jamais d'email depuis la boîte de l'utilisateur.
 Les alertes partent par email à l'adresse du compte. Stripe, GitHub et Cloudflare ne sont pas encore connectés : les agents qui en dépendent restent en attente ; dis-le honnêtement.`;
 
-function systemPrompt({ user, mode, maxAutonomy, agents, gmail }) {
+function systemPrompt({ user, mode, maxAutonomy, agents, gmail, lang }) {
   const team = agents.length
     ? agents.map(a => `- ${a.code} ${a.name} (${a.project}) : ${a.mission} — ${AUTONOMY[a.autonomy] || ""}`).join("\n")
     : "Aucun agent pour l'instant.";
   return [
     { type: "text", text: STATIC_PROMPT, cache_control: { type: "ephemeral" } },
-    { type: "text", text: `Autonomie maximum : « ${AUTONOMY[maxAutonomy]} » (niveau ${maxAutonomy}).
+    { type: "text", text: (lang === "en"
+      ? "Langue de l'interface : anglais. Réponds en anglais, et écris en anglais les noms de mission, les noms d'agents et leurs tâches.\n"
+      : "") + `Autonomie maximum : « ${AUTONOMY[maxAutonomy]} » (niveau ${maxAutonomy}).
 Gmail : ${gmail ? (gmail.status === "expired" ? `connecté (${gmail.account}) mais l'accès a expiré, l'utilisateur doit le reconnecter depuis le menu de son compte` : `connecté (${gmail.account})`) : "pas encore connecté ; l'utilisateur le connecte depuis le menu de son compte (en bas à gauche), les agents Gmail démarrent ensuite tout seuls"}.
 Mode actuel : ${mode === "Question" ? "Question — réponds sans proposer d'équipe, sauf si l'utilisateur le demande explicitement" : "Mission — propose une équipe dès que la demande s'y prête"}.
 
@@ -137,6 +139,7 @@ export async function chat(request, env, user, ctx) {
   if (!text) throw new HttpError(400, "Message vide");
   if (!env.ANTHROPIC_API_KEY) throw new HttpError(503, "La clé IA n'est pas encore configurée.", "no_ai_key");
   const mode = body.mode === "Question" ? "Question" : "Mission";
+  const lang = body.lang === "en" ? "en" : "fr";
   const maxAutonomy = Math.max(0, Math.min(3, parseInt(body.autonomy, 10) || 1));
 
   // Limite quotidienne pour maîtriser le coût
@@ -203,7 +206,7 @@ export async function chat(request, env, user, ctx) {
       model,
       max_tokens: 1500,
       stream: true,
-      system: systemPrompt({ user, mode, maxAutonomy, agents, gmail: await gmailInfo(env, user.id).catch(() => null) }),
+      system: systemPrompt({ user, mode, maxAutonomy, agents, lang, gmail: await gmailInfo(env, user.id).catch(() => null) }),
       tools: [PROPOSE_TEAM_TOOL],
       tool_choice: { type: "auto" },
       messages

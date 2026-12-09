@@ -10,7 +10,7 @@ Nexus is an AI control room for SaaS founders. Describe a mission in one sentenc
 - **Drafts**: replies are prepared as Gmail drafts and never sent. Nexus never sends from your inbox and never deletes anything.
 - **Morning brief**: one email at 08:00 with site status, night incidents and emails awaiting your reply.
 - **Autonomy**: each agent observes, suggests or acts, within the limits you set.
-- **Pricing**: Veille €19, Garde €49, Quartier général €129 per month, no commitment.
+- **Pricing**: Watch €19, Guard €49, Headquarters €129 per month, no commitment.
 - **Privacy**: only sender, subject and a short summary of recent emails are kept, 7 days at most; Google tokens are encrypted and revocable.
 
 ## Français

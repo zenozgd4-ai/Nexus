@@ -107,12 +107,13 @@ async function timedFetch(url, readBody) {
     return { ok: res.status < 400, status: res.status, ms: Date.now() - t0, bytes };
   } catch (e) {
     const timeout = e && (e.name === "TimeoutError" || e.name === "AbortError");
-    return { ok: false, status: 0, ms: Date.now() - t0, error: timeout ? "pas de réponse en 10 s" : "connexion impossible" };
+    return { ok: false, status: 0, ms: Date.now() - t0, error: timeout ? "timeout" : "conn" };
   }
 }
 
 const host = url => { try { return new URL(url).host; } catch (_) { return url; } };
-const why = r => r.status ? `erreur ${r.status}` : r.error;
+const why = (r, en) => r.status ? `${en ? "error" : "erreur"} ${r.status}`
+  : r.error === "timeout" ? (en ? "no response within 10 s" : "pas de réponse en 10 s") : (en ? "connection failed" : "connexion impossible");
 
 async function sslExpiry(url) {
   const h = host(url);
@@ -129,7 +130,7 @@ async function sslExpiry(url) {
 }
 
 // ---------- Emails ----------
-async function sendEmail(env, to, subject, lines) {
+async function sendEmail(env, to, subject, lines, en = false) {
   if (!env.RESEND_API_KEY) return false;
   const body = lines.map(l => `<p style="margin:0 0 10px;font-size:14px;line-height:1.55;color:#c9d1da">${l}</p>`).join("");
   const html = `<!doctype html><html><body style="margin:0;background:#0e1114;font-family:-apple-system,Segoe UI,Roboto,sans-serif">
@@ -138,7 +139,7 @@ async function sendEmail(env, to, subject, lines) {
   <tr><td style="font-size:12px;letter-spacing:.24em;font-weight:700;color:#e09f5a;padding-bottom:14px">NEXUS</td></tr>
   <tr><td style="font-size:18px;font-weight:600;color:#e8ecf0;padding-bottom:14px">${subject}</td></tr>
   <tr><td>${body}</td></tr>
-  <tr><td style="padding-top:12px;font-size:12px;color:#6b7785">Envoyé par tes agents Nexus. Tu peux régler les alertes dans l'onglet Personnaliser de chaque agent.</td></tr>
+  <tr><td style="padding-top:12px;font-size:12px;color:#6b7785">${en ? "Sent by your Nexus agents. You can adjust alerts in each agent's Customize tab." : "Envoyé par tes agents Nexus. Tu peux régler les alertes dans l'onglet Personnaliser de chaque agent."}</td></tr>
   </table></td></tr></table></body></html>`;
   try {
     const res = await fetch((env.RESEND_BASE_URL || "https://api.resend.com") + "/emails", {
@@ -162,11 +163,14 @@ export async function runAgent(env, a, t = now(), force = false) {
   if (!spec || spec.type === "manual" || spec.type === "gmail") spec = inferSpec(a, a.mission_name);
   if (refUrl && spec.url && spec.type !== "report" && spec.type !== "manual") spec.url = refUrl;
 
+  const en = a.lang === "en", L = (fr, e) => en ? e : fr;
+  const mail = (subject, lines) => sendEmail(env, a.email, subject, lines, en);
+  const dateFmt = (x, opt) => new Date(x).toLocaleDateString(en ? "en-GB" : "fr-FR", { ...opt, timeZone: TZ });
   let state = {};
   try { state = a.state ? JSON.parse(a.state) : {}; } catch (_) {}
   const every = intervalMin(spec, settings);
   let status = "En cours", situation = "", ok = true, alert = false, latency = null, nextAt = t + every * MIN;
-  let nextLabel = every >= 1440 ? "Chaque jour" : every >= 60 ? `Toutes les ${Math.round(every / 60)} h` : `Toutes les ${every} min`;
+  let nextLabel = every >= 1440 ? L("Chaque jour", "Every day") : every >= 60 ? L(`Toutes les ${Math.round(every / 60)} h`, `Every ${Math.round(every / 60)} h`) : L(`Toutes les ${every} min`, `Every ${every} min`);
   const site = spec.url ? host(spec.url) : "";
   let showNext = spec.type !== "manual" && spec.type !== "report";
 
@@ -174,27 +178,27 @@ export async function runAgent(env, a, t = now(), force = false) {
     const r = await timedFetch(spec.url, false);
     latency = r.ms;
     if (r.ok) {
-      situation = `${spec.type === "page" ? "Page accessible" : "En ligne"} · ${r.ms} ms`;
+      situation = `${spec.type === "page" ? L("Page accessible", "Page reachable") : L("En ligne", "Online")} · ${r.ms} ms`;
       if (state.down) {
         const mins = Math.max(1, Math.round((t - state.downSince) / MIN));
-        alert = await sendEmail(env, a.email, `${site} est de nouveau en ligne`, [
-          `<b>${a.name}</b> (${a.code}) : ${site} répond à nouveau normalement (${r.ms} ms).`,
-          `Interruption d'environ ${mins} min, depuis ${hhmm(state.downSince)}.`]);
-        situation += ` · rétabli après ${mins} min`;
+        alert = await mail(L(`${site} est de nouveau en ligne`, `${site} is back online`), [
+          L(`<b>${a.name}</b> (${a.code}) : ${site} répond à nouveau normalement (${r.ms} ms).`, `<b>${a.name}</b> (${a.code}): ${site} is responding normally again (${r.ms} ms).`),
+          L(`Interruption d'environ ${mins} min, depuis ${hhmm(state.downSince)}.`, `Outage of about ${mins} min, since ${hhmm(state.downSince)}.`)]);
+        situation += L(` · rétabli après ${mins} min`, ` · back after ${mins} min`);
       }
       state = { ...state, down: false, fails: 0, downSince: null };
     } else {
       ok = false;
       state.fails = (state.fails || 0) + 1;
       status = state.fails >= 2 ? "Alerte" : "En cours";
-      situation = state.fails >= 2 ? `Hors ligne · ${why(r)}` : `Échec ponctuel (${why(r)}), nouvelle vérification dans 2 min`;
+      situation = state.fails >= 2 ? L(`Hors ligne · ${why(r)}`, `Offline · ${why(r, true)}`) : L(`Échec ponctuel (${why(r)}), nouvelle vérification dans 2 min`, `One-off failure (${why(r, true)}), checking again in 2 min`);
       if (state.fails >= 2 && !state.down) {
         state.down = true; state.downSince = t;
-        alert = await sendEmail(env, a.email, `${site} ne répond plus`, [
-          `<b>${a.name}</b> (${a.code}) n'arrive pas à joindre <b>${spec.url}</b> : ${why(r)}.`,
-          `Deux vérifications d'affilée ont échoué (${hhmm(t)}). Je te préviens dès que le site revient.`]);
+        alert = await mail(L(`${site} ne répond plus`, `${site} is not responding`), [
+          L(`<b>${a.name}</b> (${a.code}) n'arrive pas à joindre <b>${spec.url}</b> : ${why(r)}.`, `<b>${a.name}</b> (${a.code}) can't reach <b>${spec.url}</b>: ${why(r, true)}.`),
+          L(`Deux vérifications d'affilée ont échoué (${hhmm(t)}). Je te préviens dès que le site revient.`, `Two checks in a row failed (${hhmm(t)}). I'll let you know as soon as the site is back.`)]);
       } else if (state.down) {
-        situation = `Hors ligne depuis ${hhmm(state.downSince)} · ${why(r)}`;
+        situation = L(`Hors ligne depuis ${hhmm(state.downSince)} · ${why(r)}`, `Offline since ${hhmm(state.downSince)} · ${why(r, true)}`);
       }
       nextAt = t + 2 * MIN;
     }
@@ -202,54 +206,54 @@ export async function runAgent(env, a, t = now(), force = false) {
     const r = await timedFetch(spec.url, true);
     latency = r.ms;
     if (!r.ok) {
-      ok = false; situation = `Mesure impossible · ${why(r)}`;
+      ok = false; situation = L(`Mesure impossible · ${why(r)}`, `Measurement failed · ${why(r, true)}`);
     } else {
       const samples = [...(state.samples || []), r.ms].slice(-12);
       const avg = Math.round(samples.reduce((s, x) => s + x, 0) / samples.length);
       state.samples = samples;
       state.slow = r.ms > SLOW_MS ? (state.slow || 0) + 1 : 0;
-      situation = `Chargement ${r.ms} ms · moyenne ${avg} ms · ${Math.round(r.bytes / 1024)} Ko`;
+      situation = L(`Chargement ${r.ms} ms · moyenne ${avg} ms · ${Math.round(r.bytes / 1024)} Ko`, `Load ${r.ms} ms · average ${avg} ms · ${Math.round(r.bytes / 1024)} KB`);
       if (state.slow >= 3) {
         status = "Alerte"; ok = false;
         if (!state.slowAlerted) {
           state.slowAlerted = true;
-          alert = await sendEmail(env, a.email, `${site} ralentit`, [
-            `<b>${a.name}</b> (${a.code}) : 3 mesures d'affilée au-dessus de ${SLOW_MS / 1000} s (dernière : ${r.ms} ms).`,
-            `Moyenne récente : ${avg} ms.`]);
+          alert = await mail(L(`${site} ralentit`, `${site} is slowing down`), [
+            L(`<b>${a.name}</b> (${a.code}) : 3 mesures d'affilée au-dessus de ${SLOW_MS / 1000} s (dernière : ${r.ms} ms).`, `<b>${a.name}</b> (${a.code}): 3 measurements in a row above ${SLOW_MS / 1000} s (latest: ${r.ms} ms).`),
+            L(`Moyenne récente : ${avg} ms.`, `Recent average: ${avg} ms.`)]);
         }
       } else if (state.slow === 0 && state.slowAlerted) {
         state.slowAlerted = false;
-        alert = await sendEmail(env, a.email, `${site} est de nouveau rapide`, [`<b>${a.name}</b> (${a.code}) : temps de chargement revenu à ${r.ms} ms.`]);
+        alert = await mail(L(`${site} est de nouveau rapide`, `${site} is fast again`), [L(`<b>${a.name}</b> (${a.code}) : temps de chargement revenu à ${r.ms} ms.`, `<b>${a.name}</b> (${a.code}): load time back to ${r.ms} ms.`)]);
       }
     }
   } else if (spec.type === "ssl") {
     const exp = await sslExpiry(spec.url);
     if (exp) {
       const days = Math.floor((exp - t) / 86400_000);
-      const date = new Date(exp).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: TZ });
-      situation = `Certificat valide jusqu'au ${date} (${days} j)`;
+      const date = dateFmt(exp, { day: "numeric", month: "long", year: "numeric" });
+      situation = L(`Certificat valide jusqu'au ${date} (${days} j)`, `Certificate valid until ${date} (${days} d)`);
       if (days <= 30) {
         status = "Alerte"; ok = false;
         const step = days <= 7 ? 7 : days <= 14 ? 14 : 30;
         if (state.warned !== step) {
           state.warned = step;
-          alert = await sendEmail(env, a.email, `Certificat de ${site} : ${days} jours restants`, [
-            `<b>${a.name}</b> (${a.code}) : le certificat HTTPS de ${site} expire le <b>${date}</b>.`,
-            `Vérifie que le renouvellement automatique est actif chez ton hébergeur.`]);
+          alert = await mail(L(`Certificat de ${site} : ${days} jours restants`, `${site} certificate: ${days} days left`), [
+            L(`<b>${a.name}</b> (${a.code}) : le certificat HTTPS de ${site} expire le <b>${date}</b>.`, `<b>${a.name}</b> (${a.code}): the HTTPS certificate of ${site} expires on <b>${date}</b>.`),
+            L(`Vérifie que le renouvellement automatique est actif chez ton hébergeur.`, `Check that automatic renewal is enabled at your host.`)]);
         }
       } else state.warned = null;
     } else {
       const r = await timedFetch(spec.url, false);
       ok = r.ok;
-      situation = r.ok ? "HTTPS fonctionne · date d'expiration indisponible pour l'instant" : `HTTPS en échec · ${why(r)}`;
+      situation = r.ok ? L("HTTPS fonctionne · date d'expiration indisponible pour l'instant", "HTTPS works · expiry date unavailable for now") : L(`HTTPS en échec · ${why(r)}`, `HTTPS failing · ${why(r, true)}`);
       if (!r.ok) status = "Alerte";
       nextAt = t + 6 * 60 * MIN;
     }
   } else if (spec.type === "report") {
     const time = (settings && settings.schedule && settings.schedule.time) || spec.time || "08:00";
-    nextLabel = `Chaque jour à ${time}`;
+    nextLabel = L(`Chaque jour à ${time}`, `Every day at ${time}`);
     if (!force && !state.lastReport && !a.next_run_at) {
-      situation = `Premier résumé prévu à ${time}`; // premier passage : on planifie sans envoyer
+      situation = L(`Premier résumé prévu à ${time}`, `First summary scheduled at ${time}`); // premier passage : on planifie sans envoyer
     } else if (!force && state.lastReport && t - state.lastReport < 20 * 60 * MIN) {
       situation = a.situation; // pas encore l'heure
     } else {
@@ -261,32 +265,32 @@ export async function runAgent(env, a, t = now(), force = false) {
          WHERE r.user_id = ? AND r.alert = 1 AND r.created_at > ? ORDER BY r.created_at`
       ).bind(a.user_id, t - 86400_000).all()).results;
       const lines = [
-        incidents.length ? `<b>${incidents.length} alerte${incidents.length > 1 ? "s" : ""} ces dernières 24 h :</b><br>` +
-          incidents.map(i => `${hhmm(i.created_at)} · ${i.code} · ${i.summary}`).join("<br>") : "<b>Aucune alerte ces dernières 24 h.</b>",
-        "<b>État de tes agents :</b><br>" + team.map(g => `${g.code} ${g.name} — ${g.status} · ${g.situation}`).join("<br>")
+        incidents.length ? L(`<b>${incidents.length} alerte${incidents.length > 1 ? "s" : ""} ces dernières 24 h :</b><br>`, `<b>${incidents.length} alert${incidents.length > 1 ? "s" : ""} in the last 24 h:</b><br>`) +
+          incidents.map(i => `${hhmm(i.created_at)} · ${i.code} · ${i.summary}`).join("<br>") : L("<b>Aucune alerte ces dernières 24 h.</b>", "<b>No alerts in the last 24 h.</b>"),
+        L("<b>État de tes agents :</b><br>", "<b>Your agents' status:</b><br>") + team.map(g => `${g.code} ${g.name} — ${en ? (STATUS_EN[g.status] || g.status) : g.status} · ${g.situation}`).join("<br>")
       ];
-      const mail = await mailSummary(env, a.user_id, t).catch(() => null);
-      if (mail) lines.splice(1, 0, mail);
-      alert = await sendEmail(env, a.email, `Ton résumé du ${new Date(t).toLocaleDateString("fr-FR", { day: "numeric", month: "long", timeZone: TZ })}`, lines);
+      const inbox = await mailSummary(env, a.user_id, t, en).catch(() => null);
+      if (inbox) lines.splice(1, 0, inbox);
+      alert = await mail(L(`Ton résumé du ${dateFmt(t, { day: "numeric", month: "long" })}`, `Your summary for ${dateFmt(t, { day: "numeric", month: "long" })}`), lines);
       state.lastReport = t;
-      situation = alert ? `Résumé envoyé à ${hhmm(t)} · ${incidents.length} alerte(s) sur 24 h` : "Résumé prêt mais l'email n'a pas pu partir";
+      situation = alert ? L(`Résumé envoyé à ${hhmm(t)} · ${incidents.length} alerte(s) sur 24 h`, `Summary sent at ${hhmm(t)} · ${incidents.length} alert(s) in 24 h`) : L("Résumé prêt mais l'email n'a pas pu partir", "Summary ready but the email couldn't be sent");
       ok = alert;
     }
     nextAt = nextDaily(time, t);
   } else if (spec.type.startsWith("gmail_")) {
-    const r = await runGmailAgent(env, a, spec, settings, state, t, force, sendEmail, nextDaily);
+    const r = await runGmailAgent(env, a, spec, settings, state, t, force, (e, to, subj, lines) => sendEmail(e, to, subj, lines, en), nextDaily);
     status = r.status; situation = r.situation || ""; ok = r.ok !== false; alert = !!r.alert;
     if (r.nextAt) nextAt = r.nextAt;
     if (r.nextLabel) { nextLabel = r.nextLabel; showNext = false; }
-    if (r.waiting) { nextLabel = "Après connexion Gmail"; nextAt = t + 6 * 60 * MIN; showNext = false; }
+    if (r.waiting) { nextLabel = L("Après connexion Gmail", "After connecting Gmail"); nextAt = t + 6 * 60 * MIN; showNext = false; }
   } else {
     status = "En attente";
-    situation = `Prêt, en attente de ${spec.needs || "un outil connecté"}`;
-    nextLabel = "Après connexion";
+    situation = L(`Prêt, en attente de ${spec.needs || "un outil connecté"}`, `Ready, waiting for ${NEEDS_EN[spec.needs] || spec.needs || "a connected tool"}`);
+    nextLabel = L("Après connexion", "After connecting");
     nextAt = t + 6 * 60 * MIN;
   }
 
-  if (showNext) nextLabel += ` · prochain ${hhmm(nextAt)}`;
+  if (showNext) nextLabel += L(` · prochain ${hhmm(nextAt)}`, ` · next ${hhmm(nextAt)}`);
 
   await env.DB.batch([
     env.DB.prepare(
@@ -299,7 +303,9 @@ export async function runAgent(env, a, t = now(), force = false) {
   return { code: a.code, type: spec.type, status, situation, next: nextLabel };
 }
 
-const AGENT_SELECT = `SELECT a.*, u.email, m.name AS mission_name
+const STATUS_EN = { "En cours": "Running", "Alerte": "Alert", "En attente": "Waiting", "Pause": "Paused", "Terminé": "Done" };
+const NEEDS_EN = { "l'adresse du site (à ajouter dans Personnaliser → Contexte)": "the site address (add it in Customize → Context)" };
+const AGENT_SELECT = `SELECT a.*, u.email, u.lang, m.name AS mission_name
   FROM agents a JOIN users u ON u.id = a.user_id LEFT JOIN missions m ON m.id = a.mission_id`;
 
 // Déclencheur Cron : exécute les agents dont le passage est dû
