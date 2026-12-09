@@ -7,10 +7,12 @@ script=re.search(r'<script type="text/x-dc"[^>]*>(.*?)</script>',src,re.S).group
 m=re.match(r'(<div class="nx-root"[^>]*>)\s*(<canvas[^>]*></canvas>)(.*)</div>\s*$',body,re.S)
 root_open,canvas,rest=m.group(1),m.group(2),m.group(3)
 canvas=canvas.replace('ref="{{canvasRef}}"','id="nxCanvas"')
-rest=rest.replace('onClick="','data-on-click="').replace('ref="','data-ref="')
+rest=re.sub(r'(?<![\w-])onClick="','data-on-click="',rest)
+rest=re.sub(r'(?<![\w-])ref="','data-ref="',rest)
 rest=rest.replace('/_blob/e6e687c3a9fe7987bb4b23ae06dd3abe','/logo.webp')
 rest=rest.replace('https://nexus.oncontrol.app/login','/login')
 assert '{{' not in canvas
+assert 'hdata-ref' not in rest and rest.count('href="')>=3, 'href broken'
 runtime=r'''
 class DCLogic { constructor(){ this.state = {}; } setState(x){ this.state = Object.assign({}, this.state, x); schedule(); } }
 ''' + script + r'''
