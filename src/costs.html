@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0d0f">
+<title>Coûts · Nexus</title>
+<link rel="icon" href="/favicon.png">
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #0b0d0f; --panel: #14181d; --panel-2: #1a1f26;
+    --border: rgba(255, 255, 255, 0.07); --border-strong: rgba(255, 255, 255, 0.12);
+    --amber: #e09f5a; --amber-bright: #f2b872; --amber-soft: rgba(224, 159, 90, 0.1);
+    --text: #e6eaef; --muted: #8b96a5; --dim: #5d6775;
+    --good: #6fbf8e; --bad: #e5675a;
+    --mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif; }
+  main { max-width: 1080px; margin: 0 auto; padding: 22px 16px 80px; }
+  header { display: flex; align-items: center; gap: 12px; margin-bottom: 22px; }
+  header img { width: 34px; height: 34px; }
+  header h1 { font-size: 20px; margin: 0; font-weight: 650; }
+  header .sub { color: var(--muted); font-size: 12.5px; }
+  .back { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; color: var(--muted); text-decoration: none; font-size: 13px;
+    border: 1px solid var(--border-strong); border-radius: 10px; padding: 7px 11px; }
+  .back:hover { color: var(--text); }
+  h2 { font-size: 13px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); font-weight: 650; margin: 34px 0 12px; }
+  .note { color: var(--dim); font-size: 12px; margin-top: 8px; }
+
+  .tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .tile { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px; }
+  .tile .k { color: var(--muted); font-size: 12px; }
+  .tile .v { font-size: 24px; font-weight: 650; margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .tile .s { color: var(--dim); font-size: 11.5px; margin-top: 2px; }
+  .tile.hero { border-color: var(--border-amber, rgba(224,159,90,.35)); background: linear-gradient(180deg, rgba(224,159,90,.08), var(--panel)); }
+
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 16px; padding: 16px; }
+  .chart { position: relative; }
+  .chart svg { display: block; width: 100%; height: 190px; }
+  .tip { position: absolute; pointer-events: none; background: var(--panel-2); border: 1px solid var(--border-strong); border-radius: 10px;
+    padding: 6px 9px; font-size: 12px; white-space: nowrap; opacity: 0; transform: translate(-50%, -110%); transition: opacity .1s; }
+  .tip b { font-variant-numeric: tabular-nums; }
+
+  .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  th { color: var(--muted); font-weight: 600; font-size: 12px; }
+  td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
+  td .code { font-family: var(--mono); font-size: 11.5px; color: var(--amber); }
+  td .m { color: var(--dim); font-size: 11.5px; }
+  tr.total td { font-weight: 650; border-bottom: none; }
+  .model { display: inline-block; font-size: 11.5px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--border-strong); color: var(--muted); }
+  .model.ai { color: var(--amber-bright); border-color: rgba(224,159,90,.35); background: var(--amber-soft); }
+
+  .routing { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .route { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 12px 14px; }
+  .route .t { font-size: 13px; font-weight: 600; }
+  .route .p { color: var(--dim); font-size: 11.5px; margin-top: 6px; font-family: var(--mono); }
+
+  /* Calculatrice */
+  .calc-global { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 12px; }
+  label.f { display: flex; flex-direction: column; gap: 5px; font-size: 12px; color: var(--muted); }
+  input[type=number] { width: 100%; background: var(--panel-2); border: 1px solid var(--border-strong); color: var(--text); border-radius: 10px;
+    padding: 8px 10px; font: inherit; font-size: 14px; font-variant-numeric: tabular-nums; }
+  input[type=number]:focus { outline: none; border-color: rgba(224,159,90,.5); }
+  .plans { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .plan { background: var(--panel); border: 1px solid var(--border); border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+  .plan.mid { border-color: rgba(224,159,90,.35); }
+  .plan input.name { background: transparent; border: none; color: var(--text); font: inherit; font-size: 17px; font-weight: 650; padding: 0; width: 100%; }
+  .plan .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .res { border-top: 1px solid var(--border); padding-top: 10px; display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+  .res .row { display: flex; justify-content: space-between; color: var(--muted); }
+  .res .row b { color: var(--text); font-variant-numeric: tabular-nums; font-weight: 600; }
+  .res .row.big { font-size: 15px; color: var(--text); margin-top: 4px; }
+  .res .row.big b { font-size: 17px; }
+  .good { color: var(--good) !important; } .bad { color: var(--bad) !important; }
+  .suggest { background: var(--amber-soft); border: 1px solid rgba(224,159,90,.3); border-radius: 10px; padding: 8px 10px; font-size: 12.5px; color: var(--amber-bright); }
+  .tag { font-size: 10.5px; color: var(--dim); margin-left: 4px; }
+
+  @media (max-width: 860px) {
+    .tiles, .routing, .calc-global { grid-template-columns: 1fr 1fr; }
+    .plans { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <img src="/logo.webp" alt="">
+    <div><h1>Coûts</h1><div class="sub" id="sub">Chargement…</div></div>
+    <a class="back" href="/"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m15 18-6-6 6-6"/></svg>Retour</a>
+  </header>
+
+  <div class="tiles">
+    <div class="tile hero"><div class="k">Projection sur 30 jours</div><div class="v" id="tProj">—</div><div class="s">au rythme mesuré</div></div>
+    <div class="tile"><div class="k">Aujourd'hui</div><div class="v" id="tToday">—</div><div class="s" id="tTodayS"></div></div>
+    <div class="tile"><div class="k">Moyenne par jour</div><div class="v" id="tDay">—</div><div class="s" id="tDayS"></div></div>
+    <div class="tile"><div class="k">Total mesuré</div><div class="v" id="tTotal">—</div><div class="s" id="tTotalS"></div></div>
+  </div>
+
+  <h2>Coût par jour</h2>
+  <div class="card chart" id="chart"><svg id="svg" role="img" aria-label="Coût total par jour sur 30 jours"></svg><div class="tip" id="tip"></div></div>
+
+  <h2>Par agent (30 jours)</h2>
+  <div class="card table-wrap">
+    <table>
+      <thead><tr><th>Agent</th><th>Modèle</th><th class="n">Appels IA</th><th class="n">Tokens</th><th class="n">Emails</th><th class="n">Passages</th><th class="n">Coût mesuré</th><th class="n">Par mois</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+  <div class="note">IA : tokens réels renvoyés par l'API Claude, au tarif public. Emails : 0,90 $ / 1 000 (Resend, au-delà de l'inclus). Passages : écritures D1 et temps de calcul Cloudflare.</div>
+
+  <h2>Orchestration des modèles</h2>
+  <div class="routing" id="routing"></div>
+
+  <h2>Calculatrice des plans</h2>
+  <div class="card">
+    <div class="calc-global">
+      <label class="f">Clients payants<input type="number" id="gClients" min="1" value="20"></label>
+      <label class="f">Marge visée (%)<input type="number" id="gMargin" min="0" max="95" value="80"></label>
+      <label class="f">1 $ = … €<input type="number" id="gFx" step="0.01" min="0.5" max="1.5" value="0.92"></label>
+      <label class="f">Frais fixes / mois ($)<input type="number" id="gFixed" min="0" value="25"></label>
+    </div>
+    <div class="note" style="margin:0 0 14px">Frais fixes : Workers Paid 5 $ + Resend Pro 20 $, répartis entre les clients. Stripe : 1,5 % + 0,25 € par paiement (cartes européennes standard) et 0,7 % pour Stripe Billing. Le taux de change est à mettre à jour.</div>
+    <div class="plans" id="plans"></div>
+  </div>
+  <div class="note" id="unitNote"></div>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const usd = (v, d) => "$" + (v < 0.01 && v > 0 ? v.toFixed(4) : v.toFixed(d == null ? 2 : d));
+const eur = v => v.toFixed(2).replace(".", ",") + " €";
+const micro = m => m / 1e6;
+const fmtN = n => n >= 1e6 ? (n / 1e6).toFixed(1) + " M" : n >= 1e3 ? (n / 1e3).toFixed(1) + " k" : String(Math.round(n));
+const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+let R = null;
+
+async function load() {
+  const r = await fetch("/api/costs", { cache: "no-store" });
+  if (r.status === 401) { location.href = "/login"; return; }
+  R = await r.json();
+  const d = Math.max(R.elapsedDays, 1 / 24);
+  $("sub").textContent = `Mesuré sur ${d >= 1 ? Math.round(d) + " jour" + (d >= 2 ? "s" : "") : Math.round(d * 24) + " h"} · mis à jour ${new Date(R.generatedAt).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}`;
+  $("tProj").textContent = usd(micro(R.totals.projectedMonth));
+  $("tToday").textContent = usd(micro(R.totals.today));
+  $("tDay").textContent = usd(micro(R.totals.perDay));
+  $("tTotal").textContent = usd(micro(R.totals.last30));
+  $("tTotalS").textContent = "IA, emails et infrastructure";
+  drawChart();
+  drawRows();
+  drawRouting();
+  setupCalc();
+}
+
+function drawChart() {
+  const svg = $("svg"), tip = $("tip"), data = R.series;
+  const W = svg.clientWidth || 800, H = 190, pad = { l: 44, r: 8, t: 10, b: 22 };
+  const max = Math.max(...data.map(x => x.micros), 1);
+  const nice = (() => { const v = max / 1e6, p = Math.pow(10, Math.floor(Math.log10(v))); return [1, 2, 2.5, 5, 10].map(m => m * p).find(m => m >= v) * 1e6; })();
+  const bw = (W - pad.l - pad.r) / data.length;
+  const y = v => pad.t + (H - pad.t - pad.b) * (1 - v / nice);
+  let s = "";
+  for (let i = 0; i <= 2; i++) {
+    const v = nice * i / 2, yy = y(v);
+    s += `<line x1="${pad.l}" x2="${W - pad.r}" y1="${yy}" y2="${yy}" stroke="rgba(255,255,255,0.06)"/>`;
+    s += `<text x="${pad.l - 6}" y="${yy + 4}" text-anchor="end" fill="#5d6775" font-size="10.5">${usd(v / 1e6)}</text>`;
+  }
+  data.forEach((x, i) => {
+    const h = Math.max(x.micros > 0 ? 2 : 0, H - pad.b - y(x.micros)), bx = pad.l + i * bw + 1, w = Math.max(2, bw - 2);
+    const r = Math.min(4, w / 2, h);
+    if (h > 0) s += `<path d="M${bx},${H - pad.b} V${H - pad.b - h + r} Q${bx},${H - pad.b - h} ${bx + r},${H - pad.b - h} H${bx + w - r} Q${bx + w},${H - pad.b - h} ${bx + w},${H - pad.b - h + r} V${H - pad.b} Z" fill="#e09f5a"/>`;
+    s += `<rect class="hit" data-i="${i}" x="${pad.l + i * bw}" y="${pad.t}" width="${bw}" height="${H - pad.t - pad.b}" fill="transparent"/>`;
+    if (i % 5 === 4 || i === data.length - 1) s += `<text x="${bx + w / 2}" y="${H - 6}" text-anchor="middle" fill="#5d6775" font-size="10.5">${x.day.slice(8)}/${x.day.slice(5, 7)}</text>`;
+  });
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  svg.innerHTML = s;
+  svg.onmousemove = svg.ontouchstart = e => {
+    const t = e.target.closest ? e.target.closest(".hit") : null;
+    if (!t) { tip.style.opacity = 0; return; }
+    const x = data[+t.dataset.i], box = $("chart").getBoundingClientRect(), r = t.getBoundingClientRect();
+    tip.innerHTML = `${x.day.slice(8)}/${x.day.slice(5, 7)} · <b>${usd(micro(x.micros), 4)}</b>`;
+    tip.style.left = (r.left - box.left + r.width / 2) + "px"; tip.style.top = (y(x.micros) + 16) + "px"; tip.style.opacity = 1;
+  };
+  svg.onmouseleave = () => { tip.style.opacity = 0; };
+}
+
+function drawRows() {
+  const mult = 30 / R.measuredDays;
+  const lines = [...R.lines].sort((a, b) => b.total - a.total);
+  const tot = lines.reduce((s, l) => s + l.total, 0);
+  $("rows").innerHTML = lines.map(l => `<tr>
+    <td><span class="code">${esc(l.code)}</span> ${esc(l.name)}<br><span class="m">${esc(l.mission || "")}</span></td>
+    <td><span class="model ${/aucun/i.test(l.model) ? "" : "ai"}">${esc(l.model)}</span></td>
+    <td class="n">${l.calls ? fmtN(l.calls) : "—"}</td>
+    <td class="n">${l.tokensIn + l.tokensOut ? fmtN(l.tokensIn) + " / " + fmtN(l.tokensOut) : "—"}</td>
+    <td class="n">${l.emails || "—"}</td>
+    <td class="n">${l.runs ? fmtN(l.runs) : "—"}</td>
+    <td class="n">${usd(micro(l.total), 4)}</td>
+    <td class="n">${usd(micro(l.total) * mult)}</td></tr>`).join("") +
+    `<tr class="total"><td>Total</td><td></td><td></td><td></td><td></td><td></td><td class="n">${usd(micro(tot), 4)}</td><td class="n">${usd(micro(tot) * mult)}</td></tr>`;
+}
+
+function drawRouting() {
+  $("routing").innerHTML = R.routing.map(r => `<div class="route"><div class="t">${esc(r.task)}</div>
+    <div style="margin-top:6px"><span class="model ${r.price ? "ai" : ""}">${esc(r.model)}</span></div>
+    <div class="p">${r.price ? `${usd(r.price.in)} entrée · ${usd(r.price.out)} sortie / M tokens` : "0 $ d'IA"}</div></div>`).join("");
+}
+
+// ---------- Calculatrice ----------
+const PLANS = [
+  { name: "Starter", price: 19, emails: 30, drafts: 2, chat: 5, sites: 1 },
+  { name: "Pro", price: 49, emails: 150, drafts: 10, chat: 20, sites: 3 },
+  { name: "Scale", price: 129, emails: 600, drafts: 40, chat: 60, sites: 10 }
+];
+function setupCalc() {
+  // Le plan Starter part de ce que tu consommes vraiment
+  const v = R.volumes;
+  if (v.emailsPerDay > 0) PLANS[0].emails = Math.max(PLANS[0].emails, Math.ceil(v.emailsPerDay));
+  $("plans").innerHTML = PLANS.map((p, i) => `<div class="plan ${i === 1 ? "mid" : ""}" data-i="${i}">
+    <input class="name" value="${esc(p.name)}" aria-label="Nom du plan">
+    <label class="f">Prix mensuel (€)<input type="number" data-k="price" min="0" value="${p.price}"></label>
+    <div class="grid">
+      <label class="f">Emails lus / jour<input type="number" data-k="emails" min="0" value="${p.emails}"></label>
+      <label class="f">Brouillons / jour<input type="number" data-k="drafts" min="0" value="${p.drafts}"></label>
+      <label class="f">Messages chat / jour<input type="number" data-k="chat" min="0" value="${p.chat}"></label>
+      <label class="f">Sites surveillés<input type="number" data-k="sites" min="0" value="${p.sites}"></label>
+    </div>
+    <div class="res" id="res${i}"></div></div>`).join("");
+  document.querySelectorAll("#plans input[data-k], .calc-global input").forEach(el => el.addEventListener("input", calc));
+  const u = R.unit, m = R.measured;
+  $("unitNote").innerHTML = `Coûts unitaires utilisés : classement ${usd(u.classify, 5)} par email${m.classify ? "" : " (estimé)"} · brouillon ${usd(u.draft, 4)}${m.draft ? "" : " (estimé)"} · message chat ${usd(u.chat, 4)}${m.chat ? "" : " (estimé)"} · email envoyé ${usd(u.email, 4)}. Les valeurs mesurées remplacent les estimations au fil de l'utilisation.`;
+  calc();
+}
+function calc() {
+  const u = R.unit, fx = +$("gFx").value || 0.92, clients = Math.max(1, +$("gClients").value || 1);
+  const margin = Math.min(95, Math.max(0, +$("gMargin").value || 0)) / 100, fixed = (+$("gFixed").value || 0) / clients;
+  const st = R.stripe;
+  document.querySelectorAll("#plans .plan").forEach(el => {
+    const i = +el.dataset.i, g = k => +el.querySelector(`[data-k=${k}]`).value || 0;
+    const sites = g("sites");
+    // Par site : disponibilité toutes les 2 min, performance 15 min, 2 pages 10 min, SSL 1/jour ≈ 1 104 passages/jour
+    const runsDay = sites * (720 + 96 + 288) + 4 * 96 + 2;
+    const alertsDay = 2 + sites * 0.2;
+    const ai = 30 * (g("emails") * u.classify + g("drafts") * u.draft + g("chat") * u.chat);
+    const ops = 30 * (runsDay * u.run + alertsDay * u.email);
+    const costUsd = ai + ops + fixed;
+    const priceEur = g("price");
+    const stripeEur = priceEur * (st.pct + st.billingPct) / 100 + st.fixedEur;
+    const costEur = costUsd * fx + stripeEur;
+    const marginReal = priceEur > 0 ? (priceEur - costEur) / priceEur : -1;
+    const suggest = (costUsd * fx + st.fixedEur) / Math.max(0.05, 1 - margin - (st.pct + st.billingPct) / 100);
+    $("res" + i).innerHTML = `
+      <div class="row"><span>IA (Claude)</span><b>${eur(ai * fx)}</b></div>
+      <div class="row"><span>Passages et emails</span><b>${eur(ops * fx)}</b></div>
+      <div class="row"><span>Part des frais fixes</span><b>${eur(fixed * fx)}</b></div>
+      <div class="row"><span>Stripe</span><b>${eur(stripeEur)}</b></div>
+      <div class="row big"><span>Coût par client</span><b>${eur(costEur)}</b></div>
+      <div class="row big"><span>Marge</span><b class="${marginReal >= margin ? "good" : "bad"}">${priceEur > 0 ? Math.round(marginReal * 100) + " %" : "—"}</b></div>
+      <div class="suggest">Prix minimum pour ${Math.round(margin * 100)} % de marge : <b>${eur(Math.ceil(suggest))}</b> / mois</div>`;
+  });
+}
+window.addEventListener("resize", () => R && drawChart());
+load().catch(() => { $("sub").textContent = "Impossible de charger les coûts."; });
+</script>
+</body>
+</html>

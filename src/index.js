@@ -8,11 +8,13 @@ import APP_HTML from "./app.html";
 import MAP_HTML from "./page.html";
 import LOGIN_HTML from "./login.html";
 import PRIVACY_HTML from "./privacy.html";
+import COSTS_HTML from "./costs.html";
 import { LOGO_WEBP, FAVICON_PNG, TOUCH_ICON_PNG } from "./assets.js";
 import { json, error, HttpError, checkSameOrigin } from "./lib.js";
 import { authEnabled, getUser, requestLink, verifyLink, logout } from "./auth.js";
 import { chat } from "./chat.js";
 import { runDue, runOne, recentRuns } from "./runner.js";
+import { costsReport } from "./costs.js";
 import { startGmail, gmailCallback, disconnectGmail, gmailInfo, gmailConfigured } from "./gmail.js";
 import {
   bootstrap, getConversation, renameConversation, deleteConversation,
@@ -71,6 +73,11 @@ async function handle(request, env, ctx) {
   if (path === "/auth/verify") return auth ? verifyLink(request, env) : Response.redirect(url.origin + "/", 302);
   if (path === "/auth/google/start") return user ? startGmail(request, env) : Response.redirect(url.origin + "/login", 302);
   if (path === "/auth/google/callback") return gmailCallback(request, env, user);
+  if (path === "/couts") {
+    if (!auth) return Response.redirect(url.origin + "/", 302);
+    if (!user) return Response.redirect(url.origin + "/login", 302);
+    return html(COSTS_HTML);
+  }
   if (path === "/nexus" || path === "/nexus/") {
     if (auth && !user) return Response.redirect(url.origin + "/login", 302);
     return html(MAP_HTML);
@@ -106,6 +113,7 @@ async function handle(request, env, ctx) {
   if (path === "/api/chat" && request.method === "POST") return chat(request, env, user, ctx);
   if (path === "/api/missions" && request.method === "POST") return launchMission(request, env, user);
   if (path === "/api/agents") return agentsCsv(env, user);
+  if (path === "/api/costs") return json(await costsReport(env, user));
   if (path === "/api/connections/gmail" && request.method === "DELETE") return disconnectGmail(env, user);
 
   let m = path.match(/^\/api\/conversations\/([0-9a-f-]{36})$/);

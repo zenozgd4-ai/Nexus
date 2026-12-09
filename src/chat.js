@@ -2,8 +2,8 @@
 
 import { now, newId, readJson, HttpError, clip, cleanKey } from "./lib.js";
 import { gmailInfo } from "./gmail.js";
+import { modelFor, recordUsage } from "./costs.js";
 
-const DEFAULT_MODEL = "claude-sonnet-5-5";
 const DEFAULT_DAILY_LIMIT = 60;
 const HISTORY_MESSAGES = 30;
 const AUTONOMY = ["Observer", "Suggérer", "Agir avec accord", "Agir seul"];
@@ -48,11 +48,8 @@ const PROPOSE_TEAM_TOOL = {
   }
 };
 
-function systemPrompt({ user, mode, maxAutonomy, agents, gmail }) {
-  const team = agents.length
-    ? agents.map(a => `- ${a.code} ${a.name} (${a.project}) : ${a.mission} — ${AUTONOMY[a.autonomy] || ""}`).join("\n")
-    : "Aucun agent pour l'instant.";
-  return `Tu es Nexus, l'orchestrateur d'une équipe d'agents IA qui travaillent pour un fondateur de SaaS.
+// Partie fixe du prompt : mise en cache chez Anthropic (lecture à 10 % du prix)
+const STATIC_PROMPT = `Tu es Nexus, l'orchestrateur d'une équipe d'agents IA qui travaillent pour un fondateur de SaaS.
 Tu parles français, avec un ton direct, chaleureux et concis. Tu tutoies l'utilisateur.
 
 Ton rôle :
@@ -67,7 +64,7 @@ Avant de proposer une équipe :
 
 Règles pour les équipes :
 - 1 à 5 agents, chacun avec une tâche précise et une fréquence claire ;
-- autonomie prudente : jamais au-dessus de « ${AUTONOMY[maxAutonomy]} » (niveau ${maxAutonomy}) ; les agents qui écrivent, paient ou suppriment demandent l'accord ;
+- autonomie prudente : jamais au-dessus du niveau maximum indiqué plus bas ; les agents qui écrivent, paient ou suppriment demandent l'accord ;
 - avant ou après l'outil, explique en une ou deux phrases pourquoi cette équipe.
 
 Ce que les agents savent déjà faire pour de vrai (champ check de l'outil) :
@@ -77,13 +74,21 @@ Ce que les agents savent déjà faire pour de vrai (champ check de l'outil) :
 - ssl : surveiller l'expiration du certificat HTTPS ;
 - report : envoyer chaque jour un résumé par email de tous les agents (avec les chiffres de la boîte mail si Gmail est connecté) ;
 - gmail_triage, gmail_urgent, gmail_drafts, gmail_digest : travailler sur la boîte Gmail (classer avec des étiquettes, signaler les urgences, préparer des brouillons que l'utilisateur relit et envoie lui-même, résumé quotidien). Nexus n'envoie jamais d'email depuis la boîte de l'utilisateur.
-Gmail : ${gmail ? (gmail.status === "expired" ? `connecté (${gmail.account}) mais l'accès a expiré, l'utilisateur doit le reconnecter depuis le menu de son compte` : `connecté (${gmail.account})`) : "pas encore connecté ; l'utilisateur le connecte depuis le menu de son compte (en bas à gauche), les agents Gmail démarrent ensuite tout seuls"}.
-Les alertes partent par email à l'adresse du compte. Stripe, GitHub et Cloudflare ne sont pas encore connectés : les agents qui en dépendent restent en attente ; dis-le honnêtement.
+Les alertes partent par email à l'adresse du compte. Stripe, GitHub et Cloudflare ne sont pas encore connectés : les agents qui en dépendent restent en attente ; dis-le honnêtement.`;
 
+function systemPrompt({ user, mode, maxAutonomy, agents, gmail }) {
+  const team = agents.length
+    ? agents.map(a => `- ${a.code} ${a.name} (${a.project}) : ${a.mission} — ${AUTONOMY[a.autonomy] || ""}`).join("\n")
+    : "Aucun agent pour l'instant.";
+  return [
+    { type: "text", text: STATIC_PROMPT, cache_control: { type: "ephemeral" } },
+    { type: "text", text: `Autonomie maximum : « ${AUTONOMY[maxAutonomy]} » (niveau ${maxAutonomy}).
+Gmail : ${gmail ? (gmail.status === "expired" ? `connecté (${gmail.account}) mais l'accès a expiré, l'utilisateur doit le reconnecter depuis le menu de son compte` : `connecté (${gmail.account})`) : "pas encore connecté ; l'utilisateur le connecte depuis le menu de son compte (en bas à gauche), les agents Gmail démarrent ensuite tout seuls"}.
 Mode actuel : ${mode === "Question" ? "Question — réponds sans proposer d'équipe, sauf si l'utilisateur le demande explicitement" : "Mission — propose une équipe dès que la demande s'y prête"}.
 
 Agents actuels de l'utilisateur (${user.email}) :
-${team}`;
+${team}` }
+  ];
 }
 
 // Ce que l'agent exécutera réellement (lu par runner.js)
@@ -182,6 +187,10 @@ export async function chat(request, env, user, ctx) {
   if (messages.length && messages[0].role !== "user") messages.shift();
   if (messages.length && messages[messages.length - 1].role === "user") messages[messages.length - 1].content += "\n\n" + text;
   else messages.push({ role: "user", content: text });
+  // Point de cache sur l'historique : le tour suivant relit cette partie à 10 % du prix
+  const last = messages[messages.length - 1];
+  last.content = [{ type: "text", text: last.content, cache_control: { type: "ephemeral" } }];
+  const model = modelFor(env, "chat");
 
   const upstream = await fetch((env.ANTHROPIC_BASE_URL || "https://api.anthropic.com") + "/v1/messages", {
     method: "POST",
@@ -191,7 +200,7 @@ export async function chat(request, env, user, ctx) {
       "content-type": "application/json"
     },
     body: JSON.stringify({
-      model: env.NEXUS_MODEL || DEFAULT_MODEL,
+      model,
       max_tokens: 1500,
       stream: true,
       system: systemPrompt({ user, mode, maxAutonomy, agents, gmail: await gmailInfo(env, user.id).catch(() => null) }),
@@ -220,6 +229,7 @@ export async function chat(request, env, user, ctx) {
     let toolJson = "";
     let inTool = false;
     let plan = null;
+    const usage = {};
     await emit({ t: "start", conversationId: convId, title });
     try {
       const reader = upstream.body.pipeThrough(new TextDecoderStream()).getReader();
@@ -236,6 +246,8 @@ export async function chat(request, env, user, ctx) {
           if (!line) continue;
           let ev;
           try { ev = JSON.parse(line.slice(5).trim()); } catch (_) { continue; }
+          if (ev.type === "message_start" && ev.message && ev.message.usage) Object.assign(usage, ev.message.usage);
+          else if (ev.type === "message_delta" && ev.usage) Object.assign(usage, ev.usage);
           if (ev.type === "content_block_start") {
             inTool = ev.content_block && ev.content_block.type === "tool_use";
             if (inTool) { toolJson = ""; await emit({ t: "building" }); }
@@ -265,6 +277,7 @@ export async function chat(request, env, user, ctx) {
         env.DB.prepare("UPDATE conversations SET updated_at = ? WHERE id = ?").bind(now(), convId)
       ]);
     }
+    await recordUsage(env, { user_id: user.id, kind: "chat", model, usage });
     await emit({ t: "done", messageId: msgId, text: answer });
     await writer.close().catch(() => {});
   })();

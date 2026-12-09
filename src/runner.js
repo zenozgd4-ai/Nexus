@@ -10,6 +10,7 @@
 
 import { now, newId, cleanKey } from "./lib.js";
 import { runGmailAgent, mailSummary, prepareGmail } from "./gmail.js";
+import { recordEmail } from "./costs.js";
 
 const TZ = "Europe/Lisbon";
 const MAX_PER_TICK = 40;
@@ -143,7 +144,7 @@ async function sendEmail(env, to, subject, lines) {
     const res = await fetch((env.RESEND_BASE_URL || "https://api.resend.com") + "/emails", {
       method: "POST",
       headers: { authorization: `Bearer ${cleanKey(env.RESEND_API_KEY)}`, "content-type": "application/json" },
-      body: JSON.stringify({ from: env.EMAIL_FROM || "Nexus <connexion@oncontrol.app>", to: [to], subject: "Nexus · " + subject, html, text: lines.join("\n").replace(/<[^>]+>/g, "") })
+      body: JSON.stringify({ from: env.EMAIL_FROM || "Nexus <connexion@oncontrol.app>", to: [to], subject: "Nexus · " + subject, html, text: lines.join("\n\n").replace(/<br\s*\/?>/gi, "\n").replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"') })
     });
     if (!res.ok) console.error("alert email", res.status, (await res.text()).slice(0, 200));
     return res.ok;
@@ -294,6 +295,7 @@ export async function runAgent(env, a, t = now(), force = false) {
     env.DB.prepare("INSERT INTO agent_runs (id, agent_id, user_id, ok, alert, summary, latency_ms, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
       .bind(newId(), a.id, a.user_id, ok ? 1 : 0, alert ? 1 : 0, situation.slice(0, 300), latency, t)
   ]);
+  if (alert) await recordEmail(env, a.user_id, a.id);
   return { code: a.code, type: spec.type, status, situation, next: nextLabel };
 }
 
