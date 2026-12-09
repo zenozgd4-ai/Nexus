@@ -147,3 +147,64 @@ export async function putSettings(request, env, user, code) {
 }
 
 export { AUTONOMY };
+
+// ---------- Pause, reprise et suppression d'agents ----------
+const ACTIONS = ["pause", "resume", "delete"];
+
+// Applique une action à des agents de l'utilisateur ; renvoie les codes réellement concernés
+export async function agentAction(env, user, action, codes) {
+  if (!ACTIONS.includes(action)) throw new HttpError(400, "Action inconnue");
+  const list = [...new Set((codes || []).map(String).filter(c => /^AG-\d{2,4}$/.test(c)))].slice(0, 50);
+  if (!list.length) throw new HttpError(400, "Aucun agent indiqué");
+  const rows = (await env.DB.prepare(
+    `SELECT id, code, mission_id, status FROM agents WHERE user_id = ? AND code IN (${list.map(() => "?").join(",")})`
+  ).bind(user.id, ...list).all()).results;
+  if (!rows.length) throw new HttpError(404, "Agent introuvable");
+  const t = now();
+  const ids = rows.map(r => r.id), q = ids.map(() => "?").join(",");
+  let done = rows;
+  if (action === "pause") {
+    done = rows.filter(r => r.status !== "Pause");
+    if (done.length) await env.DB.prepare(`UPDATE agents SET status = 'Pause', next_run = 'En pause', next_run_at = NULL, updated_at = ? WHERE id IN (${done.map(() => "?").join(",")})`)
+      .bind(t, ...done.map(r => r.id)).run();
+  } else if (action === "resume") {
+    done = rows.filter(r => r.status === "Pause");
+    if (done.length) await env.DB.prepare(`UPDATE agents SET status = 'En attente', next_run = 'Dans la minute', next_run_at = ?, updated_at = ? WHERE id IN (${done.map(() => "?").join(",")})`)
+      .bind(t, t, ...done.map(r => r.id)).run();
+  } else {
+    const missions = [...new Set(rows.map(r => r.mission_id).filter(Boolean))];
+    const stmts = [
+      env.DB.prepare(`DELETE FROM agent_runs WHERE agent_id IN (${q})`).bind(...ids),
+      env.DB.prepare(`DELETE FROM agent_versions WHERE agent_id IN (${q})`).bind(...ids),
+      env.DB.prepare(`DELETE FROM agents WHERE user_id = ? AND id IN (${q})`).bind(user.id, ...ids)
+    ];
+    // Une mission sans agent disparaît aussi
+    if (missions.length) stmts.push(env.DB.prepare(
+      `DELETE FROM missions WHERE user_id = ? AND id IN (${missions.map(() => "?").join(",")}) AND NOT EXISTS (SELECT 1 FROM agents a WHERE a.mission_id = missions.id)`
+    ).bind(user.id, ...missions));
+    await env.DB.batch(stmts);
+  }
+  return done.map(r => r.code);
+}
+
+// POST /api/agents/:code/(pause|resume) et DELETE /api/agents/:code
+export async function agentActionOne(env, user, code, action) {
+  const done = await agentAction(env, user, action, [code]);
+  return json({ ok: true, action, codes: done });
+}
+
+// POST /api/agents/actions { messageId } : confirme une action proposée par Nexus dans le chat
+export async function confirmAgentAction(request, env, user) {
+  const body = await readJson(request, 2048);
+  const msg = await env.DB.prepare("SELECT id, plan FROM messages WHERE id = ? AND user_id = ? AND role = 'nexus'")
+    .bind(String(body.messageId || ""), user.id).first();
+  if (!msg || !msg.plan) throw new HttpError(404, "Action introuvable");
+  const plan = JSON.parse(msg.plan);
+  if (plan.type !== "action") throw new HttpError(400, "Ce message ne propose pas d'action");
+  if (plan.done) return json({ ok: true, already: true, plan });
+  const done = await agentAction(env, user, plan.action, plan.agents.map(a => a.code));
+  plan.done = true;
+  plan.doneCodes = done;
+  await env.DB.prepare("UPDATE messages SET plan = ? WHERE id = ?").bind(JSON.stringify(plan), msg.id).run();
+  return json({ ok: true, plan });
+}

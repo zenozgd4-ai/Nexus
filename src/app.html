@@ -189,7 +189,11 @@
   .badge { font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 6px; white-space: nowrap;
     border: 1px solid var(--border-amber); color: var(--amber-bright); background: var(--amber-soft); }
   .badge.slate { border-color: rgba(124, 142, 163, 0.35); color: #a9b7c7; background: rgba(124, 142, 163, 0.14); }
-  .plan-agent { display: flex; align-items: flex-start; gap: 12px; padding: 12px 14px; border-bottom: 1px solid var(--border); }
+  .plan.action.delete { border-color: rgba(229, 103, 90, 0.35); }
+  .plan-agent .st { font-size: 11.5px; color: var(--dim); font-family: var(--mono); margin-top: 3px; }
+  .plan-reason { padding: 10px 14px 0; font-size: 13.5px; color: var(--muted); line-height: 1.5; }
+  .plan-actions .danger { color: #f08a7e; }
+  .plan-agent {  display: flex; align-items: flex-start; gap: 12px; padding: 12px 14px; border-bottom: 1px solid var(--border); }
   .plan-agent .hex-dot { margin-top: 3px; }
   .plan-agent .info { flex: 1; min-width: 0; }
   .plan-agent .nm { font-size: 14.5px; font-weight: 600; }
@@ -1179,7 +1183,34 @@ function demoReply(text) {
 }
 const autonomyBar = level =>
   `<div class="autonomy">${[0, 1, 2, 3].map(i => `<i class="${i <= level ? "on" : ""}"></i>`).join("")}<em>${AUTONOMY[level]}</em></div>`;
+const ACTION_TXT = {
+  pause: { k: "Mettre en pause", btn: "Mettre en pause", done: "En pause · plus aucun passage ni alerte" },
+  resume: { k: "Reprendre", btn: "Reprendre", done: "Repris · prochain passage dans la minute" },
+  delete: { k: "Supprimer", btn: "Supprimer définitivement", done: "Supprimé avec son historique" }
+};
+function actionCard(plan) {
+  const T = ACTION_TXT[plan.action] || ACTION_TXT.pause;
+  const n = plan.agents.length;
+  return `<div class="plan action ${plan.action}">
+    <div class="plan-head">
+      <div><div class="k">${NX.t("Action proposée")}</div><div class="n">${NX.t(T.k)} · ${NX.t(n > 1 ? n + " agents" : "1 agent")}</div></div>
+    </div>
+    ${plan.reason ? `<div class="plan-reason">${esc(plan.reason)}</div>` : ""}
+    ${plan.agents.map(a => `
+      <div class="plan-agent">${hex(plan.action === "delete" ? "#e5675a" : plan.action === "pause" ? "#7c8ea3" : "#e09f5a")}
+        <div class="info">
+          <div class="nm">${esc(a.nm)}<span class="code">${a.code}</span></div>
+          <div class="st">${esc(a.project || "")}${a.status ? " · " + esc(NX.t(a.status)) : ""}</div>
+        </div>
+      </div>`).join("")}
+    <div class="plan-actions">${plan.done ? `<div class="launched"><b>●</b>${NX.t(T.done)}</div><button class="btn-ghost" data-plan="map">${NX.t("Voir")}</button>` : `
+      <button class="btn-primary${plan.action === "delete" ? " danger" : ""}" data-plan="confirm"><svg class="tb-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6.5 10.5 12 5 17.5"/><path d="M12 6.5 17.5 12 12 17.5"/><path d="M20 7v10"/></svg>${NX.t(T.btn)}</button>
+      <button class="btn-ghost" data-plan="cancel">${NX.t("Annuler")}</button>`}
+    </div>
+  </div>`;
+}
 function planCard(plan) {
+  if (plan.type === "action") return actionCard(plan);
   return `<div class="plan">
     <div class="plan-head">
       <div><div class="k">Équipe proposée</div><div class="n">${esc(plan.name)}</div></div>
@@ -1633,6 +1664,20 @@ inner.addEventListener("click", async e => {
       return;
     }
     card.querySelector(".plan-actions").innerHTML = launchedHtml();
+  } else if (p.dataset.plan === "confirm") {
+    const id = p.closest(".msg-nexus").dataset.id;
+    if (!state.live || !id) { toast("Action introuvable"); return; }
+    const label = p.innerHTML;
+    p.disabled = true; p.textContent = NX.t("En cours…");
+    try {
+      const r = await api("/api/agents/actions", { method: "POST", body: { messageId: id } });
+      card.outerHTML = planCard(r.plan);
+      conversations.forEach(c => (c.messages || []).forEach(m => { if (m.id === id) m.plan = r.plan; }));
+      refreshData().catch(() => {});
+      toast(r.plan.action === "delete" ? "Agent supprimé" : r.plan.action === "pause" ? "Agent en pause" : "Agent repris");
+    } catch (e) { p.disabled = false; p.innerHTML = label; toast(e.message); }
+  } else if (p.dataset.plan === "cancel") {
+    card.querySelector(".plan-actions").innerHTML = `<div class="launched" style="color:var(--dim)">${NX.t("Annulé · rien n'a changé")}</div>`;
   } else if (p.dataset.plan === "map") {
     openMap();
   } else if (p.dataset.plan === "edit") {

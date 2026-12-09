@@ -451,3 +451,18 @@ EX.update({
 })
 RX += [[r"^1 dépôt$", r"1 repository"], [r"^(\d+) dépôts?$", r"\1 repositories"], [r"^expire dans (\d+) j$", r"expires in \1 d"],
        [r"^Il manque le droit « Read-only » sur (.+) dans ce jeton\.$", r"This token is missing “Read-only” permission on \1."]]
+# ---------- Pause, reprise, suppression ----------
+EX.update({
+ "Pause": "Paused", "En pause": "Paused", "Mettre en pause": "Pause", "Reprendre": "Resume", "Supprimer définitivement": "Delete permanently",
+ "Action proposée": "Proposed action", "Supprimer": "Delete", "En cours…": "Working…",
+ "En pause · plus aucun passage ni alerte": "Paused · no more runs or alerts",
+ "Repris · prochain passage dans la minute": "Resumed · next run within a minute",
+ "Supprimé avec son historique": "Deleted with its history",
+ "Annulé · rien n'a changé": "Cancelled · nothing changed",
+ "Agent supprimé": "Agent deleted", "Agent en pause": "Agent paused", "Agent repris": "Agent resumed", "Action introuvable": "Action not found",
+ "Cet agent est en pause : reprends-le pour lancer un passage.": "This agent is paused: resume it to start a run.",
+ "Dans la minute": "Within a minute",
+})
+RX += [[r"^(\d+) agents$", r"\1 agents"],
+       [r"^Supprimer définitivement l'agent (.+) \((AG-\d+)\) \? Son historique sera effacé\. Pour l'arrêter sans le perdre, mets-le plutôt en pause\.$", r"Permanently delete the agent \1 (\2)? Its history will be erased. To stop it without losing it, pause it instead."],
+       [r"^Action impossible : (.+)$", r"Action failed: \1"]]

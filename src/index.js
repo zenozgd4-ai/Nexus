@@ -23,7 +23,7 @@ import { connectStripe, disconnectStripe, stripeInfo } from "./stripe.js";
 import { connectGithub, disconnectGithub, githubInfo } from "./github.js";
 import {
   bootstrap, getConversation, renameConversation, deleteConversation,
-  launchMission, agentsCsv, getSettings, putSettings
+  launchMission, agentsCsv, getSettings, putSettings, agentActionOne, confirmAgentAction
 } from "./api.js";
 
 const bytes = b64 => Uint8Array.from(atob(b64), c => c.charCodeAt(0));
@@ -151,11 +151,17 @@ async function handle(request, env, ctx) {
     if (request.method === "PATCH") return renameConversation(request, env, user, m[1]);
     if (request.method === "DELETE") return deleteConversation(env, user, m[1]);
   }
+  if (path === "/api/agents/actions" && request.method === "POST") return confirmAgentAction(request, env, user);
+  m = path.match(/^\/api\/agents\/(AG-\d{2,4})\/(pause|resume)$/);
+  if (m && request.method === "POST") return agentActionOne(env, user, m[1], m[2]);
+  m = path.match(/^\/api\/agents\/(AG-\d{2,4})$/);
+  if (m && request.method === "DELETE") return agentActionOne(env, user, m[1], "delete");
   m = path.match(/^\/api\/agents\/(AG-\d{2,4})\/(run|runs)$/);
   if (m) {
     if (m[2] === "run" && request.method === "POST") {
       const r = await runOne(env, user.id, m[1]);
       if (!r) throw new HttpError(404, "Agent introuvable");
+      if (r.paused) throw new HttpError(409, "Cet agent est en pause : reprends-le pour lancer un passage.", "paused");
       return json(r);
     }
     if (m[2] === "runs") return json({ runs: await recentRuns(env, user.id, m[1]) });

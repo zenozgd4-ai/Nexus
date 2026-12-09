@@ -52,13 +52,30 @@ const PROPOSE_TEAM_TOOL = {
 };
 
 // Partie fixe du prompt : mise en cache chez Anthropic (lecture à 10 % du prix)
+const MANAGE_AGENTS_TOOL = {
+  name: "manage_agents",
+  description:
+    "Propose de mettre en pause, de reprendre ou de supprimer des agents existants de l'utilisateur. " +
+    "L'utilisateur verra une carte avec les agents concernés et un bouton pour confirmer : rien ne change avant sa confirmation.",
+  input_schema: {
+    type: "object",
+    properties: {
+      action: { type: "string", enum: ["pause", "resume", "delete"], description: "pause (l'agent arrête ses passages et ses alertes), resume (il reprend), delete (suppression définitive avec son historique)" },
+      codes: { type: "array", minItems: 1, maxItems: 30, items: { type: "string" }, description: "Codes des agents concernés (AG-01…), pris dans la liste des agents actuels" },
+      reason: { type: "string", description: "Une phrase courte qui résume ce qui va se passer, dans la langue de l'utilisateur" }
+    },
+    required: ["action", "codes"]
+  }
+};
+
 const STATIC_PROMPT = `Tu es Nexus, l'orchestrateur d'une équipe d'agents IA qui travaillent pour un fondateur de SaaS.
 Tu parles français, avec un ton direct, chaleureux et concis. Tu tutoies l'utilisateur.
 
 Ton rôle :
 - comprendre ce que l'utilisateur veut accomplir pour son SaaS (site, paiements, trafic, emails, code, lancement…) ;
 - quand il décrit une mission, proposer une équipe d'agents avec l'outil propose_team ;
-- répondre directement aux questions simples sans proposer d'équipe.
+- répondre directement aux questions simples sans proposer d'équipe ;
+- quand il veut arrêter, mettre en pause, relancer ou supprimer des agents (un agent, plusieurs, ou toute une mission), utiliser l'outil manage_agents avec les codes exacts de la liste des agents actuels. Pour « arrêter » sans plus de précision, propose la pause (réversible) plutôt que la suppression. Si tu ne sais pas de quels agents il parle, demande-le. N'affirme jamais qu'un agent est arrêté avant que l'utilisateur ait confirmé sur la carte.
 
 Avant de proposer une équipe :
 - vérifie que tu as les informations indispensables (le site ou le produit concerné, ce qui compte le plus, comment prévenir l'utilisateur) ;
@@ -85,7 +102,7 @@ Les alertes partent par email à l'adresse du compte. Cloudflare n'est pas encor
 
 function systemPrompt({ user, mode, maxAutonomy, agents, gmail, stripe, github, lang }) {
   const team = agents.length
-    ? agents.map(a => `- ${a.code} ${a.name} (${a.project}) : ${a.mission} — ${AUTONOMY[a.autonomy] || ""}`).join("\n")
+    ? agents.map(a => `- ${a.code} ${a.name} (${a.project}) : ${a.mission} — ${AUTONOMY[a.autonomy] || ""}${a.status === "Pause" ? " — EN PAUSE" : ""}`).join("\n")
     : "Aucun agent pour l'instant.";
   return [
     { type: "text", text: STATIC_PROMPT, cache_control: { type: "ephemeral" } },
@@ -143,6 +160,19 @@ async function toPlan(env, userId, input, maxAutonomy) {
   };
 }
 
+// Carte d'action (pause, reprise, suppression) : seuls les agents existants de l'utilisateur sont retenus
+async function toAction(env, userId, input) {
+  const action = ["pause", "resume", "delete"].includes(input.action) ? input.action : null;
+  const codes = Array.isArray(input.codes) ? [...new Set(input.codes.map(String))].filter(c => /^AG-\d{2,4}$/.test(c)).slice(0, 30) : [];
+  if (!action || !codes.length) return null;
+  const rows = (await env.DB.prepare(
+    `SELECT a.code, a.name, a.status, COALESCE(m.name, a.project) AS project FROM agents a LEFT JOIN missions m ON m.id = a.mission_id
+     WHERE a.user_id = ? AND a.code IN (${codes.map(() => "?").join(",")}) ORDER BY a.created_at`
+  ).bind(userId, ...codes).all()).results;
+  if (!rows.length) return null;
+  return { type: "action", action, reason: clip(input.reason || "", 200), agents: rows.map(r => ({ code: r.code, nm: r.name, project: r.project, status: r.status })) };
+}
+
 // POST /api/chat { conversationId?, message, mode, autonomy } → flux SSE
 export async function chat(request, env, user, ctx) {
   const body = await readJson(request, 32 * 1024);
@@ -180,7 +210,7 @@ export async function chat(request, env, user, ctx) {
   await env.DB.prepare("INSERT INTO messages (id, conversation_id, user_id, role, content, created_at) VALUES (?, ?, ?, 'user', ?, ?)")
     .bind(userMsgId, convId, user.id, text, now()).run();
 
-  const agents = (await env.DB.prepare("SELECT code, name, project, mission, autonomy FROM agents WHERE user_id = ? ORDER BY created_at LIMIT 40")
+  const agents = (await env.DB.prepare("SELECT a.code, a.name, COALESCE(m.name, a.project) AS project, a.mission, a.autonomy, a.status FROM agents a LEFT JOIN missions m ON m.id = a.mission_id WHERE a.user_id = ? ORDER BY a.created_at LIMIT 40")
     .bind(user.id).all()).results;
 
   // Historique au format de l'API (les rôles doivent alterner)
@@ -191,7 +221,8 @@ export async function chat(request, env, user, ctx) {
     if (m.plan) {
       try {
         const p = JSON.parse(m.plan);
-        content += `\n\n(Dans ce message, tu as proposé une équipe avec l'outil propose_team : « ${p.name} », agents ${p.agents.map(a => a.nm).join(", ")}. La carte a bien été affichée à l'utilisateur. Statut : ${p.launched ? "mission lancée, agents créés" : "pas encore lancée"}.)`;
+        if (p.type === "action") content += `\n\n(Dans ce message, tu as proposé avec l'outil manage_agents l'action « ${p.action} » sur ${p.agents.map(a => a.code).join(", ")}. Statut : ${p.done ? "confirmée par l'utilisateur et appliquée" : "pas encore confirmée"}.)`;
+        else content += `\n\n(Dans ce message, tu as proposé une équipe avec l'outil propose_team : « ${p.name} », agents ${p.agents.map(a => a.nm).join(", ")}. La carte a bien été affichée à l'utilisateur. Statut : ${p.launched ? "mission lancée, agents créés" : "pas encore lancée"}.)`;
       } catch (_) {}
     }
     if (!content.trim()) continue;
@@ -218,7 +249,7 @@ export async function chat(request, env, user, ctx) {
       max_tokens: 1500,
       stream: true,
       system: systemPrompt({ user, mode, maxAutonomy, agents, lang, gmail: await gmailInfo(env, user.id).catch(() => null), stripe: await stripeInfo(env, user.id).catch(() => null), github: await githubInfo(env, user.id).catch(() => null) }),
-      tools: [PROPOSE_TEAM_TOOL],
+      tools: [PROPOSE_TEAM_TOOL, MANAGE_AGENTS_TOOL],
       tool_choice: { type: "auto" },
       messages
     }),
@@ -242,6 +273,7 @@ export async function chat(request, env, user, ctx) {
     let answer = "";
     let toolJson = "";
     let inTool = false;
+    let toolName = "";
     let plan = null;
     const usage = {};
     await emit({ t: "start", conversationId: convId, title });
@@ -264,13 +296,18 @@ export async function chat(request, env, user, ctx) {
           else if (ev.type === "message_delta" && ev.usage) Object.assign(usage, ev.usage);
           if (ev.type === "content_block_start") {
             inTool = ev.content_block && ev.content_block.type === "tool_use";
+            if (inTool) toolName = ev.content_block.name;
             if (inTool) { toolJson = ""; await emit({ t: "building" }); }
           } else if (ev.type === "content_block_delta") {
             if (ev.delta.type === "text_delta") { answer += ev.delta.text; await emit({ t: "text", v: ev.delta.text }); }
             else if (ev.delta.type === "input_json_delta") toolJson += ev.delta.partial_json;
           } else if (ev.type === "content_block_stop" && inTool) {
             inTool = false;
-            try { plan = await toPlan(env, user.id, JSON.parse(toolJson || "{}"), maxAutonomy); await emit({ t: "plan", plan }); }
+            try {
+              const input = JSON.parse(toolJson || "{}");
+              plan = toolName === "manage_agents" ? await toAction(env, user.id, input) : await toPlan(env, user.id, input, maxAutonomy);
+              if (plan) await emit({ t: "plan", plan });
+            }
             catch (e) { console.error("plan", e); }
           } else if (ev.type === "error") {
             throw new Error(ev.error && ev.error.message || "stream error");
@@ -282,7 +319,9 @@ export async function chat(request, env, user, ctx) {
       await emit({ t: "error", message: "La réponse a été interrompue." });
     }
 
-    if (!answer.trim() && plan) answer = `Voici l'équipe que je propose pour la mission **${plan.name}**.`;
+    if (!answer.trim() && plan) answer = plan.type === "action"
+      ? (lang === "en" ? "Confirm below and I'll apply it." : "Confirme ci-dessous et je l'applique.")
+      : `Voici l'équipe que je propose pour la mission **${plan.name}**.`;
     const msgId = newId();
     if (answer.trim() || plan) {
       await env.DB.batch([

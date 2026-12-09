@@ -316,10 +316,11 @@ export async function runAgent(env, a, t = now(), force = false) {
 
   await env.DB.batch([
     env.DB.prepare(
-      "UPDATE agents SET status = ?, situation = ?, last_activity = ?, next_run = ?, next_run_at = ?, spec = ?, state = ?, updated_at = ? WHERE id = ?"
+      // Un agent mis en pause ou supprimé pendant son passage garde son état
+      "UPDATE agents SET status = ?, situation = ?, last_activity = ?, next_run = ?, next_run_at = ?, spec = ?, state = ?, updated_at = ? WHERE id = ? AND status != 'Pause'"
     ).bind(status, situation.slice(0, 300), t, nextLabel, nextAt, JSON.stringify(spec), JSON.stringify(state), t, a.id),
-    env.DB.prepare("INSERT INTO agent_runs (id, agent_id, user_id, ok, alert, summary, latency_ms, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
-      .bind(newId(), a.id, a.user_id, ok ? 1 : 0, alert ? 1 : 0, situation.slice(0, 300), latency, t)
+    env.DB.prepare("INSERT INTO agent_runs (id, agent_id, user_id, ok, alert, summary, latency_ms, created_at) SELECT ?, ?, ?, ?, ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM agents WHERE id = ?)")
+      .bind(newId(), a.id, a.user_id, ok ? 1 : 0, alert ? 1 : 0, situation.slice(0, 300), latency, t, a.id)
   ]);
   if (alert) await recordEmail(env, a.user_id, a.id);
   return { code: a.code, type: spec.type, status, situation, next: nextLabel };
@@ -349,6 +350,7 @@ export async function runDue(env, t = now()) {
 export async function runOne(env, userId, code) {
   const a = await env.DB.prepare(`${AGENT_SELECT} WHERE a.user_id = ? AND a.code = ?`).bind(userId, code).first();
   if (!a) return null;
+  if (a.status === "Pause") return { paused: true };
   if (!a.spec || /gmail/i.test(a.spec)) await prepareGmail(env, [userId], now());
   return runAgent(env, a, now(), true);
 }

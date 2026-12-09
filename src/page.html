@@ -527,6 +527,14 @@
   .status-banner.alert .dot-live { background: #e5675a; box-shadow: 0 0 8px rgba(229, 103, 90, 0.7); }
   .status-banner.alert #panelStatus { color: #f08b80; }
   .run-box { display: flex; flex-direction: column; }
+  .status-banner.paused { border-color: rgba(124, 142, 163, 0.35); background: rgba(124, 142, 163, 0.07); }
+  .status-banner.paused .dot-live { background: #7c8ea3; box-shadow: none; animation: none; }
+  .status-banner.paused #panelStatus { color: #a9b7c7; }
+  .agent-ctrl { display: flex; gap: 22px; align-items: center; margin-top: 2px; }
+  .agent-ctrl .run-btn { font-weight: 500; color: var(--text-muted); }
+  .agent-ctrl .run-btn:hover:not(:disabled) { color: var(--text-main); }
+  .agent-ctrl .run-btn.danger { color: #e38478; margin-left: auto; }
+  .agent-ctrl .run-btn.danger:hover:not(:disabled) { color: #f2a196; }
   .run-btn { height: 44px; border-radius: 12px; border: 1px solid var(--border-amber); background: rgba(224, 159, 90, 0.1);
     color: var(--amber-bright); font: inherit; font-size: 14px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; }
   .run-btn:disabled { opacity: 0.6; cursor: default; }
@@ -835,6 +843,16 @@
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6.5 10.5 12 5 17.5"/><path d="M12 6.5 17.5 12 12 17.5"/><path d="M20 7v10"/></svg>
         <span>Lancer un passage maintenant</span>
       </button>
+      <div class="agent-ctrl">
+        <button class="run-btn" id="pauseBtn" type="button">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M9 6v12M15 6v12"/></svg>
+          <span>Mettre en pause</span>
+        </button>
+        <button class="run-btn danger" id="deleteBtn" type="button">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>
+          <span>Supprimer</span>
+        </button>
+      </div>
       <div class="info-label" style="margin-top:14px">Derniers passages</div>
       <div class="runs" id="runsList"><div class="runs-empty">Aucun passage pour l'instant.</div></div>
     </div>
@@ -1276,14 +1294,15 @@ function render(time) {
       const isSelected = selectedNode?.code === n.code;
       const isHovered = hoveredNode?.code === n.code;
       const isPermanent = n.permanent !== undefined ? n.permanent : n.nextRun.toLowerCase() === "permanent";
-      const isAlert = /alerte/i.test(n.status || "");
-      const alpha = dimmed ? 0.22 : 1;
+      const isPaused = /^pause/i.test(n.status || "");
+      const isAlert = !isPaused && /alerte/i.test(n.status || "");
+      const alpha = dimmed ? 0.22 : isPaused ? 0.5 : 1;
 
       ctx.save();
       ctx.globalAlpha = alpha;
 
       // Ambient glow
-      if (!dimmed) {
+      if (!dimmed && !isPaused) {
         const glowR = isSelected || isHovered ? 28 : 20;
         const glow = ctx.createRadialGradient(n.x, n.y, 2, n.x, n.y, glowR);
         glow.addColorStop(0, isAlert ? "rgba(229, 103, 90, 0.38)" : isPermanent ? "rgba(130, 150, 175, 0.25)" : "rgba(224, 159, 90, 0.26)");
@@ -1301,16 +1320,22 @@ function render(time) {
       ctx.lineWidth = isSelected || isHovered ? 2 : 1.3;
       ctx.strokeStyle = isSelected || isHovered
         ? "#f2b872"
-        : isAlert ? "#e5675a" : isPermanent
+        : isPaused ? "#5b6573" : isAlert ? "#e5675a" : isPermanent
           ? "#7c8ea3"
           : "#e09f5a";
       ctx.stroke();
 
-      // Inner core dot
-      ctx.beginPath();
-      ctx.arc(n.x, n.y, 4.2, 0, Math.PI * 2);
-      ctx.fillStyle = isAlert ? "#e5675a" : isPermanent ? "#9fb0c4" : "#e09f5a";
-      ctx.fill();
+      // Inner core dot (deux barres pour un agent en pause)
+      if (isPaused) {
+        ctx.fillStyle = "#8a95a3";
+        ctx.fillRect(n.x - 4, n.y - 4.5, 2.6, 9);
+        ctx.fillRect(n.x + 1.4, n.y - 4.5, 2.6, 9);
+      } else {
+        ctx.beginPath();
+        ctx.arc(n.x, n.y, 4.2, 0, Math.PI * 2);
+        ctx.fillStyle = isAlert ? "#e5675a" : isPermanent ? "#9fb0c4" : "#e09f5a";
+        ctx.fill();
+      }
 
       // Short label (AG-01 .. AG-13)
       ctx.font = "600 10px ui-monospace, SFMono-Regular, Menlo, monospace";
@@ -1501,7 +1526,14 @@ function openInspector(node) {
   document.getElementById("panelLastActivity").textContent = node.lastActivity || "—";
   document.getElementById("panelNextRun").textContent = node.nextRun || "—";
 
-  document.querySelector("#tabOverview .status-banner").classList.toggle("alert", /alerte/i.test(node.status || ""));
+  const paused = /^pause/i.test(node.status || "");
+  document.querySelector("#tabOverview .status-banner").classList.toggle("alert", !paused && /alerte/i.test(node.status || ""));
+  document.querySelector("#tabOverview .status-banner").classList.toggle("paused", paused);
+  document.getElementById("runNowBtn").hidden = paused;
+  const pb = document.getElementById("pauseBtn");
+  pb.dataset.act = paused ? "resume" : "pause";
+  pb.querySelector("span").textContent = T(paused ? "Reprendre" : "Mettre en pause");
+  pb.querySelector("svg").innerHTML = paused ? '<path d="M8 5.5v13l10-6.5z"/>' : '<path d="M9 6v12M15 6v12"/>';
   document.getElementById("runBox").hidden = !liveAgents;
   document.getElementById("gmailConnectBtn").hidden = !/connecte gmail|connect gmail/i.test(node.situation || "");
   document.getElementById("stripeConnectBtn").hidden = !/connecte stripe|connect stripe|clé stripe|stripe key/i.test(node.situation || "");
@@ -1554,6 +1586,42 @@ document.getElementById("runNowBtn").addEventListener("click", async () => {
   } finally {
     btn.disabled = false; btn.querySelector("span").textContent = "Lancer un passage maintenant";
   }
+});
+
+// Pause, reprise et suppression
+function T(s) { return window.NX ? NX.t(s) : s; }
+async function agentCtrl(code, method, path) {
+  const r = await fetch(path, { method, headers: { "content-type": "application/json" }, body: method === "POST" ? "{}" : undefined });
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(data.error || "Échec");
+  return data;
+}
+document.getElementById("pauseBtn").addEventListener("click", async () => {
+  if (!selectedNode) return;
+  const btn = document.getElementById("pauseBtn"), code = selectedNode.code, act = btn.dataset.act || "pause";
+  btn.disabled = true;
+  try {
+    await agentCtrl(code, "POST", `/api/agents/${encodeURIComponent(code)}/${act}`);
+    await syncSheet();
+    const n = nodes.find(x => x.code === code);
+    if (n && selectedNode && selectedNode.code === code) openInspector(n);
+  } catch (e) {
+    document.getElementById("panelSituation").textContent = T("Action impossible : " + e.message);
+  } finally { btn.disabled = false; }
+});
+document.getElementById("deleteBtn").addEventListener("click", async () => {
+  if (!selectedNode) return;
+  const code = selectedNode.code, name = selectedNode.name;
+  if (!confirm(T(`Supprimer définitivement l'agent ${name} (${code}) ? Son historique sera effacé. Pour l'arrêter sans le perdre, mets-le plutôt en pause.`))) return;
+  const btn = document.getElementById("deleteBtn");
+  btn.disabled = true;
+  try {
+    await agentCtrl(code, "DELETE", `/api/agents/${encodeURIComponent(code)}`);
+    closeInspector();
+    await syncSheet();
+  } catch (e) {
+    document.getElementById("panelSituation").textContent = T("Action impossible : " + e.message);
+  } finally { btn.disabled = false; }
 });
 
 // =====================================================================
