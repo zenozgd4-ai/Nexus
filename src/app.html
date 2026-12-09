@@ -459,6 +459,14 @@
 
 <div class="menu" id="acctMenu">
   <div class="menu-label" id="acctEmail"></div>
+  <button class="menu-item" data-act="gmail" id="gmailItem" hidden>
+    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
+    <span class="txt" id="gmailTxt">Connecter Gmail<span class="sub">Pour tes agents de boîte mail</span></span>
+  </button>
+  <button class="menu-item" data-act="gmail-off" id="gmailOff" hidden>
+    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+    <span class="txt">Déconnecter Gmail</span>
+  </button>
   <button class="menu-item danger" data-act="logout">
     <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>
     <span class="txt">Se déconnecter</span>
@@ -1057,6 +1065,7 @@ async function loadAccount() {
   $("acctPlan").textContent = me.user.plan === "beta" ? "Bêta" : me.user.plan;
   $("acctAvatar").textContent = (me.user.name || me.user.email).charAt(0).toUpperCase();
   $("acctEmail").textContent = me.user.email;
+  renderGmail(me.gmail);
   await refreshData();
 }
 
@@ -1078,10 +1087,48 @@ $("acctBtn").addEventListener("click", e => {
   const r = e.currentTarget.getBoundingClientRect();
   openMenu($("acctMenu"), r.left, r.top, true);
 });
+function renderGmail(g) {
+  state.gmail = g;
+  const item = $("gmailItem"), off = $("gmailOff");
+  item.hidden = !g || !g.available;
+  off.hidden = !g || !g.connection;
+  if (!g || !g.available) return;
+  const c = g.connection;
+  $("gmailTxt").innerHTML = !c ? 'Connecter Gmail<span class="sub">Pour tes agents de boîte mail</span>'
+    : c.status === "expired" ? 'Reconnecter Gmail<span class="sub">L\'accès a expiré</span>'
+    : 'Gmail connecté<span class="sub"></span>';
+  if (c && c.status !== "expired") $("gmailTxt").querySelector(".sub").textContent = c.account || "";
+}
+// Retour de Google après « Autoriser »
+(function gmailReturn() {
+  const r = new URLSearchParams(location.search).get("gmail");
+  if (!r) return;
+  history.replaceState(null, "", location.pathname);
+  const msg = {
+    ok: "Gmail est connecté. Tes agents de boîte mail démarrent dans la minute.",
+    refus: "Connexion à Gmail annulée.",
+    droits: "Il faut cocher l'accès à Gmail sur l'écran de Google pour que les agents fonctionnent.",
+    expire: "La demande a expiré, réessaie depuis le menu de ton compte.",
+    session: "Connecte-toi d'abord à Nexus, puis relance la connexion Gmail.",
+    config: "La connexion Gmail n'est pas encore configurée côté serveur.",
+    google: "Google a refusé la connexion. Réessaie dans un instant."
+  }[r] || "Connexion Gmail terminée.";
+  setTimeout(() => toast(msg), 600);
+})();
 $("acctMenu").addEventListener("click", async e => {
   const b = e.target.closest("[data-act]");
   if (!b) return;
   closeMenus();
+  if (b.dataset.act === "gmail") {
+    if (state.gmail && state.gmail.connection && state.gmail.connection.status !== "expired") { toast("Gmail est connecté : " + (state.gmail.connection.account || "")); return; }
+    location.href = "/auth/google/start"; return;
+  }
+  if (b.dataset.act === "gmail-off") {
+    try { await api("/api/connections/gmail", { method: "DELETE" }); } catch (_) {}
+    renderGmail({ available: true, connection: null });
+    toast("Gmail est déconnecté et l'accès est révoqué.");
+    return;
+  }
   try { await api("/api/auth/logout", { method: "POST", body: {} }); } catch (_) {}
   location.href = "/login";
 });

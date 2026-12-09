@@ -1,6 +1,7 @@
 // Chat avec Nexus : appel en streaming à l'API Claude et proposition d'équipes d'agents
 
 import { now, newId, readJson, HttpError, clip, cleanKey } from "./lib.js";
+import { gmailInfo } from "./gmail.js";
 
 const DEFAULT_MODEL = "claude-sonnet-5-5";
 const DEFAULT_DAILY_LIMIT = 60;
@@ -32,8 +33,8 @@ const PROPOSE_TEAM_TOOL = {
             autonomy: { type: "integer", minimum: 0, maximum: 3, description: "0 Observer, 1 Suggérer, 2 Agir avec accord, 3 Agir seul. Reste prudent." },
             check: {
               type: "string",
-              enum: ["uptime", "performance", "page", "ssl", "report", "gmail", "stripe", "other"],
-              description: "Ce que l'agent exécute réellement : uptime (le site répond), performance (temps de chargement), page (une page précise accessible : connexion, paiement…), ssl (expiration du certificat), report (résumé quotidien par email), gmail ou stripe (nécessite ce compte connecté), other (pas encore automatisable)"
+              enum: ["uptime", "performance", "page", "ssl", "report", "gmail_triage", "gmail_urgent", "gmail_drafts", "gmail_digest", "stripe", "other"],
+              description: "Ce que l'agent exécute réellement : uptime (le site répond), performance (temps de chargement), page (une page précise accessible : connexion, paiement…), ssl (expiration du certificat), report (résumé quotidien par email de tous les agents), gmail_triage (classe les emails reçus avec des étiquettes), gmail_urgent (prévient tout de suite des emails urgents), gmail_drafts (prépare des brouillons de réponse dans Gmail, jamais envoyés), gmail_digest (résumé quotidien de la boîte mail), stripe (nécessite Stripe, pas encore disponible), other (pas encore automatisable)"
             },
             url: { type: "string", description: "Adresse complète vérifiée par l'agent (https://…), pour uptime, performance, page et ssl" },
             every_minutes: { type: "integer", minimum: 2, maximum: 10080, description: "Fréquence de vérification en minutes (2 minimum)" },
@@ -47,7 +48,7 @@ const PROPOSE_TEAM_TOOL = {
   }
 };
 
-function systemPrompt({ user, mode, maxAutonomy, agents }) {
+function systemPrompt({ user, mode, maxAutonomy, agents, gmail }) {
   const team = agents.length
     ? agents.map(a => `- ${a.code} ${a.name} (${a.project}) : ${a.mission} — ${AUTONOMY[a.autonomy] || ""}`).join("\n")
     : "Aucun agent pour l'instant.";
@@ -74,8 +75,10 @@ Ce que les agents savent déjà faire pour de vrai (champ check de l'outil) :
 - performance : mesurer le temps de chargement, alerte si c'est lent 3 fois d'affilée ;
 - page : vérifier qu'une page précise (connexion, paiement, inscription) est accessible — donne son adresse exacte si tu la connais ;
 - ssl : surveiller l'expiration du certificat HTTPS ;
-- report : envoyer chaque jour un résumé par email de tous les agents.
-Les alertes partent par email à l'adresse du compte. Gmail, Stripe, GitHub et Cloudflare ne sont pas encore connectés : les agents qui en dépendent restent en attente ; dis-le honnêtement.
+- report : envoyer chaque jour un résumé par email de tous les agents (avec les chiffres de la boîte mail si Gmail est connecté) ;
+- gmail_triage, gmail_urgent, gmail_drafts, gmail_digest : travailler sur la boîte Gmail (classer avec des étiquettes, signaler les urgences, préparer des brouillons que l'utilisateur relit et envoie lui-même, résumé quotidien). Nexus n'envoie jamais d'email depuis la boîte de l'utilisateur.
+Gmail : ${gmail ? (gmail.status === "expired" ? `connecté (${gmail.account}) mais l'accès a expiré, l'utilisateur doit le reconnecter depuis le menu de son compte` : `connecté (${gmail.account})`) : "pas encore connecté ; l'utilisateur le connecte depuis le menu de son compte (en bas à gauche), les agents Gmail démarrent ensuite tout seuls"}.
+Les alertes partent par email à l'adresse du compte. Stripe, GitHub et Cloudflare ne sont pas encore connectés : les agents qui en dépendent restent en attente ; dis-le honnêtement.
 
 Mode actuel : ${mode === "Question" ? "Question — réponds sans proposer d'équipe, sauf si l'utilisateur le demande explicitement" : "Mission — propose une équipe dès que la demande s'y prête"}.
 
@@ -92,7 +95,10 @@ function toSpec(a) {
       return url ? { type: a.check, url, every: every || (a.check === "performance" ? 15 : 5) } : null;
     case "ssl": return url ? { type: "ssl", url, every: 1440 } : null;
     case "report": return { type: "report", time: /^\d{2}:\d{2}$/.test(a.time || "") ? a.time : "08:00" };
-    case "gmail": return { type: "manual", needs: "Gmail" };
+    case "gmail_triage": case "gmail_drafts": return { type: a.check, every: Math.max(5, every || 15) };
+    case "gmail_urgent": return { type: a.check, every: Math.max(5, Math.min(every || 5, 15)) };
+    case "gmail_digest": return { type: a.check, time: /^\d{2}:\d{2}$/.test(a.time || "") ? a.time : "08:00" };
+    case "gmail": return { type: "gmail" };
     case "stripe": return { type: "manual", needs: "Stripe" };
     default: return null;
   }
@@ -188,7 +194,7 @@ export async function chat(request, env, user, ctx) {
       model: env.NEXUS_MODEL || DEFAULT_MODEL,
       max_tokens: 1500,
       stream: true,
-      system: systemPrompt({ user, mode, maxAutonomy, agents }),
+      system: systemPrompt({ user, mode, maxAutonomy, agents, gmail: await gmailInfo(env, user.id).catch(() => null) }),
       tools: [PROPOSE_TEAM_TOOL],
       tool_choice: { type: "auto" },
       messages

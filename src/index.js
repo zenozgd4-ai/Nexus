@@ -7,11 +7,13 @@
 import APP_HTML from "./app.html";
 import MAP_HTML from "./page.html";
 import LOGIN_HTML from "./login.html";
+import PRIVACY_HTML from "./privacy.html";
 import { LOGO_WEBP, FAVICON_PNG, TOUCH_ICON_PNG } from "./assets.js";
 import { json, error, HttpError, checkSameOrigin } from "./lib.js";
 import { authEnabled, getUser, requestLink, verifyLink, logout } from "./auth.js";
 import { chat } from "./chat.js";
 import { runDue, runOne, recentRuns } from "./runner.js";
+import { startGmail, gmailCallback, disconnectGmail, gmailInfo, gmailConfigured } from "./gmail.js";
 import {
   bootstrap, getConversation, renameConversation, deleteConversation,
   launchMission, agentsCsv, getSettings, putSettings
@@ -55,12 +57,20 @@ async function handle(request, env, ctx) {
   const asset = ASSETS[path];
   if (asset) return new Response(asset[0], { headers: { "content-type": asset[1], "cache-control": "public, max-age=86400" } });
 
+  // Adresse officielle : l'ancienne adresse workers.dev renvoie vers APP_URL
+  if (env.APP_URL && request.method === "GET" && url.hostname.endsWith(".workers.dev")) {
+    return Response.redirect(env.APP_URL.replace(/\/$/, "") + path + url.search, 301);
+  }
+  if (path === "/confidentialite" || path === "/privacy") return html(PRIVACY_HTML);
+
   const auth = authEnabled(env);
   const user = auth ? await getUser(request, env) : null;
 
   // ---------- Pages ----------
   if (path === "/login") return user ? Response.redirect(url.origin + "/", 302) : html(LOGIN_HTML);
   if (path === "/auth/verify") return auth ? verifyLink(request, env) : Response.redirect(url.origin + "/", 302);
+  if (path === "/auth/google/start") return user ? startGmail(request, env) : Response.redirect(url.origin + "/login", 302);
+  if (path === "/auth/google/callback") return gmailCallback(request, env, user);
   if (path === "/nexus" || path === "/nexus/") {
     if (auth && !user) return Response.redirect(url.origin + "/login", 302);
     return html(MAP_HTML);
@@ -74,7 +84,10 @@ async function handle(request, env, ctx) {
   checkSameOrigin(request);
 
   if (path === "/api/me") {
-    return json({ auth, user: user ? { email: user.email, name: user.name, plan: user.plan } : null, ai: Boolean(env.ANTHROPIC_API_KEY) });
+    return json({
+      auth, user: user ? { email: user.email, name: user.name, plan: user.plan } : null, ai: Boolean(env.ANTHROPIC_API_KEY),
+      gmail: user ? { available: gmailConfigured(env), connection: await gmailInfo(env, user.id) } : null
+    });
   }
   if (path === "/api/auth/request" && request.method === "POST") {
     if (!auth) throw new HttpError(503, "La connexion n'est pas encore activée.");
@@ -93,6 +106,7 @@ async function handle(request, env, ctx) {
   if (path === "/api/chat" && request.method === "POST") return chat(request, env, user, ctx);
   if (path === "/api/missions" && request.method === "POST") return launchMission(request, env, user);
   if (path === "/api/agents") return agentsCsv(env, user);
+  if (path === "/api/connections/gmail" && request.method === "DELETE") return disconnectGmail(env, user);
 
   let m = path.match(/^\/api\/conversations\/([0-9a-f-]{36})$/);
   if (m) {

@@ -25,8 +25,10 @@ NEXUS_MODEL = "claude-sonnet-5-5"
 DAILY_MESSAGE_LIMIT = "60"
 # Bêta fermée : seuls ces emails peuvent se connecter (séparés par des virgules)
 ALLOWED_EMAILS = "zgdsaid31@gmail.com"
+APP_URL = "https://nexus.oncontrol.app"
 
-# Secrets à ajouter dans le tableau de bord Cloudflare (jamais dans ce fichier) :
+# Secrets à ajouter dans le tableau de bord Cloudflare (jamais dans ce fichier),
+# dont GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET et TOKEN_KEY pour Gmail :
 #   ANTHROPIC_API_KEY  clé API Claude
 #   RESEND_API_KEY     clé API Resend (envoi des liens de connexion)
 

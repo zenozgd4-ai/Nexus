@@ -5,9 +5,11 @@
 //   page         une page précise (connexion, paiement…) est-elle accessible ?
 //   ssl          date d'expiration du certificat (journal public crt.sh)
 //   report       résumé quotidien par email de tous les agents du compte
+//   gmail_*      tri, urgences, brouillons et résumé de la boîte Gmail (gmail.js)
 //   manual       en attente d'un outil connecté (Gmail, Stripe…)
 
 import { now, newId, cleanKey } from "./lib.js";
+import { runGmailAgent, mailSummary, prepareGmail } from "./gmail.js";
 
 const TZ = "Europe/Lisbon";
 const MAX_PER_TICK = 40;
@@ -67,7 +69,12 @@ export function inferSpec(agent, missionName) {
   const has = re => re.test(text);
 
   // Agents qui lisent la boîte mail (et non ceux qui préviennent « par email »)
-  if (has(/boîte de réception|boîte mail|inbox|gmail|courriel|e-?mails? reçus?|nouvel e-?mail|e-?mails? urgents|réponses? aux e-?mails|brouillons? de réponse|trie[rs]? .*e-?mails|classe .*e-?mail/)) return { type: "manual", needs: "Gmail" };
+  if (has(/boîte de réception|boîte mail|inbox|gmail|courriel|e-?mails? reçus?|nouvel e-?mail|e-?mails? urgents|réponses? aux e-?mails|brouillons? de réponse|trie[rs]? .*e-?mails|classe .*e-?mail/)) {
+    if (has(/brouillon|rédige|prépare .*répon|réponses? aux/)) return { type: "gmail_drafts", every: Math.max(5, every || 15) };
+    if (has(/urgent|urgence|critique/)) return { type: "gmail_urgent", every: Math.max(5, Math.min(every || 5, 15)) };
+    if (has(/résum|digest|bilan|chaque matin|quotidien/)) return { type: "gmail_digest", time: (settings && settings.schedule && settings.schedule.time) || "08:00" };
+    return { type: "gmail_triage", every: Math.max(5, every || 15) };
+  }
   if (has(/résum|rapport|brief|bilan/)) return { type: "report", time: (settings && settings.schedule && settings.schedule.time) || "08:00" };
   if (has(/stripe|webhook|litige|remboursement/) && !url) return { type: "manual", needs: "Stripe" };
   if (!url) return { type: "manual", needs: "l'adresse du site (à ajouter dans Personnaliser → Contexte)" };
@@ -80,6 +87,7 @@ export function inferSpec(agent, missionName) {
 function intervalMin(spec, settings) {
   const f = settings && settings.schedule && FREQ_MIN[settings.schedule.freq];
   if (spec.type === "uptime" || spec.type === "page") return Math.max(2, Math.min(f || spec.every || 5, spec.every || 1440));
+  if (spec.type && spec.type.startsWith("gmail_")) return Math.max(5, f || spec.every || 15);
   return f || spec.every || 15;
 }
 
@@ -89,7 +97,7 @@ async function timedFetch(url, readBody) {
   try {
     const res = await fetch(url, {
       redirect: "follow",
-      headers: { "user-agent": "NexusMonitor/1.0 (+https://nexus-agent-command-center.zgdsaid31.workers.dev)" },
+      headers: { "user-agent": "NexusMonitor/1.0 (+https://nexus.oncontrol.app)" },
       signal: AbortSignal.timeout(FETCH_TIMEOUT),
       cf: { cacheTtl: 0 }
     });
@@ -150,7 +158,7 @@ export async function runAgent(env, a, t = now(), force = false) {
   try { spec = a.spec ? JSON.parse(a.spec) : null; } catch (_) {}
   // Si l'utilisateur a ajouté un lien dans Personnaliser, il devient la cible
   const refUrl = settings && settings.context && findUrl(settings.context.refs);
-  if (!spec || (spec.type === "manual" && refUrl)) spec = inferSpec(a, a.mission_name);
+  if (!spec || spec.type === "manual" || spec.type === "gmail") spec = inferSpec(a, a.mission_name);
   if (refUrl && spec.url && spec.type !== "report" && spec.type !== "manual") spec.url = refUrl;
 
   let state = {};
@@ -159,6 +167,7 @@ export async function runAgent(env, a, t = now(), force = false) {
   let status = "En cours", situation = "", ok = true, alert = false, latency = null, nextAt = t + every * MIN;
   let nextLabel = every >= 1440 ? "Chaque jour" : every >= 60 ? `Toutes les ${Math.round(every / 60)} h` : `Toutes les ${every} min`;
   const site = spec.url ? host(spec.url) : "";
+  let showNext = spec.type !== "manual" && spec.type !== "report";
 
   if (spec.type === "uptime" || spec.type === "page") {
     const r = await timedFetch(spec.url, false);
@@ -255,12 +264,20 @@ export async function runAgent(env, a, t = now(), force = false) {
           incidents.map(i => `${hhmm(i.created_at)} · ${i.code} · ${i.summary}`).join("<br>") : "<b>Aucune alerte ces dernières 24 h.</b>",
         "<b>État de tes agents :</b><br>" + team.map(g => `${g.code} ${g.name} — ${g.status} · ${g.situation}`).join("<br>")
       ];
+      const mail = await mailSummary(env, a.user_id, t).catch(() => null);
+      if (mail) lines.splice(1, 0, mail);
       alert = await sendEmail(env, a.email, `Ton résumé du ${new Date(t).toLocaleDateString("fr-FR", { day: "numeric", month: "long", timeZone: TZ })}`, lines);
       state.lastReport = t;
       situation = alert ? `Résumé envoyé à ${hhmm(t)} · ${incidents.length} alerte(s) sur 24 h` : "Résumé prêt mais l'email n'a pas pu partir";
       ok = alert;
     }
     nextAt = nextDaily(time, t);
+  } else if (spec.type.startsWith("gmail_")) {
+    const r = await runGmailAgent(env, a, spec, settings, state, t, force, sendEmail, nextDaily);
+    status = r.status; situation = r.situation || ""; ok = r.ok !== false; alert = !!r.alert;
+    if (r.nextAt) nextAt = r.nextAt;
+    if (r.nextLabel) { nextLabel = r.nextLabel; showNext = false; }
+    if (r.waiting) { nextLabel = "Après connexion Gmail"; nextAt = t + 6 * 60 * MIN; showNext = false; }
   } else {
     status = "En attente";
     situation = `Prêt, en attente de ${spec.needs || "un outil connecté"}`;
@@ -268,7 +285,7 @@ export async function runAgent(env, a, t = now(), force = false) {
     nextAt = t + 6 * 60 * MIN;
   }
 
-  if (spec.type !== "manual" && spec.type !== "report") nextLabel += ` · prochain ${hhmm(nextAt)}`;
+  if (showNext) nextLabel += ` · prochain ${hhmm(nextAt)}`;
 
   await env.DB.batch([
     env.DB.prepare(
@@ -289,6 +306,8 @@ export async function runDue(env, t = now()) {
   const due = (await env.DB.prepare(
     `${AGENT_SELECT} WHERE a.status != 'Pause' AND (a.next_run_at IS NULL OR a.next_run_at <= ?) ORDER BY a.next_run_at LIMIT ?`
   ).bind(t, MAX_PER_TICK).all()).results;
+  const mailUsers = [...new Set(due.filter(a => !a.spec || /gmail/i.test(a.spec)).map(a => a.user_id))];
+  if (mailUsers.length) await prepareGmail(env, mailUsers, t);
   const results = await Promise.allSettled(due.map(a => runAgent(env, a, t)));
   results.forEach((r, i) => { if (r.status === "rejected") console.error("agent", due[i].code, r.reason && r.reason.message); });
   // Ménage : historique de plus de 14 jours
@@ -300,6 +319,7 @@ export async function runDue(env, t = now()) {
 export async function runOne(env, userId, code) {
   const a = await env.DB.prepare(`${AGENT_SELECT} WHERE a.user_id = ? AND a.code = ?`).bind(userId, code).first();
   if (!a) return null;
+  if (!a.spec || /gmail/i.test(a.spec)) await prepareGmail(env, [userId], now());
   return runAgent(env, a, now(), true);
 }
 

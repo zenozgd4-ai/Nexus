@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Confidentialité · Nexus</title>
+<link rel="icon" href="/favicon.png">
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; background: #0e1114; color: #c9d1da; font: 15px/1.65 -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 720px; margin: 0 auto; padding: 48px 22px 80px; }
+  .brand { display: flex; align-items: center; gap: 12px; margin-bottom: 34px; text-decoration: none; }
+  .brand img { width: 40px; height: 40px; }
+  .brand span { color: #e8ecf0; font-weight: 700; letter-spacing: .28em; font-size: 15px; }
+  h1 { color: #e8ecf0; font-size: 28px; margin: 0 0 6px; }
+  .date { color: #6b7785; font-size: 13px; margin-bottom: 30px; }
+  h2 { color: #e09f5a; font-size: 16px; margin: 30px 0 8px; }
+  ul { padding-left: 20px; } li { margin: 4px 0; }
+  a { color: #e09f5a; }
+  .note { border: 1px solid #2a3139; background: #14181d; border-radius: 14px; padding: 14px 16px; margin-top: 10px; }
+</style>
+</head>
+<body>
+<main>
+  <a class="brand" href="/"><img src="/logo.webp" alt=""><span>NEXUS</span></a>
+  <h1>Politique de confidentialité</h1>
+  <div class="date">Dernière mise à jour : 9 décembre 2026</div>
+
+  <p>Nexus est un tableau de bord où des agents IA surveillent et assistent le SaaS de son utilisateur. Cette page explique quelles données Nexus traite, pourquoi, et comment elles sont protégées.</p>
+
+  <h2>Données de compte</h2>
+  <ul>
+    <li>Ton adresse email, utilisée pour te connecter (lien magique) et pour t'envoyer les alertes et résumés de tes agents.</li>
+    <li>Tes conversations avec Nexus, tes missions et les réglages de tes agents.</li>
+  </ul>
+
+  <h2>Gmail (si tu le connectes)</h2>
+  <p>Nexus demande l'accès <code>gmail.modify</code> uniquement pour les tâches que tu confies à tes agents :</p>
+  <ul>
+    <li>lire les nouveaux emails de ta boîte de réception pour les classer et repérer ceux qui sont urgents ;</li>
+    <li>ajouter des étiquettes « Nexus/… » à tes emails ;</li>
+    <li>créer des <b>brouillons</b> de réponse que tu relis et envoies toi-même. Nexus n'envoie jamais d'email depuis ta boîte et ne supprime rien.</li>
+  </ul>
+  <p>Nexus conserve seulement l'expéditeur, l'objet et un court résumé des emails récents, pendant 7 jours au maximum. Le contenu complet des emails n'est pas stocké. Les jetons d'accès Google sont chiffrés.</p>
+  <p>Pour classer un email ou rédiger un brouillon, son contenu est envoyé à l'API Claude d'Anthropic, qui ne l'utilise pas pour entraîner ses modèles selon ses conditions commerciales.</p>
+  <div class="note">L'utilisation et le transfert par Nexus des informations reçues des API Google respectent la <a href="https://developers.google.com/terms/api-services-user-data-policy" rel="noopener">Règle relative aux données utilisateur des services d'API Google</a>, y compris les exigences d'utilisation limitée (Limited Use). Ces données ne sont ni vendues, ni utilisées pour de la publicité, ni partagées avec des tiers hors des sous-traitants nécessaires au service.</div>
+
+  <h2>Sous-traitants</h2>
+  <ul>
+    <li>Cloudflare : hébergement et base de données.</li>
+    <li>Anthropic : modèle d'IA Claude.</li>
+    <li>Resend : envoi des emails de connexion et d'alerte.</li>
+    <li>Google : accès à Gmail, uniquement si tu l'autorises.</li>
+  </ul>
+
+  <h2>Tes droits</h2>
+  <ul>
+    <li>Tu peux déconnecter Gmail à tout moment depuis le menu de ton compte Nexus : l'accès est révoqué et les données d'emails sont effacées. Tu peux aussi retirer l'accès sur <a href="https://myaccount.google.com/permissions" rel="noopener">myaccount.google.com/permissions</a>.</li>
+    <li>Pour obtenir ou supprimer toutes tes données, écris à <a href="mailto:support@oncontrol.app">support@oncontrol.app</a>.</li>
+  </ul>
+</main>
+</body>
+</html>
