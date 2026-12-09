@@ -190,6 +190,39 @@
     border: 1px solid var(--border-amber); color: var(--amber-bright); background: var(--amber-soft); }
   .badge.slate { border-color: rgba(124, 142, 163, 0.35); color: #a9b7c7; background: rgba(124, 142, 163, 0.14); }
   .plan.action.delete { border-color: rgba(229, 103, 90, 0.35); }
+  /* Modification de réglages */
+  .upd-row { display: grid; grid-template-columns: 1fr; gap: 3px; padding: 11px 14px; border-bottom: 1px solid var(--border); }
+  .upd-row .lb { font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--dim); font-weight: 600; }
+  .upd-row .ch { font-size: 14px; line-height: 1.45; overflow-wrap: anywhere; }
+  .upd-row .from { color: var(--dim); text-decoration: line-through; text-decoration-color: rgba(138, 149, 163, 0.5); }
+  .upd-row .arrow { color: var(--amber); margin: 0 6px; }
+  .upd-note { padding: 10px 14px; font-size: 13px; color: #e0a35a; border-bottom: 1px solid var(--border); line-height: 1.45; }
+  /* Rapport */
+  .plan.report { border-color: var(--border-strong); }
+  .rep-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-bottom: 1px solid var(--border); }
+  .rep-kpi { padding: 12px 14px; border-right: 1px solid var(--border); min-width: 0; }
+  .rep-kpi:last-child { border-right: none; }
+  .rep-kpi .v { font-family: var(--mono); font-size: 17px; font-weight: 600; letter-spacing: -0.01em; white-space: nowrap; }
+  .rep-kpi .l { font-size: 11.5px; color: var(--dim); margin-top: 2px; }
+  .rep-kpi .v.good { color: #7fc79a; } .rep-kpi .v.warn { color: #e0a35a; } .rep-kpi .v.bad { color: #f08a7e; }
+  .rep-text { padding: 12px 14px 4px; font-size: 14px; line-height: 1.6; color: var(--text); }
+  .rep-hl { margin: 4px 14px 12px 30px; font-size: 13.5px; line-height: 1.6; color: var(--muted); }
+  .rep-agent { padding: 12px 14px; border-top: 1px solid var(--border); }
+  .rep-agent .top { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
+  .rep-agent .nm { font-size: 14px; font-weight: 600; }
+  .rep-agent .nm .code { font-family: var(--mono); font-size: 11.5px; color: var(--amber); margin-left: 6px; font-weight: 600; }
+  .rep-agent .sub { font-size: 12px; color: var(--dim); margin-top: 2px; }
+  .rep-agent .num { text-align: right; font-family: var(--mono); font-size: 13px; white-space: nowrap; }
+  .rep-agent .num .s { display: block; font-size: 11.5px; color: var(--dim); margin-top: 2px; }
+  .rep-chart { display: block; width: 100%; height: 38px; margin-top: 8px; }
+  .rep-chart .b-ok { fill: #5fb184; } .rep-chart .b-warn { fill: #e0a35a; } .rep-chart .b-bad { fill: #e5675a; } .rep-chart .b-none { fill: #252b33; }
+  .rep-chart .lat { fill: none; stroke: #c9d1da; stroke-width: 1.2; stroke-linejoin: round; opacity: 0.55; }
+  .rep-axis { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 10.5px; color: var(--dim); margin-top: 3px; }
+  .rep-legend { display: flex; flex-wrap: wrap; gap: 14px; padding: 10px 14px; font-size: 11.5px; color: var(--dim); border-top: 1px solid var(--border); }
+  .rep-legend i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 5px; vertical-align: 0; }
+  .rep-legend .lg-ok { background: #5fb184; } .rep-legend .lg-warn { background: #e0a35a; } .rep-legend .lg-bad { background: #e5675a; }
+  .rep-legend .lg-lat { background: transparent; border-top: 1.5px solid #c9d1da; height: 0; width: 12px; opacity: .6; border-radius: 0; vertical-align: 3px; }
+  @media (max-width: 560px) { .rep-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } .rep-kpi:nth-child(2) { border-right: none; } .rep-kpi:nth-child(-n+2) { border-bottom: 1px solid var(--border); } }
   .plan-agent .st { font-size: 11.5px; color: var(--dim); font-family: var(--mono); margin-top: 3px; }
   .plan-reason { padding: 10px 14px 0; font-size: 13.5px; color: var(--muted); line-height: 1.5; }
   .plan-actions .danger { color: #f08a7e; }
@@ -1209,8 +1242,78 @@ function actionCard(plan) {
     </div>
   </div>`;
 }
+function updateCard(plan) {
+  const ICO = '<svg class="tb-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6.5 10.5 12 5 17.5"/><path d="M12 6.5 17.5 12 12 17.5"/><path d="M20 7v10"/></svg>';
+  return `<div class="plan action update">
+    <div class="plan-head">
+      <div><div class="k">${NX.t("Modification proposée")}</div><div class="n">${esc(plan.nm)}<span class="code" style="font-family:var(--mono);font-size:12px;color:var(--amber);margin-left:8px">${plan.code}</span></div></div>
+    </div>
+    ${plan.reason ? `<div class="plan-reason" style="padding-bottom:10px">${esc(plan.reason)}</div>` : ""}
+    ${plan.changes.map(c => `<div class="upd-row"><div class="lb">${esc(NX.t(c.label))}</div>
+      <div class="ch"><span class="from">${esc(NX.t(String(c.from)))}</span><span class="arrow">→</span><span>${esc(NX.t(String(c.to)))}</span></div></div>`).join("")}
+    ${(plan.notes || []).map(n => `<div class="upd-note">${esc(NX.t(n))}</div>`).join("")}
+    <div class="plan-actions">${plan.done ? `<div class="launched"><b>●</b>${NX.t(plan.versioned ? "Réglages mis à jour · l'ancienne version est dans l'historique" : "Réglages mis à jour")}</div><button class="btn-ghost" data-plan="map">${NX.t("Voir")}</button>`
+      : plan.changes.length ? `<button class="btn-primary" data-plan="confirm">${ICO}${NX.t("Appliquer")}</button><button class="btn-ghost" data-plan="cancel">${NX.t("Annuler")}</button>`
+      : `<div class="launched" style="color:var(--dim)">${NX.t("Rien à appliquer")}</div>`}
+    </div>
+  </div>`;
+}
+const fmtNum = v => v == null ? "—" : Number(v).toLocaleString(NX.lang === "en" ? "en-GB" : "fr-FR");
+const fmtPct = v => v == null ? "—" : Number(v).toLocaleString(NX.lang === "en" ? "en-GB" : "fr-FR", { maximumFractionDigits: 1 }) + " %";
+const rateCls = v => v == null ? "" : v >= 99 ? "good" : v >= 90 ? "warn" : "bad";
+function repChart(series) {
+  const n = series.length, w = 10, H = 38, top = 6;
+  const lats = series.map(s => s[1]).filter(v => v != null);
+  const maxLat = lats.length ? Math.max(...lats) : 0;
+  const bars = series.map((s, i) => {
+    const v = s[0];
+    if (v == null) return `<rect class="b-none" x="${i * w + 1}" y="${H - 3}" width="${w - 2}" height="3" rx="1"><title>${NX.t("Aucun passage")}</title></rect>`;
+    const h = Math.max(3, Math.round((H - top) * v / 100));
+    return `<rect class="${v >= 99 ? "b-ok" : v >= 90 ? "b-warn" : "b-bad"}" x="${i * w + 1}" y="${H - h}" width="${w - 2}" height="${h}" rx="1.5"><title>${v} %${s[1] != null ? " · " + s[1] + " ms" : ""}</title></rect>`;
+  }).join("");
+  let line = "";
+  if (maxLat > 0 && lats.length > 1) {
+    const pts = series.map((s, i) => s[1] == null ? null : `${i * w + w / 2},${(H - 4 - (H - top - 6) * s[1] / maxLat).toFixed(1)}`).filter(Boolean);
+    line = `<polyline class="lat" points="${pts.join(" ")}"/>`;
+  }
+  return `<svg class="rep-chart" viewBox="0 0 ${n * w} ${H}" preserveAspectRatio="none" role="img" aria-label="${NX.t("Taux de réussite par période")}">${bars}${line}</svg>`;
+}
+function reportCard(plan) {
+  const L = NX.lang === "en" ? "en-GB" : "fr-FR";
+  const day = plan.period === "24h"
+    ? ms => new Date(ms).toLocaleString(L, { weekday: "short", hour: "2-digit", minute: "2-digit" })
+    : ms => new Date(ms).toLocaleDateString(L, { day: "numeric", month: "short" });
+  const per = { "24h": "24 dernières heures", "7d": "7 derniers jours", "30d": "30 derniers jours" }[plan.period] || "";
+  const k = plan.kpi;
+  return `<div class="plan report">
+    <div class="plan-head"><div><div class="k">${NX.t("Rapport")} · ${NX.t(per)}</div><div class="n">${esc(plan.title)}</div></div></div>
+    <div class="rep-kpis">
+      <div class="rep-kpi"><div class="v ${rateCls(k.okRate)}">${fmtPct(k.okRate)}</div><div class="l">${NX.t("Passages réussis")}</div></div>
+      <div class="rep-kpi"><div class="v">${fmtNum(k.runs)}</div><div class="l">${NX.t("Passages")}</div></div>
+      <div class="rep-kpi"><div class="v ${k.alerts ? "warn" : ""}">${fmtNum(k.alerts)}</div><div class="l">${NX.t("Alertes envoyées")}</div></div>
+      <div class="rep-kpi"><div class="v">${k.latencyAvg != null ? fmtNum(k.latencyAvg) + " ms" : "—"}</div><div class="l">${NX.t("Temps de réponse moyen")}</div></div>
+    </div>
+    ${plan.summary ? `<div class="rep-text">${esc(plan.summary)}</div>` : ""}
+    ${plan.highlights && plan.highlights.length ? `<ul class="rep-hl">${plan.highlights.map(h => `<li>${esc(h)}</li>`).join("")}</ul>` : ""}
+    ${plan.agents.map(a => `<div class="rep-agent">
+      <div class="top">
+        <div><div class="nm">${esc(a.name)}<span class="code">${a.code}</span></div><div class="sub">${esc(NX.t(a.typeLabel))} · ${esc(NX.t(a.status))}</div></div>
+        <div class="num"><span class="${rateCls(a.okRate)}" style="color:${a.okRate == null ? "inherit" : a.okRate >= 99 ? "#7fc79a" : a.okRate >= 90 ? "#e0a35a" : "#f08a7e"}">${fmtPct(a.okRate)}</span>
+          <span class="s">${a.latencyAvg != null ? fmtNum(a.latencyAvg) + " ms · " : ""}${fmtNum(a.alerts)} ${NX.t(a.alerts > 1 ? "alertes" : "alerte")}</span></div>
+      </div>
+      ${a.runs ? repChart(a.series) + `<div class="rep-axis"><span>${day(plan.from)}</span><span>${NX.t("Maintenant")}</span></div>` : `<div class="sub" style="margin-top:6px">${NX.t("Aucun passage sur la période")}</div>`}
+    </div>`).join("")}
+    <div class="rep-legend"><span><i class="lg-ok"></i>${NX.t("Tout réussi")}</span><span><i class="lg-warn"></i>${NX.t("Quelques échecs")}</span><span><i class="lg-bad"></i>${NX.t("Plus de 10 % d'échecs")}</span><span><i class="lg-lat"></i>${NX.t("Temps de réponse")}</span></div>
+    <div class="plan-actions">
+      <button class="btn-primary" data-plan="email"><svg class="tb-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>${NX.t(plan.emailed ? "Renvoyer par email" : "Envoyer par email")}</button>
+      <button class="btn-ghost" data-plan="map">${NX.t("Voir la carte")}</button>
+    </div>
+  </div>`;
+}
 function planCard(plan) {
   if (plan.type === "action") return actionCard(plan);
+  if (plan.type === "update") return updateCard(plan);
+  if (plan.type === "report") return reportCard(plan);
   return `<div class="plan">
     <div class="plan-head">
       <div><div class="k">Équipe proposée</div><div class="n">${esc(plan.name)}</div></div>
@@ -1674,8 +1777,19 @@ inner.addEventListener("click", async e => {
       card.outerHTML = planCard(r.plan);
       conversations.forEach(c => (c.messages || []).forEach(m => { if (m.id === id) m.plan = r.plan; }));
       refreshData().catch(() => {});
-      toast(r.plan.action === "delete" ? "Agent supprimé" : r.plan.action === "pause" ? "Agent en pause" : "Agent repris");
+      toast(r.plan.type === "update" ? "Réglages mis à jour" : r.plan.action === "delete" ? "Agent supprimé" : r.plan.action === "pause" ? "Agent en pause" : "Agent repris");
     } catch (e) { p.disabled = false; p.innerHTML = label; toast(e.message); }
+  } else if (p.dataset.plan === "email") {
+    const id = p.closest(".msg-nexus").dataset.id;
+    if (!state.live || !id) { toast("Rapport introuvable"); return; }
+    const label = p.innerHTML;
+    p.disabled = true; p.textContent = NX.t("Envoi…");
+    try {
+      const r = await api("/api/reports/email", { method: "POST", body: { messageId: id } });
+      toast(NX.t("Rapport envoyé à " + r.to));
+      p.innerHTML = label.replace(NX.t("Envoyer par email"), NX.t("Renvoyer par email"));
+    } catch (e) { toast(e.message); p.innerHTML = label; }
+    finally { p.disabled = false; }
   } else if (p.dataset.plan === "cancel") {
     card.querySelector(".plan-actions").innerHTML = `<div class="launched" style="color:var(--dim)">${NX.t("Annulé · rien n'a changé")}</div>`;
   } else if (p.dataset.plan === "map") {

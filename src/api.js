@@ -1,6 +1,9 @@
 // API de données : conversations, missions, agents et réglages
 
 import { now, newId, json, readJson, HttpError, clip } from "./lib.js";
+import { applyUpdate, reportEmail } from "./insights.js";
+import { sendEmail } from "./runner.js";
+import { recordEmail } from "./costs.js";
 
 const AUTONOMY = ["Observer", "Suggérer", "Agir avec accord", "Agir seul"];
 
@@ -200,11 +203,34 @@ export async function confirmAgentAction(request, env, user) {
     .bind(String(body.messageId || ""), user.id).first();
   if (!msg || !msg.plan) throw new HttpError(404, "Action introuvable");
   const plan = JSON.parse(msg.plan);
-  if (plan.type !== "action") throw new HttpError(400, "Ce message ne propose pas d'action");
+  if (plan.type !== "action" && plan.type !== "update") throw new HttpError(400, "Ce message ne propose pas d'action");
   if (plan.done) return json({ ok: true, already: true, plan });
-  const done = await agentAction(env, user, plan.action, plan.agents.map(a => a.code));
+  if (plan.type === "update") {
+    if (!plan.changes || !plan.changes.length) throw new HttpError(400, "Aucun changement à appliquer");
+    plan.versioned = (await applyUpdate(env, user, plan)).versioned;
+  } else {
+    plan.doneCodes = await agentAction(env, user, plan.action, plan.agents.map(a => a.code));
+  }
   plan.done = true;
-  plan.doneCodes = done;
   await env.DB.prepare("UPDATE messages SET plan = ? WHERE id = ?").bind(JSON.stringify(plan), msg.id).run();
   return json({ ok: true, plan });
+}
+
+// POST /api/reports/email { messageId } : envoie un rapport affiché dans le chat à l'adresse du compte
+export async function emailReport(request, env, user) {
+  const body = await readJson(request, 2048);
+  const msg = await env.DB.prepare("SELECT id, plan FROM messages WHERE id = ? AND user_id = ? AND role = 'nexus'")
+    .bind(String(body.messageId || ""), user.id).first();
+  if (!msg || !msg.plan) throw new HttpError(404, "Rapport introuvable");
+  const plan = JSON.parse(msg.plan);
+  if (plan.type !== "report") throw new HttpError(400, "Ce message ne contient pas de rapport");
+  if ((plan.emailed || 0) >= 3) throw new HttpError(429, "Ce rapport a déjà été envoyé plusieurs fois.");
+  const en = user.lang === "en";
+  const { subject, lines } = reportEmail(plan, en);
+  const ok = await sendEmail(env, user.email, subject, lines, en);
+  if (!ok) throw new HttpError(502, "L'email n'a pas pu partir. Réessaie dans un instant.");
+  await recordEmail(env, user.id, null);
+  plan.emailed = (plan.emailed || 0) + 1;
+  await env.DB.prepare("UPDATE messages SET plan = ? WHERE id = ?").bind(JSON.stringify(plan), msg.id).run();
+  return json({ ok: true, to: user.email });
 }

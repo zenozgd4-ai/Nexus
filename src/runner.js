@@ -142,9 +142,9 @@ async function sslExpiry(url) {
 }
 
 // ---------- Emails ----------
-async function sendEmail(env, to, subject, lines, en = false) {
+export async function sendEmail(env, to, subject, lines, en = false) {
   if (!env.RESEND_API_KEY) return false;
-  const body = lines.map(l => `<p style="margin:0 0 10px;font-size:14px;line-height:1.55;color:#c9d1da">${l}</p>`).join("");
+  const body = lines.map(l => l.startsWith("<table") ? l : `<p style="margin:0 0 10px;font-size:14px;line-height:1.55;color:#c9d1da">${l}</p>`).join("");
   const html = `<!doctype html><html><body style="margin:0;background:#0e1114;font-family:-apple-system,Segoe UI,Roboto,sans-serif">
   <table width="100%" cellpadding="0" cellspacing="0" style="padding:32px 16px"><tr><td align="center">
   <table width="100%" style="max-width:520px;background:#14181d;border:1px solid #232a32;border-radius:16px;padding:26px">
