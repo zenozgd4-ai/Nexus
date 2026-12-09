@@ -184,22 +184,29 @@ export class BrowserRun extends DurableObject {
       if (Date.now() - meta.startedAt > MAX_MS) break;
       const page = await cdp.eval(SNAPSHOT_JS).catch(() => ({ url: "", title: "", text: "(page illisible)", refs: {} }));
       const actionsLeft = MAX_STEPS - i;
+      const mustFinish = actionsLeft <= 0 || refusals >= 3;
       const userMsg = `Tâche de l'utilisateur :\n${meta.task}\n\n` +
         (history.length ? `Actions déjà faites :\n${history.map((h, k) => `${k + 1}. ${h}`).join("\n")}\n\n` : "") +
         (lastError ? `Dernière action refusée ou en échec : ${lastError}\n\n` : "") +
         `Page actuelle :\nURL : ${page.url}\nTitre : ${page.title}\nDéfilement : ${page.scrollY}/${page.height}\n<page>\n${page.text || "(vide)"}\n</page>\n\n` +
-        (actionsLeft <= 2 ? "Il te reste très peu d'actions : appelle finish maintenant avec ce que tu as trouvé." : `Il te reste ${actionsLeft} actions au plus.`);
+        (mustFinish ? "Appelle finish maintenant avec ce que tu as trouvé (aucune autre action n'est possible)." : actionsLeft <= 2 ? "Il te reste très peu d'actions : appelle finish maintenant avec ce que tu as trouvé." : `Il te reste ${actionsLeft} actions au plus. Réponds uniquement par un appel d'outil.`);
       const res = await fetch((env.ANTHROPIC_BASE_URL || "https://api.anthropic.com") + "/v1/messages", {
         method: "POST",
         headers: { "x-api-key": cleanKey(env.ANTHROPIC_API_KEY), "anthropic-version": "2023-06-01", "content-type": "application/json" },
         body: JSON.stringify({
           model, max_tokens: 1200,
           system: [{ type: "text", text: systemPrompt(meta.lang), cache_control: { type: "ephemeral" } }],
-          tools: TOOLS, tool_choice: actionsLeft <= 0 || refusals >= 3 ? { type: "tool", name: "finish" } : { type: "any" },
+          tools: TOOLS, tool_choice: { type: "auto" },
           messages: [{ role: "user", content: userMsg }]
         })
       });
-      if (!res.ok) throw new Error(`Claude ne répond pas (${res.status})`);
+      if (!res.ok) {
+        const detail = await res.text().catch(() => "");
+        console.error("browser claude", res.status, detail.slice(0, 500));
+        let msg = "";
+        try { msg = JSON.parse(detail).error.message || ""; } catch (_) {}
+        throw new Error(`Claude ne répond pas (${res.status})${msg ? " : " + msg.slice(0, 160) : ""}`);
+      }
       const out = await res.json();
       await recordUsage(env, { user_id: meta.userId, agent_id: meta.agentId, kind: "browser", model, usage: out.usage || {} });
       const call = (out.content || []).find(c => c.type === "tool_use");
@@ -209,6 +216,13 @@ export class BrowserRun extends DurableObject {
         await this.ctx.storage.put("meta", meta); return;
       }
       const inp = call.input || {};
+      // Limite atteinte : on n'exécute plus rien, on rend ce qui a été trouvé
+      if (mustFinish && call.name !== "finish") {
+        meta.status = "done"; meta.success = false;
+        const text = (out.content || []).filter(c => c.type === "text").map(c => c.text).join("\n").trim();
+        meta.result = text || L("Limite d'actions atteinte avant la fin de la tâche.", "Action limit reached before the task was finished.");
+        await this.ctx.storage.put("meta", meta); return;
+      }
       if (call.name === "finish") {
         meta.status = "done"; meta.result = clip(String(inp.result || ""), 6000); meta.success = inp.success !== false;
         await this.addStep(meta, { action: "finish", note: L("Tâche terminée", "Task finished"), url: page.url, title: page.title, ok: true }, cdp);
