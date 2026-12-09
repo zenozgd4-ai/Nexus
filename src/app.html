@@ -528,7 +528,7 @@
           </button>
           <button class="mode-pill" id="modePill">
             <svg class="hx" width="13" height="13" viewBox="0 0 24 24"><use href="#hex"/></svg>
-            <span id="modeText">Mission</span><span class="sep">·</span><span id="autoText">Suggérer</span>
+            <span id="modeText">Mission</span>
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m6 9 6 6 6-6"/></svg>
           </button>
           <div class="spacer"></div>
@@ -555,12 +555,6 @@
   <div class="menu-label">Mode</div>
   <button class="menu-item" data-mode="Mission"><span class="txt">Mission<span class="sub">Nexus forme une équipe d'agents</span></span><span class="check">✓</span></button>
   <button class="menu-item" data-mode="Question"><span class="txt">Question<span class="sub">Réponse directe, sans créer d'agent</span></span><span class="check">✓</span></button>
-  <div class="menu-sep"></div>
-  <div class="menu-label">Autonomie par défaut des agents</div>
-  <button class="menu-item" data-auto="0"><span class="txt">Observer<span class="sub">Regarde et rapporte</span></span><span class="check">✓</span></button>
-  <button class="menu-item" data-auto="1"><span class="txt">Suggérer<span class="sub">Propose, tu décides</span></span><span class="check">✓</span></button>
-  <button class="menu-item" data-auto="2"><span class="txt">Agir avec accord<span class="sub">Agit après ta validation</span></span><span class="check">✓</span></button>
-  <button class="menu-item" data-auto="3"><span class="txt">Agir seul<span class="sub">Pour les agents qui ont fait leurs preuves</span></span><span class="check">✓</span></button>
 </div>
 
 <div class="menu" id="acctMenu">
@@ -757,7 +751,7 @@ const input = $("input");
 const thread = $("thread");
 const inner = $("threadInner");
 const isMobile = () => window.matchMedia("(max-width: 899px)").matches;
-const state = { convId: null, mode: "Mission", autonomy: 1, generating: false, stopRequested: false, live: false, user: null, ctrl: null };
+const state = { convId: null, mode: "Mission", generating: false, stopRequested: false, live: false, user: null, ctrl: null };
 
 function toast(msg) {
   const t = $("toast");
@@ -943,9 +937,7 @@ $("plusMenu").addEventListener("click", e => {
 
 function syncMode() {
   $("modeText").textContent = state.mode;
-  $("autoText").textContent = AUTONOMY[state.autonomy];
   document.querySelectorAll("#modeMenu [data-mode]").forEach(b => b.classList.toggle("selected", b.dataset.mode === state.mode));
-  document.querySelectorAll("#modeMenu [data-auto]").forEach(b => b.classList.toggle("selected", +b.dataset.auto === state.autonomy));
   input.placeholder = state.mode === "Mission" ? "Donne une mission à Nexus…" : "Pose une question à Nexus…";
 }
 $("modePill").addEventListener("click", () => {
@@ -953,10 +945,9 @@ $("modePill").addEventListener("click", () => {
   $("modeMenu").classList.contains("open") ? closeMenus() : openMenu($("modeMenu"), r.left, r.top, true);
 });
 $("modeMenu").addEventListener("click", e => {
-  const b = e.target.closest("[data-mode],[data-auto]");
+  const b = e.target.closest("[data-mode]");
   if (!b) return;
   if (b.dataset.mode) state.mode = b.dataset.mode;
-  if (b.dataset.auto) state.autonomy = +b.dataset.auto;
   syncMode();
   closeMenus();
 });
@@ -1226,7 +1217,6 @@ function demoReply(text) {
     return { text: "Je suis encore en **mode démonstration**, mes réponses sont simulées.\n\nDans la version finale, je répondrai à partir de tes vrais outils :\n\n- ton site et sa disponibilité\n- Stripe, Cloudflare et GitHub\n- tes emails importants\n\nPasse en mode **Mission** si tu veux que je forme une équipe d'agents." };
   }
   const plan = demoPlan(text);
-  plan.agents.forEach(a => { a.lvl = Math.min(a.lvl, state.autonomy); });
   return {
     text: `Voici l'équipe que je propose pour la mission **${plan.name}**.\n\nChaque agent démarre avec un niveau d'autonomie prudent. Tu pourras l'augmenter quand il aura fait ses preuves.`,
     plan
@@ -1644,7 +1634,7 @@ async function respondLive(prompt) {
     follow();
   };
   try {
-    await streamChat({ conversationId: convId, message: prompt, mode: state.mode, autonomy: state.autonomy }, ev => {
+    await streamChat({ conversationId: convId, message: prompt, mode: state.mode }, ev => {
       if (ev.t === "start" && isNew) {
         convId = ev.conversationId;
         const c = { id: convId, title: ev.title, t: Date.now(), messages: [{ role: "user", text: prompt }] };

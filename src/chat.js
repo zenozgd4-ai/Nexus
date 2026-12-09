@@ -170,7 +170,7 @@ Ce que les agents savent déjà faire pour de vrai (champ check de l'outil) :
 Stripe est lu en lecture seule avec une clé restreinte : Nexus ne rembourse, ne modifie et ne supprime rien dans Stripe. GitHub est lu en lecture seule avec un jeton fine-grained : Nexus ne commite, ne commente et ne fusionne rien. Cloudflare est lu en lecture seule avec un jeton d'API : Nexus ne modifie aucun réglage, DNS, cache ni Worker.
 Les alertes partent par email à l'adresse du compte.`;
 
-function systemPrompt({ user, mode, maxAutonomy, agents, gmail, stripe, github, cloudflare, lang }) {
+function systemPrompt({ user, mode, agents, gmail, stripe, github, cloudflare, lang }) {
   const team = agents.length
     ? agents.map(a => `- ${a.code} ${a.name} (${a.project}) : ${a.mission} — ${AUTONOMY[a.autonomy] || ""}${a.status === "Pause" ? " — EN PAUSE" : ""}`).join("\n")
     : "Aucun agent pour l'instant.";
@@ -178,7 +178,7 @@ function systemPrompt({ user, mode, maxAutonomy, agents, gmail, stripe, github, 
     { type: "text", text: STATIC_PROMPT, cache_control: { type: "ephemeral" } },
     { type: "text", text: (lang === "en"
       ? "Langue de l'interface : anglais. Réponds en anglais, et écris en anglais les noms de mission, les noms d'agents et leurs tâches.\n"
-      : "") + `Autonomie maximum : « ${AUTONOMY[maxAutonomy]} » (niveau ${maxAutonomy}).
+      : "") + `Autonomie des agents : chaque agent a son propre niveau (Observer, Suggérer, Agir avec accord, Agir seul). Il n'y a pas de réglage global. Une nouvelle équipe démarre au plus à « Agir avec accord » ; pour monter un agent à « Agir seul », l'utilisateur le demande et tu proposes le changement avec update_agent (carte de confirmation), ou il le règle lui-même sur la carte Nexus. Rappelle si besoin que Nexus n'envoie jamais d'email depuis la boîte de l'utilisateur, quel que soit le niveau.
 Gmail : ${gmail ? (gmail.status === "expired" ? `connecté (${gmail.account}) mais l'accès a expiré, l'utilisateur doit le reconnecter depuis le menu de son compte` : `connecté (${gmail.account})`) : "pas encore connecté ; l'utilisateur le connecte depuis le menu de son compte (en bas à gauche), les agents Gmail démarrent ensuite tout seuls"}.
 Stripe : ${stripe ? (stripe.status !== "active" ? `connecté (${stripe.account}) mais la clé a été refusée, l'utilisateur doit reconnecter Stripe depuis le menu de son compte` : `connecté (${stripe.account}${stripe.live ? "" : ", mode test"})`) : "pas encore connecté ; l'utilisateur le connecte depuis le menu de son compte (Connecteurs) avec une clé restreinte en lecture seule, les agents Stripe démarrent ensuite tout seuls"}.
 GitHub : ${github ? (github.status !== "active" ? `connecté (${github.account}) mais le jeton a été refusé ou a expiré, l'utilisateur doit reconnecter GitHub depuis le menu de son compte` : `connecté (${github.account}, ${github.repos} dépôt(s) : ${github.names.join(", ")})`) : "pas encore connecté ; l'utilisateur le connecte depuis le menu de son compte (Connecteurs) avec un jeton fine-grained en lecture seule, les agents GitHub démarrent ensuite tout seuls"}.
@@ -215,7 +215,9 @@ function toSpec(a) {
 }
 
 // Convertit l'entrée de l'outil en carte d'équipe affichée par le chat
-async function toPlan(env, userId, input, maxAutonomy) {
+// Une nouvelle équipe démarre au plus à « Agir avec accord » ; « Agir seul » se règle ensuite agent par agent
+const NEW_MAX_AUTONOMY = 2;
+async function toPlan(env, userId, input) {
   const agents = Array.isArray(input.agents) ? input.agents.slice(0, 5) : [];
   const row = await env.DB.prepare("SELECT COUNT(*) AS n FROM agents WHERE user_id = ?").bind(userId).first();
   let next = (row ? row.n : 0) + 1;
@@ -229,7 +231,7 @@ async function toPlan(env, userId, input, maxAutonomy) {
       nm: clip(a.name || "Agent", 40),
       ds: clip(a.task || "", 160),
       perm: permanent,
-      lvl: Math.max(0, Math.min(maxAutonomy, Number.isInteger(a.autonomy) ? a.autonomy : 1)),
+      lvl: Math.max(0, Math.min(NEW_MAX_AUTONOMY, Number.isInteger(a.autonomy) ? a.autonomy : 1)),
       spec: toSpec(a)
     }))
   };
@@ -259,7 +261,6 @@ export async function chat(request, env, user, ctx) {
   if (!env.ANTHROPIC_API_KEY) throw new HttpError(503, "La clé IA n'est pas encore configurée.", "no_ai_key");
   const mode = body.mode === "Question" ? "Question" : "Mission";
   const lang = body.lang === "en" ? "en" : "fr";
-  const maxAutonomy = Math.max(0, Math.min(3, parseInt(body.autonomy, 10) || 1));
 
   // Limite quotidienne pour maîtriser le coût
   const limit = parseInt(env.DAILY_MESSAGE_LIMIT, 10) || DEFAULT_DAILY_LIMIT;
@@ -316,7 +317,7 @@ export async function chat(request, env, user, ctx) {
   const last = messages[messages.length - 1];
   last.content = [{ type: "text", text: last.content, cache_control: { type: "ephemeral" } }];
   const model = modelFor(env, "chat");
-  const system = systemPrompt({ user, mode, maxAutonomy, agents, lang, gmail: await gmailInfo(env, user.id).catch(() => null), stripe: await stripeInfo(env, user.id).catch(() => null), github: await githubInfo(env, user.id).catch(() => null), cloudflare: await cloudflareInfo(env, user.id).catch(() => null) });
+  const system = systemPrompt({ user, mode, agents, lang, gmail: await gmailInfo(env, user.id).catch(() => null), stripe: await stripeInfo(env, user.id).catch(() => null), github: await githubInfo(env, user.id).catch(() => null), cloudflare: await cloudflareInfo(env, user.id).catch(() => null) });
   const callModel = msgs => fetch((env.ANTHROPIC_BASE_URL || "https://api.anthropic.com") + "/v1/messages", {
     method: "POST",
     headers: {
@@ -399,9 +400,9 @@ export async function chat(request, env, user, ctx) {
         for (const tl of out.tools.filter(x => !READ_TOOLS.has(x.name))) {
           try {
             const p = tl.name === "manage_agents" ? await toAction(env, user.id, tl.input)
-              : tl.name === "update_agent" ? await toUpdate(env, user.id, tl.input, maxAutonomy)
+              : tl.name === "update_agent" ? await toUpdate(env, user.id, tl.input)
               : tl.name === "show_report" ? await toReport(env, user.id, tl.input)
-              : await toPlan(env, user.id, tl.input, maxAutonomy);
+              : await toPlan(env, user.id, tl.input);
             if (p) { plan = p; await emit({ t: "plan", plan }); }
           } catch (e) { console.error("plan", e); }
         }
