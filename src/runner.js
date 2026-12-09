@@ -9,6 +9,7 @@
 //   stripe       paiements échoués et litiges (clé Stripe restreinte, lecture seule — stripe.js)
 //   stripe_webhooks  webhooks Stripe désactivés ou livraisons en échec
 //   github       builds en échec, nouvelles issues « bug » (jeton GitHub fine-grained, lecture seule — github.js)
+//   cloudflare   pics d'erreurs 5xx et erreurs des Workers, avec diagnostic (jeton Cloudflare, lecture seule — cloudflare.js)
 //   manual       en attente d'un outil connecté
 
 import { now, newId, cleanKey } from "./lib.js";
@@ -16,6 +17,7 @@ import { runGmailAgent, mailSummary, prepareGmail } from "./gmail.js";
 import { recordEmail } from "./costs.js";
 import { runStripeAgent } from "./stripe.js";
 import { runGithubAgent } from "./github.js";
+import { runCloudflareAgent, cfDiagnose } from "./cloudflare.js";
 
 const TZ = "Europe/Lisbon";
 const MAX_PER_TICK = 40;
@@ -84,6 +86,11 @@ export function inferSpec(agent, missionName) {
   if (has(/résum|rapport|brief|bilan/)) return { type: "report", time: (settings && settings.schedule && settings.schedule.time) || "08:00" };
   if (has(/stripe|webhook|litiges?\b|dispute|chargeback|remboursement|paiements? échoués?|failed payments?/))
     return has(/webhook/) ? { type: "stripe_webhooks", every: every || 60 } : { type: "stripe", every: every || 15 };
+  if (has(/cloudflare|erreurs? 5\d\d|\b5xx\b|erreurs? serveur|server errors?|\bcdn\b|serveur d'origine|origin server|workers? cloudflare/)) {
+    const src = `${refs || ""} ${agent.mission} ${agent.name}`;
+    const m = src.match(/(?:domaine|domain|zone)\s*:?\s*([a-z0-9-]+(?:\.[a-z0-9-]+)+)/i);
+    return { type: "cloudflare", every: Math.max(5, every || 10), ...(m ? { zone: m[1].toLowerCase() } : {}) };
+  }
   if (has(/github|dépôts?\b|\brepos?\b|repositor|commits?\b|pull requests?|\bci\b|workflows?\b|\bbuilds?\b|chasseur de bugs|bug hunter|au code|code source|source code/)) {
     const src = `${refs || ""} ${agent.mission} ${agent.name}`;
     const m = src.match(/github\.com\/([\w.-]+\/[\w.-]+)/i) || src.match(/(?:dépôt|repo(?:sitory)?)\s*:?\s*([\w.-]+\/[\w.-]+)/i);
@@ -100,7 +107,7 @@ function intervalMin(spec, settings) {
   const f = settings && settings.schedule && FREQ_MIN[settings.schedule.freq];
   if (spec.type === "uptime" || spec.type === "page") return Math.max(2, Math.min(f || spec.every || 5, spec.every || 1440));
   if (spec.type && spec.type.startsWith("gmail_")) return Math.max(5, f || spec.every || 15);
-  if (spec.type && (spec.type.startsWith("stripe") || spec.type === "github")) return Math.max(5, f || spec.every || 15);
+  if (spec.type && (spec.type.startsWith("stripe") || spec.type === "github" || spec.type === "cloudflare")) return Math.max(5, f || spec.every || 15);
   return f || spec.every || 15;
 }
 
@@ -208,7 +215,8 @@ export async function runAgent(env, a, t = now(), force = false) {
         state.down = true; state.downSince = t;
         alert = await mail(L(`${site} ne répond plus`, `${site} is not responding`), [
           L(`<b>${a.name}</b> (${a.code}) n'arrive pas à joindre <b>${spec.url}</b> : ${why(r)}.`, `<b>${a.name}</b> (${a.code}) can't reach <b>${spec.url}</b>: ${why(r, true)}.`),
-          L(`Deux vérifications d'affilée ont échoué (${hhmm(t)}). Je te préviens dès que le site revient.`, `Two checks in a row failed (${hhmm(t)}). I'll let you know as soon as the site is back.`)]);
+          L(`Deux vérifications d'affilée ont échoué (${hhmm(t)}). Je te préviens dès que le site revient.`, `Two checks in a row failed (${hhmm(t)}). I'll let you know as soon as the site is back.`),
+          ...((await cfDiagnose(env, a.user_id, spec.url, t, en)) || [])]);
       } else if (state.down) {
         situation = L(`Hors ligne depuis ${hhmm(state.downSince)} · ${why(r)}`, `Offline since ${hhmm(state.downSince)} · ${why(r, true)}`);
       }
@@ -300,6 +308,11 @@ export async function runAgent(env, a, t = now(), force = false) {
     status = r.status; situation = r.situation || ""; ok = r.ok !== false; alert = !!r.alert;
     if (r.nextAt) nextAt = r.nextAt;
     if (r.waiting) { nextLabel = L("Après connexion GitHub", "After connecting GitHub"); nextAt = t + 6 * 60 * MIN; showNext = false; }
+  } else if (spec.type === "cloudflare") {
+    const r = await runCloudflareAgent(env, a, spec, state, t, force, mail, en);
+    status = r.status; situation = r.situation || ""; ok = r.ok !== false; alert = !!r.alert;
+    if (r.nextAt) nextAt = r.nextAt;
+    if (r.waiting) { nextLabel = L("Après connexion Cloudflare", "After connecting Cloudflare"); nextAt = t + 6 * 60 * MIN; showNext = false; }
   } else if (spec.type === "stripe" || spec.type === "stripe_webhooks") {
     const r = await runStripeAgent(env, a, spec, state, t, force, mail, en);
     status = r.status; situation = r.situation || ""; ok = r.ok !== false; alert = !!r.alert;

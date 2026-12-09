@@ -52,6 +52,9 @@
   <h2>GitHub (si tu le connectes)</h2>
   <p>Tu donnes à Nexus un <b>jeton fine-grained en lecture seule</b>, limité aux dépôts que tu choisis dans GitHub. Nexus refuse les jetons classiques, qui ouvrent tout le compte. Le jeton est chiffré et sert uniquement à lire l'état des builds, les issues et les pull requests pour t'alerter. Nexus ne commite, ne commente, ne fusionne et ne supprime rien, et ne stocke pas ton code.</p>
 
+  <h2>Cloudflare (si tu le connectes)</h2>
+  <p>Tu donnes à Nexus un <b>jeton d'API en lecture seule</b> que tu crées dans Cloudflare. Nexus refuse la clé API globale, qui ouvre tout le compte. Le jeton est chiffré et sert uniquement à lire les statistiques de trafic de tes domaines (nombre de requêtes et codes d'erreur) et les erreurs de tes Workers pour t'alerter et expliquer une panne. Nexus ne modifie aucun réglage, enregistrement DNS, cache ni Worker, et ne stocke pas le détail des requêtes de tes visiteurs.</p>
+
   <h2>Sous-traitants</h2>
   <ul>
     <li>Cloudflare : hébergement et base de données.</li>
@@ -60,6 +63,7 @@
     <li>Google : accès à Gmail, uniquement si tu l'autorises.</li>
     <li>Stripe : lecture de ton compte Stripe, uniquement si tu y connectes Nexus.</li>
     <li>GitHub : lecture des dépôts que tu choisis, uniquement si tu y connectes Nexus.</li>
+    <li>Cloudflare : lecture des statistiques de trafic de tes domaines, uniquement si tu y connectes Nexus.</li>
   </ul>
 
   <h2>Tes droits</h2>
@@ -67,6 +71,7 @@
     <li>Tu peux déconnecter Gmail à tout moment depuis le menu de ton compte Nexus : l'accès est révoqué et les données d'emails sont effacées. Tu peux aussi retirer l'accès sur <a href="https://myaccount.google.com/permissions" rel="noopener">myaccount.google.com/permissions</a>.</li>
     <li>Tu peux déconnecter Stripe à tout moment depuis Connecteurs : la clé est effacée de Nexus. Supprime-la aussi dans Stripe (Développeurs → Clés API) si tu ne t'en sers plus.</li>
     <li>Tu peux déconnecter GitHub à tout moment depuis Connecteurs : le jeton est effacé de Nexus. Supprime-le aussi dans GitHub (Settings → Developer settings → Personal access tokens).</li>
+    <li>Tu peux déconnecter Cloudflare à tout moment depuis Connecteurs : le jeton est effacé de Nexus. Supprime-le aussi dans Cloudflare (My Profile → API Tokens).</li>
     <li>Pour obtenir ou supprimer toutes tes données, écris à <a href="mailto:support@oncontrol.app">support@oncontrol.app</a>.</li>
   </ul>
 </main>

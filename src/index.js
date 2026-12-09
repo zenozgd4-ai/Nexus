@@ -21,6 +21,7 @@ import { costsReport, isAdmin } from "./costs.js";
 import { startGmail, gmailCallback, disconnectGmail, gmailInfo, gmailConfigured } from "./gmail.js";
 import { connectStripe, disconnectStripe, stripeInfo } from "./stripe.js";
 import { connectGithub, disconnectGithub, githubInfo } from "./github.js";
+import { connectCloudflare, disconnectCloudflare, cloudflareInfo } from "./cloudflare.js";
 import {
   bootstrap, getConversation, renameConversation, deleteConversation,
   launchMission, agentsCsv, getSettings, putSettings, agentActionOne, confirmAgentAction, emailReport
@@ -109,7 +110,8 @@ async function handle(request, env, ctx) {
       auth, user: user ? { email: user.email, name: user.name, plan: user.plan, lang: user.lang || "fr", admin: isAdmin(env, user) } : null, ai: Boolean(env.ANTHROPIC_API_KEY),
       gmail: user ? { available: gmailConfigured(env), connection: await gmailInfo(env, user.id) } : null,
       stripe: user ? { available: Boolean(env.TOKEN_KEY), connection: await stripeInfo(env, user.id) } : null,
-      github: user ? { available: Boolean(env.TOKEN_KEY), connection: await githubInfo(env, user.id) } : null
+      github: user ? { available: Boolean(env.TOKEN_KEY), connection: await githubInfo(env, user.id) } : null,
+      cloudflare: user ? { available: Boolean(env.TOKEN_KEY), connection: await cloudflareInfo(env, user.id) } : null
     });
   }
   if (path === "/api/auth/request" && request.method === "POST") {
@@ -144,6 +146,8 @@ async function handle(request, env, ctx) {
   if (path === "/api/connections/stripe" && request.method === "DELETE") return disconnectStripe(env, user);
   if (path === "/api/connections/github" && request.method === "POST") return connectGithub(request, env, user);
   if (path === "/api/connections/github" && request.method === "DELETE") return disconnectGithub(env, user);
+  if (path === "/api/connections/cloudflare" && request.method === "POST") return connectCloudflare(request, env, user);
+  if (path === "/api/connections/cloudflare" && request.method === "DELETE") return disconnectCloudflare(env, user);
 
   let m = path.match(/^\/api\/conversations\/([0-9a-f-]{36})$/);
   if (m) {

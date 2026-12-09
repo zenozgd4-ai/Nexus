@@ -14,7 +14,7 @@ export const PERIODS = {
 const TYPE_LABEL = {
   uptime: "Disponibilité", performance: "Performance", page: "Page", ssl: "Certificat SSL", report: "Résumé quotidien",
   gmail_triage: "Gmail · tri", gmail_urgent: "Gmail · urgences", gmail_drafts: "Gmail · brouillons", gmail_digest: "Gmail · résumé",
-  stripe: "Stripe · paiements", stripe_webhooks: "Stripe · webhooks", github: "GitHub", manual: "En attente d'un outil"
+  stripe: "Stripe · paiements", stripe_webhooks: "Stripe · webhooks", github: "GitHub", cloudflare: "Cloudflare", manual: "En attente d'un outil"
 };
 const codesOf = list => [...new Set((Array.isArray(list) ? list : []).map(String))].filter(c => /^AG-\d{2,4}$/.test(c)).slice(0, 20);
 
@@ -64,7 +64,7 @@ export async function agentStats(env, userId, codes, periodKey, t = now()) {
       const f = lf.get(a.id);
       return {
         code: a.code, name: a.name, mission: a.mission, type: spec.type || "manual", typeLabel: TYPE_LABEL[spec.type] || TYPE_LABEL.manual,
-        target: spec.url || spec.repo || null, every: spec.every || null, time: spec.time || null, autonomy: a.autonomy,
+        target: spec.url || spec.repo || spec.zone || null, every: spec.every || null, time: spec.time || null, autonomy: a.autonomy,
         status: a.status, situation: a.situation, next: a.next_run, lastActivity: a.last_activity,
         runs: r.runs, ok: r.ok || 0, okRate: r.runs ? Math.round(1000 * (r.ok || 0) / r.runs) / 10 : null,
         alerts: r.alerts || 0, latencyAvg: r.lat == null ? null : Math.round(r.lat), latencyMax: r.latmax,
@@ -159,6 +159,12 @@ export async function toUpdate(env, userId, input, maxAutonomy = 3) {
     else if (v && !/^[\w.-]+\/[\w.-]+$/.test(v)) notes.push("Dépôt refusé : format propriétaire/nom.");
     else if (v !== (spec.repo || "")) changes.push({ field: "repo", label: "Dépôt", from: spec.repo || "tous les dépôts du jeton", to: v || "tous les dépôts du jeton", value: v });
   }
+  if (c.zone != null) {
+    const v = String(c.zone).trim().toLowerCase().replace(/^https?:\/\//, "").replace(/\/.*$/, "");
+    if (type !== "cloudflare") notes.push("Seuls les agents Cloudflare surveillent un domaine.");
+    else if (v && !/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(v)) notes.push("Domaine refusé : format exemple.com.");
+    else if (v !== (spec.zone || "")) changes.push({ field: "zone", label: "Domaine", from: spec.zone || "tous les domaines du jeton", to: v || "tous les domaines du jeton", value: v });
+  }
   if (c.autonomy != null) {
     const v = parseInt(c.autonomy, 10);
     if (!(v >= 0 && v <= 3)) notes.push("Autonomie refusée : niveau de 0 à 3.");
@@ -200,6 +206,8 @@ export async function applyUpdate(env, user, plan) {
       spec.url = ch.value;
     } else if (ch.field === "repo") {
       if (ch.value) spec.repo = ch.value; else delete spec.repo;
+    } else if (ch.field === "zone") {
+      if (ch.value) spec.zone = ch.value; else delete spec.zone;
     } else if (ch.field === "autonomy") {
       autonomy = ch.value;
       if (settings && settings.autonomy) settings.autonomy.level = ch.value;
@@ -218,7 +226,7 @@ export async function applyUpdate(env, user, plan) {
     `UPDATE agents SET name = ?, mission = ?, autonomy = ?, spec = ?, settings = ?, state = CASE WHEN ? THEN NULL ELSE state END,
        next_run_at = CASE WHEN status = 'Pause' THEN next_run_at ELSE ? END, updated_at = ? WHERE id = ?`
   ).bind(name, mission, autonomy, JSON.stringify(spec), settings ? JSON.stringify(settings) : a.settings,
-    plan.changes.some(ch => ch.field === "url" || ch.field === "repo") ? 1 : 0, t, t, a.id));
+    plan.changes.some(ch => ch.field === "url" || ch.field === "repo" || ch.field === "zone") ? 1 : 0, t, t, a.id));
   await env.DB.batch(stmts);
   return { versioned: !!previous };
 }
@@ -229,7 +237,7 @@ const STATUS_EN = { "En cours": "Running", "Alerte": "Alert", "En attente": "Wai
 const TYPE_EN = {
   "Disponibilité": "Uptime", "Performance": "Performance", "Page": "Page", "Certificat SSL": "SSL certificate", "Résumé quotidien": "Daily summary",
   "Gmail · tri": "Gmail · sorting", "Gmail · urgences": "Gmail · emergencies", "Gmail · brouillons": "Gmail · drafts", "Gmail · résumé": "Gmail · summary",
-  "Stripe · paiements": "Stripe · payments", "Stripe · webhooks": "Stripe · webhooks", "GitHub": "GitHub", "En attente d'un outil": "Waiting for a tool"
+  "Stripe · paiements": "Stripe · payments", "Stripe · webhooks": "Stripe · webhooks", "GitHub": "GitHub", "Cloudflare": "Cloudflare", "En attente d'un outil": "Waiting for a tool"
 };
 
 export function reportEmail(plan, en) {

@@ -567,7 +567,7 @@
   <div class="menu-label" id="acctEmail"></div>
   <button class="menu-item" data-act="connectors" id="connItem">
     <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 15 15 9M8 12l-2 2a3 3 0 0 0 4 4l2-2M16 12l2-2a3 3 0 0 0-4-4l-2 2"/></svg>
-    <span class="txt">Connecteurs<span class="sub" id="connSub" data-no-tr>Gmail, Stripe, GitHub</span></span>
+    <span class="txt">Connecteurs<span class="sub" id="connSub" data-no-tr>Gmail, Stripe, GitHub, Cloudflare</span></span>
   </button>
   <button class="menu-item" data-act="lang">
     <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>
@@ -654,11 +654,29 @@
         <p class="conn-note">Le jeton est chiffré, limité aux dépôts choisis et ne sert qu'à lire. Il expire dans 90 jours : Nexus te prévient une semaine avant.</p>
       </div>
     </div>
-    <div class="conn-row soon">
+    <div class="conn-row" id="connCloudflare">
       <div class="conn-top">
         <div class="conn-ico"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18h10.5a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.3 9.2 4.5 4.5 0 0 0 7 18Z"/></svg></div>
-        <div class="conn-main"><div class="conn-name">Cloudflare</div><div class="conn-desc">Trafic, erreurs et diagnostic en cas de panne.</div></div>
-        <span class="conn-soon">Bientôt</span>
+        <div class="conn-main">
+          <div class="conn-name">Cloudflare</div>
+          <div class="conn-desc">Pics d'erreurs, Workers en échec et diagnostic des pannes, en lecture seule.</div>
+          <div class="conn-state" id="cloudflareState" data-no-tr></div>
+        </div>
+        <div class="conn-acts" id="cloudflareActs"></div>
+      </div>
+      <div class="conn-form" id="cloudflareForm" hidden>
+        <ol class="conn-steps">
+          <li>Ouvre <a href="https://dash.cloudflare.com/profile/api-tokens?permissionGroupKeys=%5B%7B%22key%22%3A%22zone%22%2C%22type%22%3A%22read%22%7D%2C%7B%22key%22%3A%22analytics%22%2C%22type%22%3A%22read%22%7D%2C%7B%22key%22%3A%22account_analytics%22%2C%22type%22%3A%22read%22%7D%5D&amp;accountId=%2A&amp;zoneId=all&amp;name=Nexus%20lecture%20seule" target="_blank" rel="noopener">la création de jeton Cloudflare</a> : les droits en lecture seule (Zone, Analytics) sont déjà cochés.</li>
+          <li>Dans « Zone Resources », garde tous tes domaines ou choisis ceux à surveiller.</li>
+          <li>Clique sur « Continue to summary » puis « Create Token », copie le jeton et colle-le ici.</li>
+        </ol>
+        <input class="conn-input" id="cloudflareKey" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Jeton d'API Cloudflare" />
+        <div class="conn-err" id="cloudflareErr"></div>
+        <div class="plan-actions">
+          <button class="btn-primary" id="cloudflareSave"><svg class="tb-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6.5 10.5 12 5 17.5"/><path d="M12 6.5 17.5 12 12 17.5"/><path d="M20 7v10"/></svg>Connecter Cloudflare</button>
+          <button class="btn-ghost" id="cloudflareCancel">Annuler</button>
+        </div>
+        <p class="conn-note">Le jeton est chiffré et ne sert qu'à lire tes statistiques : Nexus ne change aucun réglage, DNS ni cache. N'utilise jamais ta clé API globale.</p>
       </div>
     </div>
     <div class="conn-row soon">
@@ -1371,6 +1389,7 @@ async function loadAccount() {
   renderGmail(me.gmail);
   renderStripe(me.stripe);
   renderGithub(me.github);
+  renderCloudflare(me.cloudflare);
   $("sideCostBtn").hidden = !me.user.admin;
   // La langue choisie sert aussi aux emails d'alerte et aux résumés
   if (me.user.lang !== NX.lang) api("/api/prefs", { method: "POST", body: { lang: NX.lang } }).catch(() => {});
@@ -1403,7 +1422,8 @@ function renderConnSub() {
   if (state.gmail && state.gmail.connection && state.gmail.connection.status !== "expired") on.push("Gmail");
   if (state.stripe && state.stripe.connection && state.stripe.connection.status === "active") on.push("Stripe");
   if (state.github && state.github.connection && state.github.connection.status === "active") on.push("GitHub");
-  $("connSub").textContent = on.length ? NX.t("Connectés : " + on.join(", ")) : "Gmail, Stripe, GitHub";
+  if (state.cloudflare && state.cloudflare.connection && state.cloudflare.connection.status === "active") on.push("Cloudflare");
+  $("connSub").textContent = on.length ? NX.t("Connectés : " + on.join(", ")) : "Gmail, Stripe, GitHub, Cloudflare";
 }
 function renderGmail(g) {
   state.gmail = g;
@@ -1434,6 +1454,20 @@ const KEYCONN = {
         if (d <= 14) txt += " · " + NX.t(d <= 0 ? "jeton expiré" : "expire dans " + d + " j");
       }
       return txt;
+    } },
+  cloudflare: { name: "Cloudflare", field: "token", empty: "Colle d'abord ton jeton Cloudflare.", checking: "Vérification auprès de Cloudflare…", refused: "Jeton refusé ou expiré", change: "Changer de jeton",
+    ok: "Cloudflare est connecté. Tes agents Cloudflare démarrent dans la minute.",
+    off: "Déconnecter Cloudflare ? Le jeton est effacé de Nexus et tes agents Cloudflare se mettent en attente.",
+    gone: "Cloudflare est déconnecté. Pense à supprimer le jeton dans Cloudflare si tu ne t'en sers plus.",
+    label: c => {
+      const n = c.zones || 0;
+      let txt = (c.names && c.names[0] || "Cloudflare") + (n > 1 ? " · " + NX.t(n + " domaines") : "");
+      if (c.perms && c.perms.includes("workers")) txt += " · Workers";
+      if (c.expires) {
+        const d = Math.ceil((c.expires - Date.now()) / 86400000);
+        if (d <= 14) txt += " · " + NX.t(d <= 0 ? "jeton expiré" : "expire dans " + d + " j");
+      }
+      return txt;
     } }
 };
 function renderKeyConn(p, data) {
@@ -1453,6 +1487,7 @@ function renderKeyConn(p, data) {
 }
 const renderStripe = d => renderKeyConn("stripe", d);
 const renderGithub = d => renderKeyConn("github", d);
+const renderCloudflare = d => renderKeyConn("cloudflare", d);
 function showKeyForm(p, on) {
   Object.keys(KEYCONN).forEach(q => {
     const show = on && q === p;
