@@ -10,6 +10,7 @@ import LOGIN_HTML from "./login.html";
 import PRIVACY_HTML from "./privacy.html";
 import COSTS_HTML from "./costs.html";
 import LANDING_HTML from "./landing.html";
+import { BRIEF_MD } from "./brief.js";
 import { LOGO_WEBP, FAVICON_PNG, TOUCH_ICON_PNG } from "./assets.js";
 import { json, error, HttpError, checkSameOrigin } from "./lib.js";
 import { authEnabled, getUser, requestLink, verifyLink, logout } from "./auth.js";
@@ -65,6 +66,10 @@ async function handle(request, env, ctx) {
     return Response.redirect(env.APP_URL.replace(/\/$/, "") + path + url.search, 301);
   }
   if (path === "/confidentialite" || path === "/privacy") return html(PRIVACY_HTML);
+  // Fiche de Nexus pour les assistants IA (même texte que la pluie de la page d'accueil)
+  if (path === "/llms.txt") return new Response(BRIEF_MD + "\n", {
+    headers: { "content-type": "text/markdown;charset=UTF-8", "cache-control": "public, max-age=3600", ...SECURITY_HEADERS }
+  });
 
   const auth = authEnabled(env);
   const user = auth ? await getUser(request, env) : null;

@@ -13,6 +13,33 @@ rest=rest.replace('/_blob/e6e687c3a9fe7987bb4b23ae06dd3abe','/logo.webp')
 rest=rest.replace('https://nexus.oncontrol.app/login','/login')
 assert '{{' not in canvas
 assert 'hdata-ref' not in rest and rest.count('href="')>=3, 'href broken'
+
+# ---------- Fiche de Nexus (pluie, texte de la page et /llms.txt) ----------
+import html as _h, json as _json
+brief = re.search(r'brief = `(.*?)`;', script, re.S).group(1)
+LANG = {"English":"en","Français":"fr","Español":"es","Deutsch":"de","Português":"pt","العربية":"ar","中文":"zh","日本語":"ja"}
+def inline(t):
+    t=_h.escape(t)
+    return re.sub(r'\*\*(.+?)\*\*', r'<strong>\1</strong>', t)
+parts=[]; cur=None; ul=False
+for line in brief.split("\n"):
+    if line.startswith("# "): parts.append(f"<h1>{inline(line[2:])}</h1>"); continue
+    if line.startswith("> "): parts.append(f"<p>{inline(line[2:])}</p>"); continue
+    if line.startswith("## "):
+        if ul: parts.append("</ul>"); ul=False
+        if cur: parts.append("</section>")
+        name=line[3:].strip(); lg=LANG.get(name,"en"); d=' dir="rtl"' if lg=="ar" else ''
+        parts.append(f'<section lang="{lg}"{d}><h2>{inline(name)}</h2>'); cur=name; continue
+    if line.startswith("- "):
+        if not ul: parts.append("<ul>"); ul=True
+        parts.append(f"<li>{inline(line[2:])}</li>"); continue
+    if ul and not line.strip(): parts.append("</ul>"); ul=False
+    if line.strip(): parts.append(f"<p>{inline(line)}</p>")
+if ul: parts.append("</ul>")
+if cur: parts.append("</section>")
+ARTICLE='<article id="nexus-brief" class="nx-sr" aria-label="À propos de Nexus">'+"".join(parts)+'</article>'
+open('/home/claude/nexus/src/brief.js','w').write("// Fiche de Nexus, générée depuis le design de la landing (tools/landing_convert.py)\nexport const BRIEF_MD = "+_json.dumps(brief, ensure_ascii=False)+";\n")
+
 runtime=r'''
 class DCLogic { constructor(){ this.state = {}; } setState(x){ this.state = Object.assign({}, this.state, x); schedule(); } }
 ''' + script + r'''
@@ -84,6 +111,7 @@ page=f'''<!doctype html>
 <meta name="theme-color" content="#0b0d0f">
 <link rel="icon" href="/favicon.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="alternate" type="text/markdown" href="/llms.txt" title="Nexus — fiche pour les IA">
 <meta property="og:title" content="Nexus · La salle de contrôle IA de ton SaaS">
 <meta property="og:description" content="Une équipe d'agents IA qui veille sur ton SaaS pendant que tu dors.">
 {helmet.strip()}
@@ -92,6 +120,7 @@ page=f'''<!doctype html>
 {root_open}
 {canvas}
 <div id="nxDyn" style="display:contents"></div>
+{ARTICLE}
 </div>
 <script type="text/html" id="nxTpl">{rest}</script>
 <script>{runtime}</script>

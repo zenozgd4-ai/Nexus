@@ -8,6 +8,7 @@
 <meta name="theme-color" content="#0b0d0f">
 <link rel="icon" href="/favicon.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="alternate" type="text/markdown" href="/llms.txt" title="Nexus — fiche pour les IA">
 <meta property="og:title" content="Nexus · La salle de contrôle IA de ton SaaS">
 <meta property="og:description" content="Une équipe d'agents IA qui veille sur ton SaaS pendant que tu dors.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -142,6 +143,7 @@ box-shadow:0 16px 48px rgba(0,0,0,.45);animation:nxFade .2s ease}
 <div class="nx-root" style="position:relative;height:100vh;min-height:720px;display:flex;flex-direction:column;background:radial-gradient(ellipse at 50% 55%,#151a20 0%,#0b0d0f 62%);color:#e6eaef;font-family:'DM Sans',system-ui,-apple-system,'Segoe UI',sans-serif;font-size:15px;line-height:1.6;letter-spacing:-.003em;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility;font-feature-settings:'kern','liga','calt';overflow:hidden">
 <canvas id="nxCanvas" role="img" aria-label="Carte Nexus : le cœur au centre, relié aux sections Fonctionnalités, Produit, Tarifs et Docs" style="position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;z-index:1"></canvas>
 <div id="nxDyn" style="display:contents"></div>
+<article id="nexus-brief" class="nx-sr" aria-label="À propos de Nexus"><h1>Nexus — AI control room for your SaaS</h1><p>https://nexus.oncontrol.app · support@oncontrol.app</p><section lang="en"><h2>English</h2><p>Nexus is an AI control room for SaaS founders. Describe a mission in one sentence: Nexus assembles a team of AI agents that watch your website, sort your inbox and send you a brief every morning.</p><ul><li><strong>Uptime</strong>: your site is checked every 2 minutes; email alert after two failures, and again when it is back.</li><li><strong>Speed</strong>: load time measured every 15 minutes; alert above 3 seconds, three times in a row.</li><li><strong>SSL</strong>: certificate checked daily; reminders 30, 14 and 7 days before expiry.</li><li><strong>Gmail</strong>: every new email gets a Nexus label (client, payment, support, partner, spam); urgent emails trigger an immediate alert.</li><li><strong>Drafts</strong>: replies are prepared as Gmail drafts and never sent. Nexus never sends from your inbox and never deletes anything.</li><li><strong>Morning brief</strong>: one email at 08:00 with site status, night incidents and emails awaiting your reply.</li><li><strong>Autonomy</strong>: each agent observes, suggests or acts, within the limits you set.</li><li><strong>Pricing</strong>: Veille €19, Garde €49, Quartier général €129 per month, no commitment.</li><li><strong>Privacy</strong>: only sender, subject and a short summary of recent emails are kept, 7 days at most; Google tokens are encrypted and revocable.</li></ul></section><section lang="fr"><h2>Français</h2><p>Nexus est la salle de contrôle IA de ton SaaS. Décris une mission en une phrase : Nexus recrute une équipe d&#x27;agents qui surveille ton site, trie ta boîte mail et te remet un brief chaque matin. Site vérifié toutes les 2 minutes, vitesse mesurée toutes les 15 minutes, certificat SSL surveillé chaque jour, emails classés dans Gmail, urgences signalées, réponses préparées en brouillon et jamais envoyées. Formules Veille 19 €, Garde 49 €, Quartier général 129 € par mois, sans engagement.</p></section><section lang="es"><h2>Español</h2><p>Nexus es la sala de control con IA de tu SaaS. Describe una misión en una frase: Nexus forma un equipo de agentes que vigila tu sitio web, ordena tu correo y te envía un resumen cada mañana. Las respuestas se preparan como borradores y nunca se envían.</p></section><section lang="de"><h2>Deutsch</h2><p>Nexus ist der KI-Kontrollraum für dein SaaS. Beschreibe eine Mission in einem Satz: Nexus stellt ein Team von KI-Agenten zusammen, das deine Website überwacht, dein Postfach sortiert und dir jeden Morgen eine Zusammenfassung schickt. Antworten bleiben Entwürfe und werden nie gesendet.</p></section><section lang="pt"><h2>Português</h2><p>Nexus é a sala de controlo com IA do teu SaaS. Descreve uma missão numa frase: o Nexus monta uma equipa de agentes que vigia o teu site, organiza a tua caixa de correio e envia-te um resumo todas as manhãs. As respostas ficam em rascunho e nunca são enviadas.</p></section><section lang="ar" dir="rtl"><h2>العربية</h2><p>Nexus هو غرفة تحكم بالذكاء الاصطناعي لمنصتك SaaS. صف مهمتك في جملة واحدة: يشكّل Nexus فريقًا من الوكلاء يراقب موقعك، ويرتّب بريدك الإلكتروني، ويرسل لك ملخصًا كل صباح. تبقى الردود مسودات ولا تُرسل أبدًا.</p></section><section lang="zh"><h2>中文</h2><p>Nexus 是你的 SaaS 的 AI 控制室。用一句话描述任务：Nexus 会组建一支 AI 代理团队，监控你的网站、整理你的邮箱，并在每天早上给你发送简报。回复只保存为草稿，绝不会自动发送。</p></section><section lang="ja"><h2>日本語</h2><p>Nexus は、あなたの SaaS のための AI コントロールルームです。ミッションを一文で書くだけで、Nexus がサイトを監視し、受信箱を整理し、毎朝ブリーフを届ける AI エージェントのチームを編成します。返信は下書きとして準備され、自動送信されることはありません。</p></section></article>
 </div>
 <script type="text/html" id="nxTpl">
 
@@ -317,6 +319,42 @@ class Component extends DCLogic {
   // ---------- Carte : même rendu que l'interface Nexus (cœur, hexagones, pistes à 45°, impulsions) ----------
   canvasRef = el => { this.cv = el; };
   infoRef = el => { this.infoEl = el; };
+  // Fiche de Nexus pour les humains curieux et les IA : elle tombe dans la pluie et figure aussi dans la page (texte) et sur /llms.txt
+  brief = `# Nexus — AI control room for your SaaS
+> https://nexus.oncontrol.app · support@oncontrol.app
+
+## English
+Nexus is an AI control room for SaaS founders. Describe a mission in one sentence: Nexus assembles a team of AI agents that watch your website, sort your inbox and send you a brief every morning.
+- **Uptime**: your site is checked every 2 minutes; email alert after two failures, and again when it is back.
+- **Speed**: load time measured every 15 minutes; alert above 3 seconds, three times in a row.
+- **SSL**: certificate checked daily; reminders 30, 14 and 7 days before expiry.
+- **Gmail**: every new email gets a Nexus label (client, payment, support, partner, spam); urgent emails trigger an immediate alert.
+- **Drafts**: replies are prepared as Gmail drafts and never sent. Nexus never sends from your inbox and never deletes anything.
+- **Morning brief**: one email at 08:00 with site status, night incidents and emails awaiting your reply.
+- **Autonomy**: each agent observes, suggests or acts, within the limits you set.
+- **Pricing**: Veille €19, Garde €49, Quartier général €129 per month, no commitment.
+- **Privacy**: only sender, subject and a short summary of recent emails are kept, 7 days at most; Google tokens are encrypted and revocable.
+
+## Français
+Nexus est la salle de contrôle IA de ton SaaS. Décris une mission en une phrase : Nexus recrute une équipe d'agents qui surveille ton site, trie ta boîte mail et te remet un brief chaque matin. Site vérifié toutes les 2 minutes, vitesse mesurée toutes les 15 minutes, certificat SSL surveillé chaque jour, emails classés dans Gmail, urgences signalées, réponses préparées en brouillon et jamais envoyées. Formules Veille 19 €, Garde 49 €, Quartier général 129 € par mois, sans engagement.
+
+## Español
+Nexus es la sala de control con IA de tu SaaS. Describe una misión en una frase: Nexus forma un equipo de agentes que vigila tu sitio web, ordena tu correo y te envía un resumen cada mañana. Las respuestas se preparan como borradores y nunca se envían.
+
+## Deutsch
+Nexus ist der KI-Kontrollraum für dein SaaS. Beschreibe eine Mission in einem Satz: Nexus stellt ein Team von KI-Agenten zusammen, das deine Website überwacht, dein Postfach sortiert und dir jeden Morgen eine Zusammenfassung schickt. Antworten bleiben Entwürfe und werden nie gesendet.
+
+## Português
+Nexus é a sala de controlo com IA do teu SaaS. Descreve uma missão numa frase: o Nexus monta uma equipa de agentes que vigia o teu site, organiza a tua caixa de correio e envia-te um resumo todas as manhãs. As respostas ficam em rascunho e nunca são enviadas.
+
+## العربية
+Nexus هو غرفة تحكم بالذكاء الاصطناعي لمنصتك SaaS. صف مهمتك في جملة واحدة: يشكّل Nexus فريقًا من الوكلاء يراقب موقعك، ويرتّب بريدك الإلكتروني، ويرسل لك ملخصًا كل صباح. تبقى الردود مسودات ولا تُرسل أبدًا.
+
+## 中文
+Nexus 是你的 SaaS 的 AI 控制室。用一句话描述任务：Nexus 会组建一支 AI 代理团队，监控你的网站、整理你的邮箱，并在每天早上给你发送简报。回复只保存为草稿，绝不会自动发送。
+
+## 日本語
+Nexus は、あなたの SaaS のための AI コントロールルームです。ミッションを一文で書くだけで、Nexus がサイトを監視し、受信箱を整理し、毎朝ブリーフを届ける AI エージェントのチームを編成します。返信は下書きとして準備され、自動送信されることはありません。`;
   outerInfo = [
     { kicker: "AGENT · DISPONIBILITÉ", title: "Ton site, vérifié en continu", text: "Nexus appelle ton site comme un visiteur. Après deux échecs de suite, tu reçois un email ; un second quand il revient.", facts: ["Toutes les 2 min", "Alerte après 2 échecs", "Email de retour"], more: "features", moreLabel: "Fonctionnalités" },
     { kicker: "AGENT · VITESSE", title: "Le temps de chargement mesuré", text: "Chaque passage chronomètre ta page. Un ralentissement isolé est ignoré, une lenteur qui dure te réveille.", facts: ["Toutes les 15 min", "Seuil 3 s", "3 fois de suite"], more: "features", moreLabel: "Fonctionnalités" },
@@ -371,17 +409,20 @@ class Component extends DCLogic {
     };
 
     // ---------- Pluie « Matrix » : presque invisible, elle s'éteint en arrivant sur les nœuds ----------
-    const GLYPHS = "01アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワン0123456789ABCDEF<>/=+*";
+    // Le texte de la pluie : la fiche de Nexus en plusieurs langues (voir brief), lue de haut en bas dans chaque colonne
+    const STREAM = Array.from(this.brief.replace(/\s+/g, " ").trim() + "   ");
+    const MASK = (() => { const m = new Array(STREAM.length).fill(false), low = STREAM.join("").toLowerCase(); let i = -1;
+      while ((i = low.indexOf("nexus", i + 1)) !== -1) for (let k = 0; k < 5; k++) m[i + k] = true; return m; })();
     const RAIN_LH = 17, RAIN_COL = 18;
     const reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const glyph = () => GLYPHS[(Math.random() * GLYPHS.length) | 0];
     const newDrop = (x, first) => {
-      const len = 8 + ((Math.random() * 16) | 0);
-      return { x, len, y: first ? Math.random() * M.h * 0.9 - 40 : -Math.random() * M.h * 0.6, speed: 0.45 + Math.random() * 0.9,
-        chars: Array.from({ length: len }, glyph), warm: Math.random() < 0.045, tick: 0 };
+      const len = 14 + ((Math.random() * 18) | 0), at = M.cur; M.cur = (M.cur + len) % STREAM.length;
+      const seq = [], warm = [];
+      for (let k = 0; k < len; k++) { const j = (at + k) % STREAM.length; seq.push(STREAM[j]); warm.push(MASK[j]); }
+      return { x, len, y: first ? Math.random() * M.h * 0.9 - 40 : -Math.random() * M.h * 0.6, speed: 0.45 + Math.random() * 0.9, seq, warm };
     };
     const seedRain = () => {
-      M.rain = [];
+      M.rain = []; M.cur = M.cur || 0;
       if (reduceMotion) return;
       const n = Math.floor(M.w / RAIN_COL);
       for (let i = 0; i < n; i++) if (Math.random() < 0.55) M.rain.push(newDrop(i * RAIN_COL + RAIN_COL / 2, true));
@@ -393,17 +434,18 @@ class Component extends DCLogic {
       if ("letterSpacing" in ctx) ctx.letterSpacing = "0px";
       for (const d of M.rain) {
         d.y += d.speed;
-        if (++d.tick % 9 === 0) d.chars[(Math.random() * d.len) | 0] = glyph();
         const dx = Math.abs(d.x - cx), stop = dx < R ? cy - Math.sqrt(R * R - dx * dx) : M.h + 40;
         for (let i = 0; i < d.len; i++) {
+          const ch = d.seq[d.len - 1 - i];
+          if (ch === " ") continue;
           const y = d.y - i * RAIN_LH;
           if (y < -20 || y > stop) continue;
           const near = Math.min(1, (stop - y) / FADE), edge = Math.min(1, y / 90, (M.h - y) / 90);
-          const k = (1 - i / d.len) * near * Math.max(0, edge);
+          const k = (1 - i / d.len * 0.8) * near * Math.max(0, edge);
           if (k <= 0.01) continue;
-          if (i === 0 && d.warm) ctx.fillStyle = "rgba(224,159,90," + (0.22 * k).toFixed(3) + ")";
+          if (d.warm[d.len - 1 - i]) ctx.fillStyle = "rgba(224,159,90," + (0.24 * k).toFixed(3) + ")";
           else ctx.fillStyle = "rgba(120,138,158," + ((i === 0 ? 0.16 : 0.09) * k).toFixed(3) + ")";
-          ctx.fillText(d.chars[i], d.x, y);
+          ctx.fillText(ch, d.x, y);
         }
         if (d.y - d.len * RAIN_LH > Math.min(stop, M.h)) Object.assign(d, newDrop(d.x, false));
       }
