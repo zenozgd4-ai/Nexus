@@ -8,12 +8,14 @@
 //   gmail_*      tri, urgences, brouillons et résumé de la boîte Gmail (gmail.js)
 //   stripe       paiements échoués et litiges (clé Stripe restreinte, lecture seule — stripe.js)
 //   stripe_webhooks  webhooks Stripe désactivés ou livraisons en échec
+//   github       builds en échec, nouvelles issues « bug » (jeton GitHub fine-grained, lecture seule — github.js)
 //   manual       en attente d'un outil connecté
 
 import { now, newId, cleanKey } from "./lib.js";
 import { runGmailAgent, mailSummary, prepareGmail } from "./gmail.js";
 import { recordEmail } from "./costs.js";
 import { runStripeAgent } from "./stripe.js";
+import { runGithubAgent } from "./github.js";
 
 const TZ = "Europe/Lisbon";
 const MAX_PER_TICK = 40;
@@ -82,6 +84,11 @@ export function inferSpec(agent, missionName) {
   if (has(/résum|rapport|brief|bilan/)) return { type: "report", time: (settings && settings.schedule && settings.schedule.time) || "08:00" };
   if (has(/stripe|webhook|litiges?\b|dispute|chargeback|remboursement|paiements? échoués?|failed payments?/))
     return has(/webhook/) ? { type: "stripe_webhooks", every: every || 60 } : { type: "stripe", every: every || 15 };
+  if (has(/github|dépôts?\b|\brepos?\b|repositor|commits?\b|pull requests?|\bci\b|workflows?\b|\bbuilds?\b|chasseur de bugs|bug hunter|au code|code source|source code/)) {
+    const src = `${refs || ""} ${agent.mission} ${agent.name}`;
+    const m = src.match(/github\.com\/([\w.-]+\/[\w.-]+)/i) || src.match(/(?:dépôt|repo(?:sitory)?)\s*:?\s*([\w.-]+\/[\w.-]+)/i);
+    return { type: "github", every: Math.max(5, every || 15), ...(m ? { repo: m[1].replace(/\.git$/, "") } : {}) };
+  }
   if (!url) return { type: "manual", needs: "l'adresse du site (à ajouter dans Personnaliser → Contexte)" };
   if (has(/ssl|certificat|expiration|domaine/)) return { type: "ssl", url, every: 1440 };
   if (has(/chargement|performance|vitesse|lent|rapide|temps de réponse|optimis/)) return { type: "performance", url, every: every || 15 };
@@ -93,7 +100,7 @@ function intervalMin(spec, settings) {
   const f = settings && settings.schedule && FREQ_MIN[settings.schedule.freq];
   if (spec.type === "uptime" || spec.type === "page") return Math.max(2, Math.min(f || spec.every || 5, spec.every || 1440));
   if (spec.type && spec.type.startsWith("gmail_")) return Math.max(5, f || spec.every || 15);
-  if (spec.type && spec.type.startsWith("stripe")) return Math.max(5, f || spec.every || 15);
+  if (spec.type && (spec.type.startsWith("stripe") || spec.type === "github")) return Math.max(5, f || spec.every || 15);
   return f || spec.every || 15;
 }
 
@@ -288,6 +295,11 @@ export async function runAgent(env, a, t = now(), force = false) {
     if (r.nextAt) nextAt = r.nextAt;
     if (r.nextLabel) { nextLabel = r.nextLabel; showNext = false; }
     if (r.waiting) { nextLabel = L("Après connexion Gmail", "After connecting Gmail"); nextAt = t + 6 * 60 * MIN; showNext = false; }
+  } else if (spec.type === "github") {
+    const r = await runGithubAgent(env, a, spec, state, t, force, mail, en);
+    status = r.status; situation = r.situation || ""; ok = r.ok !== false; alert = !!r.alert;
+    if (r.nextAt) nextAt = r.nextAt;
+    if (r.waiting) { nextLabel = L("Après connexion GitHub", "After connecting GitHub"); nextAt = t + 6 * 60 * MIN; showNext = false; }
   } else if (spec.type === "stripe" || spec.type === "stripe_webhooks") {
     const r = await runStripeAgent(env, a, spec, state, t, force, mail, en);
     status = r.status; situation = r.situation || ""; ok = r.ok !== false; alert = !!r.alert;

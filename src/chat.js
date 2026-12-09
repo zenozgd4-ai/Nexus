@@ -3,6 +3,7 @@
 import { now, newId, readJson, HttpError, clip, cleanKey } from "./lib.js";
 import { gmailInfo } from "./gmail.js";
 import { stripeInfo } from "./stripe.js";
+import { githubInfo } from "./github.js";
 import { modelFor, recordUsage } from "./costs.js";
 
 const DEFAULT_DAILY_LIMIT = 60;
@@ -34,12 +35,13 @@ const PROPOSE_TEAM_TOOL = {
             autonomy: { type: "integer", minimum: 0, maximum: 3, description: "0 Observer, 1 Suggérer, 2 Agir avec accord, 3 Agir seul. Reste prudent." },
             check: {
               type: "string",
-              enum: ["uptime", "performance", "page", "ssl", "report", "gmail_triage", "gmail_urgent", "gmail_drafts", "gmail_digest", "stripe", "stripe_webhooks", "other"],
-              description: "Ce que l'agent exécute réellement : uptime (le site répond), performance (temps de chargement), page (une page précise accessible : connexion, paiement…), ssl (expiration du certificat), report (résumé quotidien par email de tous les agents), gmail_triage (classe les emails reçus avec des étiquettes), gmail_urgent (prévient tout de suite des emails urgents), gmail_drafts (prépare des brouillons de réponse dans Gmail, jamais envoyés), gmail_digest (résumé quotidien de la boîte mail), stripe (paiements échoués, nouveaux litiges et litiges à traiter, via Stripe en lecture seule), stripe_webhooks (webhooks Stripe désactivés ou livraisons en échec), other (pas encore automatisable)"
+              enum: ["uptime", "performance", "page", "ssl", "report", "gmail_triage", "gmail_urgent", "gmail_drafts", "gmail_digest", "stripe", "stripe_webhooks", "github", "other"],
+              description: "Ce que l'agent exécute réellement : uptime (le site répond), performance (temps de chargement), page (une page précise accessible : connexion, paiement…), ssl (expiration du certificat), report (résumé quotidien par email de tous les agents), gmail_triage (classe les emails reçus avec des étiquettes), gmail_urgent (prévient tout de suite des emails urgents), gmail_drafts (prépare des brouillons de réponse dans Gmail, jamais envoyés), gmail_digest (résumé quotidien de la boîte mail), stripe (paiements échoués, nouveaux litiges et litiges à traiter, via Stripe en lecture seule), stripe_webhooks (webhooks Stripe désactivés ou livraisons en échec), github (builds GitHub Actions en échec sur la branche principale et nouvelles issues « bug », via GitHub en lecture seule ; mets le dépôt owner/nom dans repo si l'utilisateur l'a précisé), other (pas encore automatisable)"
             },
             url: { type: "string", description: "Adresse complète vérifiée par l'agent (https://…), pour uptime, performance, page et ssl" },
             every_minutes: { type: "integer", minimum: 2, maximum: 10080, description: "Fréquence de vérification en minutes (2 minimum)" },
-            time: { type: "string", description: "Pour report : heure d'envoi HH:MM (heure de Lisbonne)" }
+            time: { type: "string", description: "Pour report : heure d'envoi HH:MM (heure de Lisbonne)" },
+            repo: { type: "string", description: "Pour github : dépôt précis au format owner/nom (sinon les dépôts ouverts par le jeton)" }
           },
           required: ["name", "task", "autonomy", "check"]
         }
@@ -76,11 +78,12 @@ Ce que les agents savent déjà faire pour de vrai (champ check de l'outil) :
 - report : envoyer chaque jour un résumé par email de tous les agents (avec les chiffres de la boîte mail si Gmail est connecté) ;
 - gmail_triage, gmail_urgent, gmail_drafts, gmail_digest : travailler sur la boîte Gmail (classer avec des étiquettes, signaler les urgences, préparer des brouillons que l'utilisateur relit et envoie lui-même, résumé quotidien). Nexus n'envoie jamais d'email depuis la boîte de l'utilisateur.
 - stripe : surveiller les paiements Stripe (paiements échoués, nouveaux litiges, litiges dont la date limite de réponse approche) avec un résumé des 24 dernières heures ;
-- stripe_webhooks : vérifier que les webhooks Stripe sont actifs et que les événements sont bien livrés.
-Stripe est lu en lecture seule avec une clé restreinte : Nexus ne rembourse, ne modifie et ne supprime rien dans Stripe.
-Les alertes partent par email à l'adresse du compte. GitHub et Cloudflare ne sont pas encore connectés : les agents qui en dépendent restent en attente ; dis-le honnêtement.`;
+- stripe_webhooks : vérifier que les webhooks Stripe sont actifs et que les événements sont bien livrés ;
+- github : surveiller les dépôts GitHub (builds GitHub Actions en échec sur la branche principale, nouvelles issues « bug », pull requests ouvertes), sur les dépôts que l'utilisateur a choisis dans son jeton ou sur un dépôt précis.
+Stripe est lu en lecture seule avec une clé restreinte : Nexus ne rembourse, ne modifie et ne supprime rien dans Stripe. GitHub est lu en lecture seule avec un jeton fine-grained : Nexus ne commite, ne commente et ne fusionne rien.
+Les alertes partent par email à l'adresse du compte. Cloudflare n'est pas encore connecté : les agents qui en dépendent restent en attente ; dis-le honnêtement.`;
 
-function systemPrompt({ user, mode, maxAutonomy, agents, gmail, stripe, lang }) {
+function systemPrompt({ user, mode, maxAutonomy, agents, gmail, stripe, github, lang }) {
   const team = agents.length
     ? agents.map(a => `- ${a.code} ${a.name} (${a.project}) : ${a.mission} — ${AUTONOMY[a.autonomy] || ""}`).join("\n")
     : "Aucun agent pour l'instant.";
@@ -91,6 +94,7 @@ function systemPrompt({ user, mode, maxAutonomy, agents, gmail, stripe, lang }) 
       : "") + `Autonomie maximum : « ${AUTONOMY[maxAutonomy]} » (niveau ${maxAutonomy}).
 Gmail : ${gmail ? (gmail.status === "expired" ? `connecté (${gmail.account}) mais l'accès a expiré, l'utilisateur doit le reconnecter depuis le menu de son compte` : `connecté (${gmail.account})`) : "pas encore connecté ; l'utilisateur le connecte depuis le menu de son compte (en bas à gauche), les agents Gmail démarrent ensuite tout seuls"}.
 Stripe : ${stripe ? (stripe.status !== "active" ? `connecté (${stripe.account}) mais la clé a été refusée, l'utilisateur doit reconnecter Stripe depuis le menu de son compte` : `connecté (${stripe.account}${stripe.live ? "" : ", mode test"})`) : "pas encore connecté ; l'utilisateur le connecte depuis le menu de son compte (Connecteurs) avec une clé restreinte en lecture seule, les agents Stripe démarrent ensuite tout seuls"}.
+GitHub : ${github ? (github.status !== "active" ? `connecté (${github.account}) mais le jeton a été refusé ou a expiré, l'utilisateur doit reconnecter GitHub depuis le menu de son compte` : `connecté (${github.account}, ${github.repos} dépôt(s) : ${github.names.join(", ")})`) : "pas encore connecté ; l'utilisateur le connecte depuis le menu de son compte (Connecteurs) avec un jeton fine-grained en lecture seule, les agents GitHub démarrent ensuite tout seuls"}.
 Mode actuel : ${mode === "Question" ? "Question — réponds sans proposer d'équipe, sauf si l'utilisateur le demande explicitement" : "Mission — propose une équipe dès que la demande s'y prête"}.
 
 Agents actuels de l'utilisateur (${user.email}) :
@@ -113,6 +117,7 @@ function toSpec(a) {
     case "gmail": return { type: "gmail" };
     case "stripe": return { type: "stripe", every: Math.max(5, every || 15) };
     case "stripe_webhooks": return { type: "stripe_webhooks", every: Math.max(5, every || 60) };
+    case "github": return { type: "github", every: Math.max(5, every || 15), ...(a.repo && /^[\w.-]+\/[\w.-]+$/.test(String(a.repo)) ? { repo: String(a.repo) } : {}) };
     default: return null;
   }
 }
@@ -212,7 +217,7 @@ export async function chat(request, env, user, ctx) {
       model,
       max_tokens: 1500,
       stream: true,
-      system: systemPrompt({ user, mode, maxAutonomy, agents, lang, gmail: await gmailInfo(env, user.id).catch(() => null), stripe: await stripeInfo(env, user.id).catch(() => null) }),
+      system: systemPrompt({ user, mode, maxAutonomy, agents, lang, gmail: await gmailInfo(env, user.id).catch(() => null), stripe: await stripeInfo(env, user.id).catch(() => null), github: await githubInfo(env, user.id).catch(() => null) }),
       tools: [PROPOSE_TEAM_TOOL],
       tool_choice: { type: "auto" },
       messages

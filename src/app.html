@@ -510,7 +510,7 @@
   </button>
   <button class="menu-item" data-act="connect">
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 15 15 9M8 12l-2 2a3 3 0 0 0 4 4l2-2M16 12l2-2a3 3 0 0 0-4-4l-2 2"/></svg>
-    <span class="txt">Connecter un outil<span class="sub">Stripe, Cloudflare, GitHub…</span></span>
+    <span class="txt">Connecter un outil<span class="sub">Gmail, Stripe, GitHub…</span></span>
   </button>
 </div>
 
@@ -530,7 +530,7 @@
   <div class="menu-label" id="acctEmail"></div>
   <button class="menu-item" data-act="connectors" id="connItem">
     <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 15 15 9M8 12l-2 2a3 3 0 0 0 4 4l2-2M16 12l2-2a3 3 0 0 0-4-4l-2 2"/></svg>
-    <span class="txt">Connecteurs<span class="sub" id="connSub" data-no-tr>Gmail, Stripe</span></span>
+    <span class="txt">Connecteurs<span class="sub" id="connSub" data-no-tr>Gmail, Stripe, GitHub</span></span>
   </button>
   <button class="menu-item" data-act="lang">
     <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>
@@ -592,11 +592,29 @@
       </div>
     </div>
 
-    <div class="conn-row soon">
+    <div class="conn-row" id="connGithub">
       <div class="conn-top">
         <div class="conn-ico"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="2.2"/><circle cx="6" cy="18" r="2.2"/><circle cx="18" cy="8" r="2.2"/><path d="M6 8.2v7.6M18 10.2c0 4-6 3-10.6 6.3"/></svg></div>
-        <div class="conn-main"><div class="conn-name">GitHub</div><div class="conn-desc">Relier une erreur au code, en lecture seule.</div></div>
-        <span class="conn-soon">Bientôt</span>
+        <div class="conn-main">
+          <div class="conn-name">GitHub</div>
+          <div class="conn-desc">Builds en échec, nouveaux bugs et pull requests, en lecture seule.</div>
+          <div class="conn-state" id="githubState" data-no-tr></div>
+        </div>
+        <div class="conn-acts" id="githubActs"></div>
+      </div>
+      <div class="conn-form" id="githubForm" hidden>
+        <ol class="conn-steps">
+          <li>Ouvre <a href="https://github.com/settings/personal-access-tokens/new?name=Nexus&amp;description=Lecture+seule+pour+les+agents+Nexus&amp;expires_in=90&amp;contents=read&amp;actions=read&amp;issues=read&amp;pull_requests=read" target="_blank" rel="noopener">la création de jeton GitHub</a> : les droits en lecture seule sont déjà cochés.</li>
+          <li>Dans « Repository access », choisis <b>Only select repositories</b> et les dépôts à surveiller.</li>
+          <li>Clique sur « Generate token », copie le jeton (il commence par github_pat_) et colle-le ici.</li>
+        </ol>
+        <input class="conn-input" id="githubKey" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_…" data-no-tr />
+        <div class="conn-err" id="githubErr"></div>
+        <div class="plan-actions">
+          <button class="btn-primary" id="githubSave"><svg class="tb-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6.5 10.5 12 5 17.5"/><path d="M12 6.5 17.5 12 12 17.5"/><path d="M20 7v10"/></svg>Connecter GitHub</button>
+          <button class="btn-ghost" id="githubCancel">Annuler</button>
+        </div>
+        <p class="conn-note">Le jeton est chiffré, limité aux dépôts choisis et ne sert qu'à lire. Il expire dans 90 jours : Nexus te prévient une semaine avant.</p>
       </div>
     </div>
     <div class="conn-row soon">
@@ -1218,6 +1236,7 @@ async function loadAccount() {
   $("acctEmail").textContent = me.user.email;
   renderGmail(me.gmail);
   renderStripe(me.stripe);
+  renderGithub(me.github);
   $("sideCostBtn").hidden = !me.user.admin;
   // La langue choisie sert aussi aux emails d'alerte et aux résumés
   if (me.user.lang !== NX.lang) api("/api/prefs", { method: "POST", body: { lang: NX.lang } }).catch(() => {});
@@ -1249,7 +1268,8 @@ function renderConnSub() {
   const on = [];
   if (state.gmail && state.gmail.connection && state.gmail.connection.status !== "expired") on.push("Gmail");
   if (state.stripe && state.stripe.connection && state.stripe.connection.status === "active") on.push("Stripe");
-  $("connSub").textContent = on.length ? NX.t("Connectés : " + on.join(", ")) : "Gmail, Stripe";
+  if (state.github && state.github.connection && state.github.connection.status === "active") on.push("GitHub");
+  $("connSub").textContent = on.length ? NX.t("Connectés : " + on.join(", ")) : "Gmail, Stripe, GitHub";
 }
 function renderGmail(g) {
   state.gmail = g;
@@ -1261,19 +1281,70 @@ function renderGmail(g) {
   else { connState(st, "● " + (c.account || "Gmail"), "on"); acts.innerHTML = `<button class="btn-ghost danger" data-conn="gmail-off">${NX.t("Déconnecter")}</button>`; }
   renderConnSub();
 }
-function renderStripe(sx) {
-  state.stripe = sx;
-  const acts = $("stripeActs"), st = $("stripeState");
-  const c = sx && sx.connection;
-  if (!sx || !sx.available) { connState(st, NX.t("Pas encore disponible sur ce serveur")); acts.innerHTML = ""; }
-  else if (!c) { connState(st, NX.t("Non connecté")); acts.innerHTML = `<button class="btn-primary" data-conn="stripe-on">${ICO_GO}${NX.t("Connecter")}</button>`; }
-  else if (c.status !== "active") { connState(st, NX.t("Clé refusée par Stripe"), "warn"); acts.innerHTML = `<button class="btn-primary" data-conn="stripe-on">${ICO_GO}${NX.t("Reconnecter")}</button><button class="btn-ghost danger" data-conn="stripe-off">${NX.t("Retirer")}</button>`; }
+// Connecteurs à clé collée (Stripe, GitHub)
+const KEYCONN = {
+  stripe: { name: "Stripe", field: "key", empty: "Colle d'abord ta clé restreinte.", checking: "Vérification auprès de Stripe…", refused: "Clé refusée par Stripe", change: "Changer de clé",
+    ok: "Stripe est connecté. Tes agents Stripe démarrent dans la minute.",
+    off: "Déconnecter Stripe ? La clé est effacée de Nexus et tes agents Stripe se mettent en attente.",
+    gone: "Stripe est déconnecté. Pense à supprimer la clé dans Stripe si tu ne t'en sers plus.",
+    label: c => (c.account || "Stripe") + (c.live ? "" : " · " + NX.t("mode test")) + (c.last4 ? " · rk_…" + c.last4 : "") },
+  github: { name: "GitHub", field: "token", empty: "Colle d'abord ton jeton GitHub.", checking: "Vérification auprès de GitHub…", refused: "Jeton refusé ou expiré", change: "Changer de jeton",
+    ok: "GitHub est connecté. Tes agents GitHub démarrent dans la minute.",
+    off: "Déconnecter GitHub ? Le jeton est effacé de Nexus et tes agents GitHub se mettent en attente.",
+    gone: "GitHub est déconnecté. Pense à supprimer le jeton dans GitHub si tu ne t'en sers plus.",
+    label: c => {
+      const n = c.repos || 0;
+      let txt = (c.account || "GitHub") + " · " + NX.t(n > 1 ? n + " dépôts" : n + " dépôt");
+      if (c.expires) {
+        const d = Math.ceil((c.expires - Date.now()) / 86400000);
+        if (d <= 14) txt += " · " + NX.t(d <= 0 ? "jeton expiré" : "expire dans " + d + " j");
+      }
+      return txt;
+    } }
+};
+function renderKeyConn(p, data) {
+  const k = KEYCONN[p];
+  state[p] = data;
+  const acts = $(p + "Acts"), st = $(p + "State");
+  const c = data && data.connection;
+  if (!data || !data.available) { connState(st, NX.t("Pas encore disponible sur ce serveur")); acts.innerHTML = ""; }
+  else if (!c) { connState(st, NX.t("Non connecté")); acts.innerHTML = `<button class="btn-primary" data-conn="${p}-on">${ICO_GO}${NX.t("Connecter")}</button>`; }
+  else if (c.status !== "active") { connState(st, NX.t(k.refused), "warn"); acts.innerHTML = `<button class="btn-primary" data-conn="${p}-on">${ICO_GO}${NX.t("Reconnecter")}</button><button class="btn-ghost danger" data-conn="${p}-off">${NX.t("Retirer")}</button>`; }
   else {
-    connState(st, "● " + (c.account || "Stripe") + (c.live ? "" : " · " + NX.t("mode test")) + (c.last4 ? " · rk_…" + c.last4 : ""), "on");
-    acts.innerHTML = `<button class="btn-ghost" data-conn="stripe-on">${NX.t("Changer de clé")}</button><button class="btn-ghost danger" data-conn="stripe-off">${NX.t("Déconnecter")}</button>`;
+    const soon = c.expires && c.expires - Date.now() < 7 * 86400000;
+    connState(st, "● " + k.label(c), soon ? "warn" : "on");
+    acts.innerHTML = `<button class="btn-ghost" data-conn="${p}-on">${NX.t(k.change)}</button><button class="btn-ghost danger" data-conn="${p}-off">${NX.t("Déconnecter")}</button>`;
   }
   renderConnSub();
 }
+const renderStripe = d => renderKeyConn("stripe", d);
+const renderGithub = d => renderKeyConn("github", d);
+function showKeyForm(p, on) {
+  Object.keys(KEYCONN).forEach(q => {
+    const show = on && q === p;
+    $(q + "Form").hidden = !show;
+    $(q + "Err").textContent = "";
+    $(q + "Key").value = "";
+  });
+  if (on) setTimeout(() => $(p + "Key").focus(), 60);
+}
+Object.keys(KEYCONN).forEach(p => {
+  const k = KEYCONN[p];
+  $(p + "Cancel").addEventListener("click", () => showKeyForm(p, false));
+  $(p + "Key").addEventListener("keydown", e => { if (e.key === "Enter") $(p + "Save").click(); });
+  $(p + "Save").addEventListener("click", async () => {
+    const val = $(p + "Key").value.trim(), btn = $(p + "Save");
+    if (!val) { $(p + "Err").textContent = NX.t(k.empty); return; }
+    btn.disabled = true; $(p + "Err").textContent = NX.t(k.checking);
+    try {
+      const r = await api("/api/connections/" + p, { method: "POST", body: { [k.field]: val } });
+      renderKeyConn(p, { available: true, connection: r.connection });
+      showKeyForm(p, false);
+      toast(k.ok);
+    } catch (e) { $(p + "Err").textContent = NX.t(e.message || "Une erreur est survenue."); }
+    finally { btn.disabled = false; }
+  });
+});
 let connLastFocus = null;
 function openConnectors(focus) {
   if (!state.live) { toast("Mode démo : connexion pas encore activée"); return; }
@@ -1282,55 +1353,37 @@ function openConnectors(focus) {
   const w = $("connWrap");
   w.hidden = false;
   requestAnimationFrame(() => w.classList.add("open"));
-  if (focus === "stripe" && !(state.stripe && state.stripe.connection && state.stripe.connection.status === "active")) showStripeForm(true);
+  if (KEYCONN[focus] && !(state[focus] && state[focus].connection && state[focus].connection.status === "active")) showKeyForm(focus, true);
   else setTimeout(() => $("connClose").focus(), 50);
 }
 function closeConnectors() {
   const w = $("connWrap");
   w.classList.remove("open");
-  setTimeout(() => { w.hidden = true; showStripeForm(false); }, 180);
+  setTimeout(() => { w.hidden = true; showKeyForm(null, false); }, 180);
   if (connLastFocus && connLastFocus.focus) connLastFocus.focus();
-}
-function showStripeForm(on) {
-  $("stripeForm").hidden = !on;
-  $("stripeErr").textContent = "";
-  $("stripeKey").value = "";
-  if (on) setTimeout(() => $("stripeKey").focus(), 60);
 }
 $("connClose").addEventListener("click", closeConnectors);
 $("connWrap").addEventListener("pointerdown", e => { if (e.target === e.currentTarget) closeConnectors(); });
 document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("connWrap").hidden) closeConnectors(); });
-$("stripeCancel").addEventListener("click", () => showStripeForm(false));
-$("stripeKey").addEventListener("keydown", e => { if (e.key === "Enter") $("stripeSave").click(); });
-$("stripeSave").addEventListener("click", async () => {
-  const key = $("stripeKey").value.trim(), btn = $("stripeSave");
-  if (!key) { $("stripeErr").textContent = NX.t("Colle d'abord ta clé restreinte."); return; }
-  btn.disabled = true; $("stripeErr").textContent = NX.t("Vérification auprès de Stripe…");
-  try {
-    const r = await api("/api/connections/stripe", { method: "POST", body: { key } });
-    renderStripe({ available: true, connection: r.connection });
-    showStripeForm(false);
-    toast("Stripe est connecté. Tes agents Stripe démarrent dans la minute.");
-  } catch (e) { $("stripeErr").textContent = NX.t(e.message || "Une erreur est survenue."); }
-  finally { btn.disabled = false; }
-});
 $("connWrap").addEventListener("click", async e => {
   const b = e.target.closest("[data-conn]");
   if (!b) return;
   const act = b.dataset.conn;
   if (act === "gmail-on") { location.href = "/auth/google/start"; return; }
-  if (act === "stripe-on") { showStripeForm(true); return; }
+  const [p, what] = act.split("-");
+  if (KEYCONN[p] && what === "on") { showKeyForm(p, true); return; }
   if (act === "gmail-off") {
     if (!confirm(NX.t("Déconnecter Gmail ? L'accès est révoqué et les données d'emails sont effacées."))) return;
     try { await api("/api/connections/gmail", { method: "DELETE" }); } catch (_) {}
     renderGmail({ available: true, connection: null });
     toast("Gmail est déconnecté et l'accès est révoqué.");
   }
-  if (act === "stripe-off") {
-    if (!confirm(NX.t("Déconnecter Stripe ? La clé est effacée de Nexus et tes agents Stripe se mettent en attente."))) return;
-    try { await api("/api/connections/stripe", { method: "DELETE" }); } catch (_) {}
-    renderStripe({ available: true, connection: null });
-    toast("Stripe est déconnecté. Pense à supprimer la clé dans Stripe si tu ne t'en sers plus.");
+  if (KEYCONN[p] && what === "off") {
+    const k = KEYCONN[p];
+    if (!confirm(NX.t(k.off))) return;
+    try { await api("/api/connections/" + p, { method: "DELETE" }); } catch (_) {}
+    renderKeyConn(p, { available: true, connection: null });
+    toast(k.gone);
   }
 });
 // Lien direct /?connect=stripe (depuis la carte ou un email)
