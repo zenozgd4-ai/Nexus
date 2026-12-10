@@ -1409,7 +1409,16 @@ function openMapProject(name) {
   openMap();
   let tries = 0;
   const go = () => {
-    try { const w = $("mapFrame").contentWindow; if (w && w.focusProject) { w.focusProject(name); return; } } catch (_) {}
+    try { const w = $("mapFrame").contentWindow; if (w && w.focusProject) { Promise.resolve(w.focusProject(name)).then(ok => { if (ok === null && ++tries < 40) setTimeout(go, 250); }); return; } } catch (_) {}
+    if (++tries < 40) setTimeout(go, 250);
+  };
+  setTimeout(go, 300);
+}
+function openMapAgents(codes) {
+  openMap();
+  let tries = 0;
+  const go = () => {
+    try { const w = $("mapFrame").contentWindow; if (w && w.focusAgents) { w.focusAgents(codes).then(ok => { if (ok === null && ++tries < 40) setTimeout(go, 500); }); return; } } catch (_) {}
     if (++tries < 40) setTimeout(go, 250);
   };
   setTimeout(go, 300);
@@ -1420,7 +1429,7 @@ function openMapAgent(code) {
   const go = () => {
     try {
       const w = $("mapFrame").contentWindow;
-      if (w && w.focusAgent) { w.focusAgent(code).then(ok => { if (!ok && ++tries < 40) setTimeout(go, 500); }); return; }
+      if (w && w.focusAgent) { w.focusAgent(code).then(ok => { if (ok === null && ++tries < 40) setTimeout(go, 500); }); return; }
     } catch (_) {}
     if (++tries < 40) setTimeout(go, 250);
   };
@@ -1501,7 +1510,7 @@ function planCard(plan) {
   if (plan.type === "action") return actionCard(plan);
   if (plan.type === "update") return updateCard(plan);
   if (plan.type === "report") return reportCard(plan);
-  return `<div class="plan">
+  return `<div class="plan" data-project="${esc(plan.name || plan.project || "")}">
     <div class="plan-head">
       <div><div class="k">Équipe proposée</div><div class="n">${esc(plan.name)}</div></div>
       <span class="badge${plan.kind.startsWith("Permanent") ? " slate" : ""}">${esc(plan.kind)}</span>
@@ -2001,7 +2010,12 @@ inner.addEventListener("click", async e => {
   } else if (p.dataset.plan === "focus") {
     if (p.dataset.code) openMapAgent(p.dataset.code); else openMapProject(p.dataset.project);
   } else if (p.dataset.plan === "map") {
-    openMap();
+    // Ouvre la carte centrée sur ce dont parle la carte de discussion
+    if (card.dataset.project) { openMapProject(card.dataset.project); return; }
+    const codes = [...new Set([...card.querySelectorAll(".code")].map(e => e.textContent.trim()).filter(c => /^AG-\d+$/.test(c)))];
+    if (codes.length === 1) openMapAgent(codes[0]);
+    else if (codes.length > 1) openMapAgents(codes);
+    else openMap();
   } else if (p.dataset.plan === "edit") {
     input.value = "Modifie la mission : ";
     autosize();
