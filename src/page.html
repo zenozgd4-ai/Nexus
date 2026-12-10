@@ -2377,6 +2377,14 @@ window.focusAgent = async function (code) {
   return true;
 };
 
+window.focusProject = function (name) {
+  if (typeof closeInspector === "function") closeInspector();
+  const has = agentsData.some(a => (a.project || "Général") === name);
+  activeProject = has ? name : "Tous";
+  buildFilters();
+  return has;
+};
+
 // CSV Parser & Live Sync
 function parseCSV(text) {
   const rows = [];

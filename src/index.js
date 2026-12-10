@@ -26,7 +26,7 @@ import { browserRoute, agentBrowserRuns, startBrowserRun, browserAvailable } fro
 export { BrowserRun } from "./browser.js";
 import {
   bootstrap, getConversation, renameConversation, deleteConversation,
-  launchMission, agentsCsv, getSettings, putSettings, agentActionOne, confirmAgentAction, emailReport
+  launchMission, agentsCsv, getSettings, putSettings, agentActionOne, confirmAgentAction, emailReport, inspectItem
 } from "./api.js";
 
 const bytes = b64 => Uint8Array.from(atob(b64), c => c.charCodeAt(0));
@@ -161,6 +161,7 @@ async function handle(request, env, ctx) {
   }
   if (path === "/api/agents/actions" && request.method === "POST") return confirmAgentAction(request, env, user);
   if (path === "/api/reports/email" && request.method === "POST") return emailReport(request, env, user);
+  if (path === "/api/inspect" && request.method === "POST") return inspectItem(request, env, user);
   m = path.match(/^\/api\/agents\/(AG-\d{2,4})\/(pause|resume)$/);
   if (m && request.method === "POST") return agentActionOne(env, user, m[1], m[2]);
   m = path.match(/^\/api\/agents\/(AG-\d{2,4})$/);

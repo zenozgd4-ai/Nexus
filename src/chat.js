@@ -329,7 +329,12 @@ export async function chat(request, env, user, ctx) {
     if (m.plan) {
       try {
         const p = JSON.parse(m.plan);
-        if (p.type === "browse") {
+        if (p.type === "info") {
+          content += p.kind === "agent"
+            ? `\n\n(L'utilisateur a ouvert la fiche de l'agent ${p.code} « ${p.name} » : ${p.typeLabel}, statut ${p.status}, situation « ${p.situation} », sur 7 jours ${p.kpi.runs} passages, ${p.kpi.okRate == null ? "—" : p.kpi.okRate + " %"} réussis, ${p.kpi.alerts} alertes.)`
+            : `\n\n(L'utilisateur a ouvert la fiche de la mission « ${p.name} » : agents ${p.agents.map(a => a.code + " " + a.name + " (" + a.status + ")").join(", ")}.)`;
+        }
+        else if (p.type === "browse") {
           const r = p.runId && runs.get(p.runId);
           content += `\n\n(Dans ce message, tu as proposé avec browse_task la tâche navigateur « ${p.task} ». Statut : ${!p.runId ? "pas encore lancée" : !r ? "lancée" : r.status === "running" ? "en cours" : r.status === "done" ? `terminée. Résultat : ${String(r.result || "").slice(0, 1500)}` : r.status === "stopped" ? "arrêtée par l'utilisateur" : "en échec"}.)`;
         }

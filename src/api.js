@@ -1,8 +1,8 @@
 // API de données : conversations, missions, agents et réglages
 
 import { now, newId, json, readJson, HttpError, clip } from "./lib.js";
-import { applyUpdate, reportEmail } from "./insights.js";
-import { sendEmail, inferSpec } from "./runner.js";
+import { applyUpdate, reportEmail, agentStats } from "./insights.js";
+import { sendEmail, inferSpec, recentRuns } from "./runner.js";
 import { createBrowserAgent, startBrowserRun } from "./browser.js";
 import { recordEmail } from "./costs.js";
 
@@ -292,4 +292,64 @@ export async function emailReport(request, env, user) {
   plan.emailed = (plan.emailed || 0) + 1;
   await env.DB.prepare("UPDATE messages SET plan = ? WHERE id = ?").bind(JSON.stringify(plan), msg.id).run();
   return json({ ok: true, to: user.email });
+}
+
+// POST /api/inspect { kind: "agent" | "mission", ref, conversationId? }
+// Fiche d'un agent ou d'une mission affichée par Nexus dans la discussion (sans appel au modèle)
+export async function inspectItem(request, env, user) {
+  const body = await readJson(request, 2048);
+  const en = user.lang === "en", L = (fr, e) => en ? e : fr;
+  const kind = body.kind === "mission" ? "mission" : "agent";
+  let plan, ask, answer;
+  if (kind === "agent") {
+    const code = String(body.ref || "");
+    if (!/^AG-\d{2,4}$/.test(code)) throw new HttpError(400, "Agent introuvable");
+    const st = await agentStats(env, user.id, [code], "7d");
+    const a = st.agents[0];
+    if (!a) throw new HttpError(404, "Agent introuvable");
+    const row = await env.DB.prepare("SELECT id, mission AS task, spec FROM agents WHERE user_id = ? AND code = ?").bind(user.id, code).first();
+    const runs = (await recentRuns(env, user.id, code)).slice(0, 5).map(r => ({ ok: !!r.ok, alert: !!r.alert, summary: r.summary, at: r.created_at }));
+    const br = a.type === "browser" ? await env.DB.prepare("SELECT id FROM browser_runs WHERE agent_id = ? ORDER BY created_at DESC LIMIT 1").bind(row.id).first() : null;
+    plan = {
+      type: "info", kind, code: a.code, name: a.name, group: a.mission || "", task: row.task || "", typeLabel: a.typeLabel, target: a.target,
+      status: a.status, situation: a.situation, next: a.next, autonomy: a.autonomy,
+      kpi: { runs: a.runs, okRate: a.okRate, alerts: a.alerts, latencyAvg: a.latencyAvg }, lastFailure: a.lastFailure, runs,
+      browserRun: br ? br.id : null
+    };
+    ask = L(`Fiche de l'agent ${a.name} (${a.code})`, `${a.name} (${a.code}) details`);
+    answer = L(`Voici la fiche de **${a.name}**. Demande-moi si tu veux un rapport détaillé, changer un réglage ou le mettre en pause.`,
+      `Here are the details of **${a.name}**. Ask me for a detailed report, to change a setting or to pause it.`);
+  } else {
+    const m = await env.DB.prepare("SELECT id, name, kind FROM missions WHERE id = ? AND user_id = ?").bind(String(body.ref || ""), user.id).first();
+    if (!m) throw new HttpError(404, "Mission introuvable");
+    const codes = (await env.DB.prepare("SELECT code FROM agents WHERE mission_id = ? ORDER BY created_at").bind(m.id).all()).results.map(r => r.code);
+    const st = codes.length ? await agentStats(env, user.id, codes, "7d") : { agents: [] };
+    const tot = st.agents.reduce((s, a) => ({ runs: s.runs + (a.runs || 0), ok: s.ok + (a.ok || 0), alerts: s.alerts + (a.alerts || 0) }), { runs: 0, ok: 0, alerts: 0 });
+    plan = {
+      type: "info", kind, id: m.id, name: m.name, missionKind: m.kind,
+      kpi: { agents: st.agents.length, runs: tot.runs, okRate: tot.runs ? Math.round(1000 * tot.ok / tot.runs) / 10 : null, alerts: tot.alerts },
+      agents: st.agents.map(a => ({ code: a.code, name: a.name, status: a.status, situation: a.situation, typeLabel: a.typeLabel, okRate: a.okRate }))
+    };
+    ask = L(`Fiche de la mission ${m.name}`, `${m.name} mission details`);
+    answer = L(`Voici la mission **${m.name}** et ses agents. Touche un agent pour voir sa fiche, ou demande-moi un rapport.`,
+      `Here is the **${m.name}** mission and its agents. Tap an agent to see its details, or ask me for a report.`);
+  }
+  // Dans la conversation ouverte, sinon une nouvelle
+  let convId = typeof body.conversationId === "string" ? body.conversationId : null;
+  const t = now();
+  if (convId && !(await env.DB.prepare("SELECT id FROM conversations WHERE id = ? AND user_id = ?").bind(convId, user.id).first())) convId = null;
+  const created = !convId;
+  if (created) {
+    convId = newId();
+    await env.DB.prepare("INSERT INTO conversations (id, user_id, title, created_at, updated_at) VALUES (?, ?, ?, ?, ?)").bind(convId, user.id, clip(ask, 48), t, t).run();
+  }
+  const uid = newId(), nid = newId();
+  await env.DB.batch([
+    env.DB.prepare("INSERT INTO messages (id, conversation_id, user_id, role, content, created_at) VALUES (?, ?, ?, 'user', ?, ?)").bind(uid, convId, user.id, ask, t),
+    env.DB.prepare("INSERT INTO messages (id, conversation_id, user_id, role, content, plan, created_at) VALUES (?, ?, ?, 'nexus', ?, ?, ?)").bind(nid, convId, user.id, answer, JSON.stringify(plan), t + 1),
+    env.DB.prepare("UPDATE conversations SET updated_at = ? WHERE id = ?").bind(t + 1, convId)
+  ]);
+  return json({ conversationId: convId, created, title: clip(ask, 48), messages: [
+    { id: uid, role: "user", text: ask }, { id: nid, role: "nexus", text: answer, plan }
+  ] });
 }

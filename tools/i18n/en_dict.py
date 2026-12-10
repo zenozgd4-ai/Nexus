@@ -572,3 +572,8 @@ EX.update({
  "Tâche terminée, mais aucun résultat n'a été rédigé.": "Task finished, but no result was written.",
 })
 EX.update({"Ouvrir la carte": "Open the map"})
+EX.update({
+ "Agent": "Agent", "Type": "Type", "Situation": "Status", "Prochain passage": "Next run", "Derniers passages": "Latest runs", "Agents": "Agents",
+ "Mode démo : fiche pas encore disponible": "Demo mode: details not available yet", "Attends la fin de la réponse en cours": "Wait for the current answer to finish",
+ "Permanente": "Ongoing", "Temporaire": "Temporary",
+})
