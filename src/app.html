@@ -1383,7 +1383,7 @@ function mountBrowserViews(root) {
   (root || document).querySelectorAll(".bv-mount:not([data-mounted])").forEach(el => {
     el.setAttribute("data-mounted", "1");
     const code = el.dataset.code;
-    NX.browserView(el, el.dataset.run, { onMap: code ? () => openMapAgent(code) : null, mapLabel: "Ouvrir l'agent", onDone: () => refreshData().catch(() => {}) });
+    NX.browserView(el, el.dataset.run, { onMap: code ? () => openMapAgent(code) : null, mapLabel: "Ouvrir la carte", onDone: () => refreshData().catch(() => {}) });
   });
 }
 new MutationObserver(() => { if (document.querySelector(".bv-mount:not([data-mounted])")) mountBrowserViews(); }).observe(document.body, { childList: true, subtree: true });
@@ -1393,8 +1393,7 @@ function openMapAgent(code) {
   const go = () => {
     try {
       const w = $("mapFrame").contentWindow;
-      const node = w && w.nodes && w.nodes.find(n => n.code === code);
-      if (node && w.openInspector) { w.openInspector(node); return; }
+      if (w && w.focusAgent) { w.focusAgent(code).then(ok => { if (!ok && ++tries < 40) setTimeout(go, 500); }); return; }
     } catch (_) {}
     if (++tries < 40) setTimeout(go, 250);
   };

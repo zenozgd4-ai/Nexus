@@ -2366,6 +2366,17 @@ function buildFilters() {
   });
 }
 
+// Ouverture depuis la discussion : filtre sur le groupe de l'agent et ouvre sa fiche
+window.focusAgent = async function (code) {
+  let n = nodes.find(x => x.code === code);
+  if (!n) { await syncSheet(); n = nodes.find(x => x.code === code); }
+  if (!n) return false;
+  activeProject = n.project || "Général";
+  buildFilters();
+  openInspector(n);
+  return true;
+};
+
 // CSV Parser & Live Sync
 function parseCSV(text) {
   const rows = [];

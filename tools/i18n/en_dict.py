@@ -453,7 +453,7 @@ RX += [[r"^1 dépôt$", r"1 repository"], [r"^(\d+) dépôts?$", r"\1 repositori
        [r"^Il manque le droit « Read-only » sur (.+) dans ce jeton\.$", r"This token is missing “Read-only” permission on \1."]]
 # ---------- Pause, reprise, suppression ----------
 EX.update({
- "Pause": "Paused", "En pause": "Paused", "Mettre en pause": "Pause", "Reprendre": "Resume", "Supprimer définitivement": "Delete permanently",
+ "Pause": "Paused", "En pause": "Paused", "Mettre en pause": "Pause agent", "Reprendre": "Resume", "Supprimer définitivement": "Delete permanently",
  "Action proposée": "Proposed action", "Supprimer": "Delete", "En cours…": "Working…",
  "En pause · plus aucun passage ni alerte": "Paused · no more runs or alerts",
  "Repris · prochain passage dans la minute": "Resumed · next run within a minute",
@@ -571,3 +571,4 @@ EX.update({
  "Ouvrir l'agent": "Open the agent", "Tâches web": "Web tasks", "Tâche web": "Web task", "Démarrage de la tâche": "Starting the task",
  "Tâche terminée, mais aucun résultat n'a été rédigé.": "Task finished, but no result was written.",
 })
+EX.update({"Ouvrir la carte": "Open the map"})
