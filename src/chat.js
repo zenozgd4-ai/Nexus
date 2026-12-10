@@ -6,7 +6,7 @@ import { stripeInfo } from "./stripe.js";
 import { githubInfo } from "./github.js";
 import { cloudflareInfo } from "./cloudflare.js";
 import { allowedUrl, browserAvailable } from "./browser.js";
-import { modelFor, recordUsage } from "./costs.js";
+import { modelFor, recordUsage, costsReport, isAdmin } from "./costs.js";
 import { agentStats, statsForModel, toReport, toUpdate } from "./insights.js";
 
 const DEFAULT_DAILY_LIMIT = 60;
@@ -172,15 +172,14 @@ Ce que les agents savent déjà faire pour de vrai (champ check de l'outil) :
 Stripe est lu en lecture seule avec une clé restreinte : Nexus ne rembourse, ne modifie et ne supprime rien dans Stripe. GitHub est lu en lecture seule avec un jeton fine-grained : Nexus ne commite, ne commente et ne fusionne rien. Cloudflare est lu en lecture seule avec un jeton d'API : Nexus ne modifie aucun réglage, DNS, cache ni Worker.
 Les alertes partent par email à l'adresse du compte.`;
 
-function systemPrompt({ user, mode, agents, gmail, stripe, github, cloudflare, lang }) {
+function systemPrompt({ user, mode, agents, gmail, stripe, github, cloudflare, lang, costs }) {
   const team = agents.length
     ? agents.map(a => `- ${a.code} ${a.name} (${a.project}) : ${a.mission} — ${AUTONOMY[a.autonomy] || ""}${a.status === "Pause" ? " — EN PAUSE" : ""}`).join("\n")
     : "Aucun agent pour l'instant.";
   return [
     { type: "text", text: STATIC_PROMPT, cache_control: { type: "ephemeral" } },
-    { type: "text", text: (lang === "en"
-      ? "Langue de l'interface : anglais. Réponds en anglais, et écris en anglais les noms de mission, les noms d'agents et leurs tâches.\n"
-      : "") + `Autonomie des agents : chaque agent a son propre niveau (Observer, Suggérer, Agir avec accord, Agir seul). Il n'y a pas de réglage global. Une nouvelle équipe démarre au plus à « Agir avec accord » ; pour monter un agent à « Agir seul », l'utilisateur le demande et tu proposes le changement avec update_agent (carte de confirmation), ou il le règle lui-même sur la carte Nexus. Rappelle si besoin que Nexus n'envoie jamais d'email depuis la boîte de l'utilisateur, quel que soit le niveau.
+    { type: "text", text: `Langue : réponds toujours dans la langue du dernier message de l'utilisateur (arabe → arabe, français → français, anglais → anglais, etc.), même si l'interface est dans une autre langue. Langue de l'interface : ${lang === "en" ? "anglais" : "français"} ; écris dans cette langue les noms de mission, les noms d'agents et leurs tâches.
+` + (costs ? costs + "\n" : "") + `Autonomie des agents : chaque agent a son propre niveau (Observer, Suggérer, Agir avec accord, Agir seul). Il n'y a pas de réglage global. Une nouvelle équipe démarre au plus à « Agir avec accord » ; pour monter un agent à « Agir seul », l'utilisateur le demande et tu proposes le changement avec update_agent (carte de confirmation), ou il le règle lui-même sur la carte Nexus. Rappelle si besoin que Nexus n'envoie jamais d'email depuis la boîte de l'utilisateur, quel que soit le niveau.
 Gmail : ${gmail ? (gmail.status === "expired" ? `connecté (${gmail.account}) mais l'accès a expiré, l'utilisateur doit le reconnecter depuis le menu de son compte` : `connecté (${gmail.account})`) : "pas encore connecté ; l'utilisateur le connecte depuis le menu de son compte (en bas à gauche), les agents Gmail démarrent ensuite tout seuls"}.
 Stripe : ${stripe ? (stripe.status !== "active" ? `connecté (${stripe.account}) mais la clé a été refusée, l'utilisateur doit reconnecter Stripe depuis le menu de son compte` : `connecté (${stripe.account}${stripe.live ? "" : ", mode test"})`) : "pas encore connecté ; l'utilisateur le connecte depuis le menu de son compte (Connecteurs) avec une clé restreinte en lecture seule, les agents Stripe démarrent ensuite tout seuls"}.
 GitHub : ${github ? (github.status !== "active" ? `connecté (${github.account}) mais le jeton a été refusé ou a expiré, l'utilisateur doit reconnecter GitHub depuis le menu de son compte` : `connecté (${github.account}, ${github.repos} dépôt(s) : ${github.names.join(", ")})`) : "pas encore connecté ; l'utilisateur le connecte depuis le menu de son compte (Connecteurs) avec un jeton fine-grained en lecture seule, les agents GitHub démarrent ensuite tout seuls"}.
@@ -355,7 +354,18 @@ export async function chat(request, env, user, ctx) {
   const last = messages[messages.length - 1];
   last.content = [{ type: "text", text: last.content, cache_control: { type: "ephemeral" } }];
   const model = modelFor(env, "chat");
-  const system = systemPrompt({ user, mode, agents, lang, gmail: await gmailInfo(env, user.id).catch(() => null), stripe: await stripeInfo(env, user.id).catch(() => null), github: await githubInfo(env, user.id).catch(() => null), cloudflare: await cloudflareInfo(env, user.id).catch(() => null) });
+  // Coûts réels du compte, ajoutés seulement quand la question en parle
+  let costs = null;
+  if (isAdmin(env, user) && /co[uû]ts?\b|cost|prix|price|tarif|d[ée]pens|spend|budget|factur|bill|invoice|combien|how much|تكلف|تكاليف|كلف|سعر|أسعار|مصاريف|مصروف|ميزاني|فاتور|كم /i.test(text)) {
+    try {
+      const r = await costsReport(env, user);
+      const usd = m => "$" + (m / 1e6).toFixed(2);
+      const top = r.lines.filter(l => l.total > 0).sort((a, b) => b.total - a.total).slice(0, 10)
+        .map(l => `- ${l.code !== "—" ? l.code + " " : ""}${l.name} : ${usd(l.total)} (${l.runs || 0} passages, IA ${usd(l.ai)}, emails ${usd(l.mail)}, infra ${usd(l.infra)})`).join("\n");
+      costs = `Coûts réels de la plateforme Nexus, tous comptes confondus (l'utilisateur est administrateur ; en dollars US, mesurés sur ${Math.max(1, Math.round(r.measuredDays))} jour(s), page « Coûts » de Nexus) : aujourd'hui ${usd(r.totals.today)}, 30 derniers jours ${usd(r.totals.last30)}, moyenne ${usd(r.totals.perDay)} par jour, prévision ${usd(r.totals.projectedMonth)} par mois. Tu as accès à ces chiffres : réponds avec eux quand on te parle de coûts.\nDétail des plus gros postes :\n${top || "- aucun coût mesuré pour l'instant"}`;
+    } catch (e) { console.error("costs for chat", e && e.message); }
+  }
+  const system = systemPrompt({ user, mode, agents, lang, costs, gmail: await gmailInfo(env, user.id).catch(() => null), stripe: await stripeInfo(env, user.id).catch(() => null), github: await githubInfo(env, user.id).catch(() => null), cloudflare: await cloudflareInfo(env, user.id).catch(() => null) });
   const callModel = msgs => fetch((env.ANTHROPIC_BASE_URL || "https://api.anthropic.com") + "/v1/messages", {
     method: "POST",
     headers: {

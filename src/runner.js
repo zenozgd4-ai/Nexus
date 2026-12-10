@@ -48,7 +48,7 @@ function nextDaily(time, from) {
 }
 
 // ---------- Ce que fait un agent ----------
-const FREQ_MIN = { "5 min": 5, "15 min": 15, "Toutes les heures": 60, "2 fois par jour": 720, "Tous les jours": 1440, "Toutes les semaines": 10080 };
+export const FREQ_MIN = { "2 min": 2, "5 min": 5, "10 min": 10, "15 min": 15, "30 min": 30, "Toutes les heures": 60, "2 fois par jour": 720, "Tous les jours": 1440, "Toutes les semaines": 10080 };
 
 function findUrl(...texts) {
   for (const t of texts) {
@@ -104,8 +104,10 @@ export function inferSpec(agent, missionName) {
   return { type: "uptime", url, every: every || 5 };
 }
 
-function intervalMin(spec, settings) {
+export function intervalMin(spec, settings) {
   const f = settings && settings.schedule && FREQ_MIN[settings.schedule.freq];
+  // Réglage enregistré depuis la fiche qui affiche le vrai planning (v2) : il est appliqué tel quel
+  if (f && settings.schedule.v === 2 && spec.type !== "report" && spec.type !== "gmail_digest") return Math.max(spec.type && (spec.type.startsWith("gmail_") || spec.type.startsWith("stripe") || spec.type === "github" || spec.type === "cloudflare") ? 5 : 2, f);
   if (spec.type === "uptime" || spec.type === "page") return Math.max(2, Math.min(f || spec.every || 5, spec.every || 1440));
   if (spec.type && spec.type.startsWith("gmail_")) return Math.max(5, f || spec.every || 15);
   if (spec.type && (spec.type.startsWith("stripe") || spec.type === "github" || spec.type === "cloudflare")) return Math.max(5, f || spec.every || 15);

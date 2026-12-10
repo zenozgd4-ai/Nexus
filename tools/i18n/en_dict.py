@@ -1,5 +1,6 @@
 # Dictionnaire FR → EN de l'interface Nexus (texte exact, espaces normalisés)
 EX = {
+"Alertes": "Alerts", "Planning réellement appliqué par l'agent": "Schedule the agent actually runs on", "Notification": "Notification", "passage": "run", "mois": "month", "relais vers": "hand-off to",
 # ---------- Commun ----------
 "Fermer": "Close", "Enregistrer": "Save", "Supprimer": "Delete", "Renommer": "Rename", "Copier": "Copy", "Copié": "Copied",
 "Retour": "Back", "Rechercher": "Search", "Aucun résultat": "No results", "Chargement…": "Loading…", "Échec": "Failed",

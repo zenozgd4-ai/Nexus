@@ -2,7 +2,7 @@
 
 import { now, newId, json, readJson, HttpError, clip } from "./lib.js";
 import { applyUpdate, reportEmail, agentStats } from "./insights.js";
-import { sendEmail, inferSpec, recentRuns } from "./runner.js";
+import { sendEmail, inferSpec, recentRuns, intervalMin } from "./runner.js";
 import { createBrowserAgent, startBrowserRun } from "./browser.js";
 import { recordEmail } from "./costs.js";
 
@@ -164,7 +164,7 @@ async function realTools(env, user, code) {
   else t.push({ tool: "Gmail", use: "off", status: st("gmail") });
   t.push({ tool: "Google Sheets", use: "off", status: "soon" });
   t.push({ tool: "Navigateur", use: "off", status: "soon" });
-  return { type, tools: t };
+  return { type, spec, tools: t };
 }
 
 // GET /api/agents/:code/settings
@@ -173,8 +173,17 @@ export async function getSettings(env, user, code) {
   const real = await realTools(env, user, code).catch(e => { console.error("realTools", e && e.message); return null; });
   const history = (await env.DB.prepare("SELECT label, settings, created_at FROM agent_versions WHERE agent_id = ? ORDER BY created_at DESC LIMIT 10")
     .bind(a.id).all()).results;
+  const current = a.settings ? JSON.parse(a.settings) : null;
+  // Planning réellement appliqué par le moteur (pour que la fiche affiche la vérité)
+  let run = null;
+  if (real && real.spec) {
+    const daily = real.type === "report" || real.type === "gmail_digest";
+    run = { type: real.type, daily, every: daily ? 1440 : intervalMin(real.spec, current),
+      time: (current && current.schedule && current.schedule.time) || real.spec.time || null,
+      manual: real.type === "manual" || real.type === "browser" };
+  }
   return json({
-    current: a.settings ? JSON.parse(a.settings) : null,
+    current, run,
     tools: real ? real.tools : null,
     history: history.map(h => ({ t: new Date(h.created_at).toISOString(), label: h.label, settings: JSON.parse(h.settings) }))
   });
@@ -186,6 +195,7 @@ export async function putSettings(request, env, user, code) {
   const body = await readJson(request, 64 * 1024);
   if (!body.settings || typeof body.settings !== "object") throw new HttpError(400, "Réglages manquants");
   const s = body.settings;
+  if (s.schedule && typeof s.schedule === "object") s.schedule.v = 2; // la fiche montre maintenant le vrai planning
   const stmts = [];
   if (body.previous && typeof body.previous === "object") {
     stmts.push(env.DB.prepare("INSERT INTO agent_versions (id, agent_id, label, settings, created_at) VALUES (?, ?, ?, ?, ?)")

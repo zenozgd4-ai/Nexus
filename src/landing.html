@@ -610,7 +610,7 @@ Nexus は、あなたの SaaS のための AI コントロールルームです�
     };
 
     const world = e => { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left - M.panX) / M.zoom, y: (e.clientY - r.top - M.panY) / M.zoom }; };
-    const hit = (x, y) => { for (let i = M.nodes.length - 1; i >= 0; i--) { const n = M.nodes[i]; if (Math.hypot(x - n.x, y - n.y) <= n.r + 12) return n; } return null; };
+    const hit = (x, y) => { for (let i = M.nodes.length - 1; i >= 0; i--) { const n = M.nodes[i]; if (Math.hypot(x - n.x, y - n.y) <= n.r + 14 || (Math.abs(x - n.x) <= 52 && y > n.y && y - n.y <= n.r + 34)) return n; } return null; };
     const onDown = e => {
       cv.setPointerCapture(e.pointerId); M.down = { x: e.clientX, y: e.clientY }; M.moved = false;
       const w = world(e), h = hit(w.x, w.y);
