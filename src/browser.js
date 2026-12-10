@@ -267,7 +267,12 @@ export class BrowserRun extends DurableObject {
   async act(cdp, name, inp) {
     if (name === "navigate") return cdp.goto(allowedUrl(this.env, inp.url));
     if (name === "back") { await cdp.eval("history.back()"); await sleep(400); return cdp.settle(); }
-    if (name === "scroll") { await cdp.eval(`window.scrollBy(0, ${inp.direction === "up" ? -700 : 700})`); return sleep(500); }
+    if (name === "scroll") {
+      const moved = await cdp.eval(`(() => { const y = scrollY; window.scrollBy(0, ${inp.direction === "up" ? -1400 : 1400}); return scrollY !== y; })()`);
+      await sleep(500);
+      if (!moved) throw new Error(inp.direction === "up" ? "Déjà en haut de la page" : "Déjà en bas de la page : il n'y a rien de plus à lire");
+      return;
+    }
     if (name === "click") {
       const pos = await cdp.eval(locateJs(String(inp.ref)));
       if (!pos) throw new Error("Élément introuvable");

@@ -119,10 +119,13 @@ export const SNAPSHOT_JS = `(() => {
   const push = line => { if (len > MAX) return false; out.push(line); len += line.length + 1; return true; };
   const isSearch = el => { if (el.type === "search" || el.getAttribute("role") === "searchbox") return true; if (el.closest("[role=search],form[role=search]")) return true; const k = (el.name + " " + el.id + " " + (el.getAttribute("placeholder") || "") + " " + (el.getAttribute("aria-label") || "")).toLowerCase(); return /(^|\\b)(q|s|query|search|recherche|rechercher|chercher|buscar|suche)(\\b|$)/.test(k) || /search|recherch|cherch/.test(k); };
   const SKIP = new Set(["SCRIPT", "STYLE", "NOSCRIPT", "SVG", "TEMPLATE", "IFRAME", "HEAD"]);
+  const above = el => scrollY > 0 && el.getBoundingClientRect().bottom < 0;
   const walk = el => {
     if (len > MAX || SKIP.has(el.tagName) || !vis(el)) return;
+    if (above(el) && !el.querySelector("*:not(br)")) return;
     const tag = el.tagName, role = el.getAttribute("role");
     const ref = () => { const id = "e" + (++n); el.setAttribute("data-nx", id); return id; };
+    if (above(el) && (/^H[1-6]$/.test(tag) || tag === "A" || tag === "BUTTON" || tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA")) return;
     if (/^H[1-6]$/.test(tag)) { push("#".repeat(+tag[1]) + " " + clean(el.innerText).slice(0, 160)); return; }
     if (tag === "A" && el.href) { const id = ref(); refs[id] = { kind: "link", text: label(el), href: el.href }; push("[" + id + "] lien \\"" + label(el) + "\\" → " + el.getAttribute("href").slice(0, 120)); return; }
     if (tag === "BUTTON" || role === "button" || (tag === "INPUT" && /^(submit|button|reset)$/.test(el.type))) {
@@ -138,11 +141,14 @@ export const SNAPSHOT_JS = `(() => {
     if (tag === "SELECT") { const id = ref(); refs[id] = { kind: "select", text: label(el) }; push("[" + id + "] liste \\"" + label(el) + "\\" : " + [...el.options].slice(0, 12).map(o => clean(o.text)).join(" | ")); return; }
     const kids = [...el.childNodes];
     const own = kids.filter(c => c.nodeType === 3).map(c => clean(c.textContent)).join(" ").trim();
-    if (own && own.length > 1) push(own.slice(0, 300));
+    if (own && own.length > 1 && !above(el)) push(own.slice(0, 300));
     kids.forEach(c => { if (c.nodeType === 1) walk(c); });
   };
   walk(document.body || document.documentElement);
-  if (len > MAX) out.push("… (page tronquée, fais défiler pour voir la suite)");
+  const end = scrollY + innerHeight >= document.documentElement.scrollHeight - 4;
+  if (scrollY > 0) out.unshift("(début de page déjà lu plus haut : seul ce qui est à l'écran et en dessous est décrit)");
+  if (len > MAX && !end) out.push("… (suite en dessous : fais défiler vers le bas pour la lire)");
+  if (end) out.push("(fin de la page)");
   return { url: location.href, title: document.title, text: out.join("\\n"), refs, scrollY: Math.round(scrollY), height: document.documentElement.scrollHeight };
 })()`;
 
