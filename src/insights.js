@@ -4,6 +4,7 @@
 // Nexus choisit les agents et la période, le serveur calcule.
 
 import { now, newId, json, readJson, HttpError, clip } from "./lib.js";
+import { refreshSchedule } from "./runner.js";
 
 const HOUR = 3600_000, DAY = 24 * HOUR;
 export const PERIODS = {
@@ -228,6 +229,7 @@ export async function applyUpdate(env, user, plan) {
   ).bind(name, mission, autonomy, JSON.stringify(spec), settings ? JSON.stringify(settings) : a.settings,
     plan.changes.some(ch => ch.field === "url" || ch.field === "repo" || ch.field === "zone") ? 1 : 0, t, t, a.id));
   await env.DB.batch(stmts);
+  await refreshSchedule(env, a.id).catch(e => console.error("refreshSchedule", e && e.message));
   return { versioned: !!previous };
 }
 

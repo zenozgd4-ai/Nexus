@@ -2,7 +2,7 @@
 
 import { now, newId, json, readJson, HttpError, clip } from "./lib.js";
 import { applyUpdate, reportEmail, agentStats } from "./insights.js";
-import { sendEmail, inferSpec, recentRuns, intervalMin } from "./runner.js";
+import { sendEmail, inferSpec, recentRuns, intervalMin, refreshSchedule } from "./runner.js";
 import { createBrowserAgent, startBrowserRun } from "./browser.js";
 import { recordEmail } from "./costs.js";
 
@@ -211,6 +211,7 @@ export async function putSettings(request, env, user, code) {
     "DELETE FROM agent_versions WHERE agent_id = ? AND id NOT IN (SELECT id FROM agent_versions WHERE agent_id = ? ORDER BY created_at DESC LIMIT 10)"
   ).bind(a.id, a.id));
   await env.DB.batch(stmts);
+  await refreshSchedule(env, a.id).catch(e => console.error("refreshSchedule", e && e.message));
   return json({ ok: true });
 }
 

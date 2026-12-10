@@ -174,6 +174,29 @@ export async function sendEmail(env, to, subject, lines, en = false) {
   } catch (e) { console.error("alert email", e.message); return false; }
 }
 
+// Après un changement de réglages : la ligne « Toutes les … · prochain … » suit tout de suite le nouveau planning
+export async function refreshSchedule(env, agentId) {
+  const a = await env.DB.prepare(`SELECT a.*, u.lang, m.name AS mission_name FROM agents a JOIN users u ON u.id = a.user_id LEFT JOIN missions m ON m.id = a.mission_id WHERE a.id = ?`).bind(agentId).first();
+  if (!a || a.status === "Pause") return;
+  let settings = null, spec = null;
+  try { settings = a.settings ? JSON.parse(a.settings) : null; } catch (_) {}
+  try { spec = a.spec ? JSON.parse(a.spec) : null; } catch (_) {}
+  if (!spec || spec.type === "manual" || spec.type === "gmail") spec = inferSpec(a, a.mission_name);
+  if (spec.type === "browser" || spec.type === "manual" || spec.type === "ssl" || spec.type === "gmail_digest") return;
+  const en = a.lang === "en", L = (fr, e) => en ? e : fr;
+  const t = now(), nextAt = Math.ceil((t + 1000) / MIN) * MIN; // le moteur passe chaque minute
+  let label;
+  if (spec.type === "report") {
+    const time = (settings && settings.schedule && settings.schedule.time) || spec.time || "08:00";
+    label = L(`Chaque jour à ${time}`, `Every day at ${time}`);
+  } else {
+    const every = intervalMin(spec, settings);
+    label = (every >= 1440 ? L("Chaque jour", "Every day") : every === 60 ? L("Toutes les heures", "Every hour") : every >= 60 ? L(`Toutes les ${Math.round(every / 60)} h`, `Every ${Math.round(every / 60)} h`) : L(`Toutes les ${every} min`, `Every ${every} min`))
+      + L(` · prochain ${hhmm(nextAt)}`, ` · next ${hhmm(nextAt)}`);
+  }
+  await env.DB.prepare("UPDATE agents SET next_run = ?, updated_at = ? WHERE id = ? AND status != 'Pause'").bind(label, t, a.id).run();
+}
+
 // ---------- Un passage d'agent ----------
 export async function runAgent(env, a, t = now(), force = false) {
   let settings = null;
