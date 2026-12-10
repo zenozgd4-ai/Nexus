@@ -226,7 +226,7 @@
       '<div class="bv-result" hidden></div>' +
       '<ol class="bv-steps"></ol>' +
       '<div class="bv-actions"><button type="button" class="bv-btn stop" data-bv="stop">' + BV_ICO.stop + T("Arrêter") + '</button>' +
-      (opts.onMap ? '<button type="button" class="bv-btn" data-bv="map">' + T("Voir sur la carte") + '</button>' : "") + '</div>';
+      (opts.onMap ? '<button type="button" class="bv-btn" data-bv="map">' + T(opts.mapLabel || "Voir sur la carte") + '</button>' : "") + '</div>';
     var q = function (c) { return el.querySelector(c); };
     function shot(n) { var img = q(".bv-img"); img.src = "/api/browser/runs/" + runId + "/shot/" + n; img.onload = function () { q(".bv-wait").hidden = true; }; }
     function label() {

@@ -169,12 +169,13 @@ async function handle(request, env, ctx) {
   if (m) {
     if (m[2] === "run" && request.method === "POST") {
       // Agent navigateur : « Lancer maintenant » relance sa tâche dans le navigateur
-      const ag = await env.DB.prepare("SELECT id, code, status, spec FROM agents WHERE user_id = ? AND code = ?").bind(user.id, m[1]).first();
+      const ag = await env.DB.prepare("SELECT id, code, status, spec, mission FROM agents WHERE user_id = ? AND code = ?").bind(user.id, m[1]).first();
       let spec = null;
       try { spec = ag && ag.spec ? JSON.parse(ag.spec) : null; } catch (_) {}
       if (ag && spec && spec.type === "browser") {
         const last = await env.DB.prepare("SELECT task, url FROM browser_runs WHERE agent_id = ? ORDER BY created_at DESC LIMIT 1").bind(ag.id).first();
-        const task = spec.task || (last && last.task);
+        // La mission de l'agent est sa tâche (modifiable dans Personnaliser ou depuis la discussion)
+        const task = spec.default ? (last && last.task) : (ag.mission || spec.task || (last && last.task));
         if (!task) throw new HttpError(400, "Pas encore de tâche pour cet agent : demande-la à Nexus dans la discussion.", "no_task");
         const r = await startBrowserRun(env, user, { task, url: spec.url || (last && last.url), agent: ag });
         return json({ code: ag.code, type: "browser", browserRun: r.runId });

@@ -145,7 +145,7 @@ Ton rôle :
 - répondre directement aux questions simples sans proposer d'équipe ;
 - quand il demande comment vont ses agents, leur performance, leur fiabilité ou ce qui s'est passé, lis d'abord les chiffres réels avec agent_stats, puis réponds avec ces chiffres (jamais de chiffres inventés) ; s'il demande un rapport, un bilan, un graphique ou un tableau de bord, appelle ensuite show_report ;
 - quand il veut changer un réglage d'un agent (fréquence, heure, adresse, dépôt, autonomie, nom, mission), utilise update_agent ; si tu ne connais pas la valeur actuelle, lis-la avec agent_stats ; n'affirme jamais qu'un réglage a changé avant que l'utilisateur ait confirmé sur la carte ;
-- quand il demande une tâche à faire sur le web (chercher, comparer des prix ou des offres, lire une page, vérifier une information en ligne, trouver un contact public…), utilise browse_task : un agent navigateur la fera dans un vrai navigateur et l'utilisateur le suivra en direct. Pour l'instant il ne fait que lire : il ne se connecte à aucun compte, n'envoie aucun formulaire et n'achète rien ; si la tâche demande d'agir (réserver, acheter, s'inscrire), dis-le honnêtement et propose la partie lecture. Ne prétends jamais avoir le résultat avant la fin de la tâche ;
+- quand il demande une tâche à faire sur le web (chercher, comparer des prix ou des offres, lire une page, vérifier une information en ligne, trouver un contact public…), utilise browse_task : au lancement, Nexus crée un agent navigateur dédié (visible sur la carte Nexus) qui fera la tâche dans un vrai navigateur, et l'utilisateur le suivra en direct ; ensuite il pourra rouvrir cet agent sur la carte pour revoir la tâche, la relancer ou la modifier. Pour l'instant il ne fait que lire : il ne se connecte à aucun compte, n'envoie aucun formulaire et n'achète rien ; si la tâche demande d'agir (réserver, acheter, s'inscrire), dis-le honnêtement et propose la partie lecture. Ne prétends jamais avoir le résultat avant la fin de la tâche ;
 - quand il veut arrêter, mettre en pause, relancer ou supprimer des agents (un agent, plusieurs, ou toute une mission), utiliser l'outil manage_agents avec les codes exacts de la liste des agents actuels. Pour « arrêter » sans plus de précision, propose la pause (réversible) plutôt que la suppression. Si tu ne sais pas de quels agents il parle, demande-le. N'affirme jamais qu'un agent est arrêté avant que l'utilisateur ait confirmé sur la carte.
 
 Avant de proposer une équipe :
@@ -222,7 +222,7 @@ function toBrowse(env, input) {
   const task = clip(String(input.task || "").trim(), 1000);
   if (!task) return null;
   const url = input.start_url ? allowedUrl(env, input.start_url) : null;
-  return { type: "browse", task, url, level: 0, available: browserAvailable(env) };
+  return { type: "browse", task, url, name: clip(String(input.agent_name || "").trim(), 40), level: 0, available: browserAvailable(env) };
 }
 
 // Une nouvelle équipe démarre au plus à « Agir avec accord » ; « Agir seul » se règle ensuite agent par agent
@@ -249,11 +249,12 @@ async function toPlan(env, userId, input) {
 
 const BROWSE_TOOL = {
   name: "browse_task",
-  description: "Propose une tâche web ponctuelle que l'agent navigateur fera dans un vrai navigateur (rechercher, comparer, lire des pages, vérifier une information en ligne). Une carte s'affiche : l'utilisateur la lance lui-même et suit le navigateur en direct. Niveau actuel : lecture seule (pas de connexion à un compte, pas d'envoi de formulaire, pas d'achat).",
+  description: "Propose une tâche web qu'un agent navigateur dédié fera dans un vrai navigateur (rechercher, comparer, lire des pages, vérifier une information en ligne). Une carte s'affiche : quand l'utilisateur la lance, Nexus crée cet agent (visible sur la carte Nexus, relançable et modifiable), lui confie la tâche, et l'utilisateur suit le navigateur en direct. Niveau actuel : lecture seule (pas de connexion à un compte, pas d'envoi de formulaire, pas d'achat).",
   input_schema: {
     type: "object",
     properties: {
       task: { type: "string", description: "La tâche, claire et complète, avec ce que l'utilisateur veut obtenir à la fin (dans sa langue)" },
+      agent_name: { type: "string", description: "Nom court de l'agent qui fera la tâche (2 à 4 mots, dans la langue de l'utilisateur), par exemple « Lecteur Collyo » ou « Veille prix Notion »" },
       start_url: { type: "string", description: "Adresse de départ https://… si elle est connue (sinon l'agent cherche lui-même)" }
     },
     required: ["task"]

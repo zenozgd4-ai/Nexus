@@ -3,7 +3,7 @@
 import { now, newId, json, readJson, HttpError, clip } from "./lib.js";
 import { applyUpdate, reportEmail } from "./insights.js";
 import { sendEmail, inferSpec } from "./runner.js";
-import { ensureBrowserAgent, startBrowserRun } from "./browser.js";
+import { createBrowserAgent, startBrowserRun } from "./browser.js";
 import { recordEmail } from "./costs.js";
 
 const AUTONOMY = ["Observer", "Suggérer", "Agir avec accord", "Agir seul"];
@@ -261,9 +261,9 @@ export async function confirmAgentAction(request, env, user) {
   if (plan.type !== "action" && plan.type !== "update" && plan.type !== "browse") throw new HttpError(400, "Ce message ne propose pas d'action");
   if (plan.done) return json({ ok: true, already: true, plan });
   if (plan.type === "browse") {
-    const agent = await ensureBrowserAgent(env, user, user.lang === "en");
+    const agent = await createBrowserAgent(env, user, { name: plan.name, task: plan.task, url: plan.url });
     const r = await startBrowserRun(env, user, { task: plan.task, url: plan.url, agent });
-    plan.runId = r.runId; plan.agentCode = r.agentCode;
+    plan.runId = r.runId; plan.agentCode = r.agentCode; plan.agentName = agent.name;
   } else if (plan.type === "update") {
     if (!plan.changes || !plan.changes.length) throw new HttpError(400, "Aucun changement à appliquer");
     plan.versioned = (await applyUpdate(env, user, plan)).versioned;

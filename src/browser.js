@@ -69,7 +69,7 @@ const TOOLS = [
   { name: "scroll", description: "Faire défiler la page pour voir la suite.", input_schema: { type: "object", properties: { direction: { type: "string", enum: ["down", "up"] }, note: NOTE }, required: ["direction", "note"] } },
   { name: "back", description: "Revenir à la page précédente.", input_schema: { type: "object", properties: { note: NOTE }, required: ["note"] } },
   { name: "finish", description: "Terminer la tâche et donner le résultat final à l'utilisateur.", input_schema: { type: "object", properties: {
-    result: { type: "string", description: "Le résultat, en markdown court, dans la langue de l'utilisateur : la réponse, les informations trouvées et les adresses des pages sources. Si la tâche n'a pas pu être faite, dis honnêtement pourquoi." },
+    result: { type: "string", description: "OBLIGATOIRE. Le résultat, en markdown court (250 mots au plus), dans la langue de l'utilisateur : la réponse, les informations trouvées et les adresses des pages sources. Si la tâche n'a pas pu être faite, dis honnêtement pourquoi." },
     success: { type: "boolean", description: "true si la tâche est accomplie" }
   }, required: ["result", "success"] } }
 ];
@@ -194,7 +194,7 @@ export class BrowserRun extends DurableObject {
         method: "POST",
         headers: { "x-api-key": cleanKey(env.ANTHROPIC_API_KEY), "anthropic-version": "2023-06-01", "content-type": "application/json" },
         body: JSON.stringify({
-          model, max_tokens: 1200,
+          model, max_tokens: 4000,
           system: [{ type: "text", text: systemPrompt(meta.lang), cache_control: { type: "ephemeral" } }],
           tools: TOOLS, tool_choice: { type: "auto" },
           messages: [{ role: "user", content: userMsg }]
@@ -224,7 +224,15 @@ export class BrowserRun extends DurableObject {
         await this.ctx.storage.put("meta", meta); return;
       }
       if (call.name === "finish") {
-        meta.status = "done"; meta.result = clip(String(inp.result || ""), 6000); meta.success = inp.success !== false;
+        // Résultat vide (réponse coupée) : on redemande un résultat plus court au lieu de finir à vide
+        const text = (out.content || []).filter(c => c.type === "text").map(c => c.text).join("\n").trim();
+        const result = String(inp.result || "").trim() || (text.length > 40 ? text : "");
+        if (!result && !mustFinish) {
+          lastError = "finish a été appelé sans résultat (réponse coupée). Rappelle finish avec un résultat plus court (moins de 250 mots).";
+          history.push("finish → résultat vide, à refaire");
+          continue;
+        }
+        meta.status = "done"; meta.result = clip(result || L("Tâche terminée, mais aucun résultat n'a été rédigé.", "Task finished, but no result was written."), 6000); meta.success = !!result && inp.success !== false;
         await this.addStep(meta, { action: "finish", note: L("Tâche terminée", "Task finished"), url: page.url, title: page.title, ok: true }, cdp);
         return;
       }
@@ -328,6 +336,24 @@ export async function ensureBrowserAgent(env, user, en) {
     en ? "Browser" : "Navigateur", en ? "Ready for a web task" : "Prêt pour une tâche web", en ? "On demand" : "À la demande",
     JSON.stringify(spec), t + 365 * 86400_000, t, t).run();
   return { id, code, name: en ? "Browser" : "Navigateur", autonomy: 0, status: "En attente", spec: JSON.stringify(spec) };
+}
+
+// Un agent dédié par tâche demandée dans la discussion : il apparaît sur la carte, garde ses passages
+// et peut être relancé ou modifié (sa mission est la tâche)
+export async function createBrowserAgent(env, user, { name, task, url }) {
+  const en = user.lang === "en";
+  const taken = new Set((await env.DB.prepare("SELECT code FROM agents WHERE user_id = ?").bind(user.id).all()).results.map(r => r.code));
+  let n = taken.size + 1, code;
+  do { code = "AG-" + String(n++).padStart(2, "0"); } while (taken.has(code));
+  const t = now(), id = newId(), spec = { type: "browser", ...(url ? { url } : {}) };
+  const nm = clip(String(name || "").trim(), 40) || (en ? "Web task" : "Tâche web");
+  await env.DB.prepare(
+    `INSERT INTO agents (id, user_id, mission_id, code, name, mission, project, permanent, autonomy, status, situation, next_run, spec, next_run_at, created_at, updated_at)
+     VALUES (?, ?, NULL, ?, ?, ?, ?, 0, 0, 'En attente', ?, ?, ?, ?, ?, ?)`
+  ).bind(id, user.id, code, nm, clip(task, 1000), en ? "Web tasks" : "Tâches web",
+    en ? "Starting the task" : "Démarrage de la tâche", en ? "On demand" : "À la demande",
+    JSON.stringify(spec), t + 365 * 86400_000, t, t).run();
+  return { id, code, name: nm, autonomy: 0, status: "En attente", spec: JSON.stringify(spec) };
 }
 
 // Lance une tâche : vérifie la limite du jour, crée la ligne et réveille le Durable Object

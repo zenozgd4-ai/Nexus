@@ -565,3 +565,9 @@ EX.update({
  "Tâche introuvable": "Task not found", "Captures effacées": "Screenshots erased", "Interrompu": "Interrupted",
 })
 RX += [[r"^Limite atteinte : (\d+) tâches navigateur par 24 h\.$", r"Limit reached: \1 browser tasks per 24 h."]]
+EX.update({
+ "Agent créé pour cette tâche · rouvre-le sur la carte pour revoir la tâche, la relancer ou la modifier": "Agent created for this task · reopen it on the map to replay, rerun or edit the task",
+ "Nexus crée l'agent": "Nexus creates the agent", "et lui confie cette tâche. Il restera sur la carte pour la revoir, la relancer ou la modifier.": "and hands it this task. It stays on the map so you can replay, rerun or edit it.",
+ "Ouvrir l'agent": "Open the agent", "Tâches web": "Web tasks", "Tâche web": "Web task", "Démarrage de la tâche": "Starting the task",
+ "Tâche terminée, mais aucun résultat n'a été rédigé.": "Task finished, but no result was written.",
+})

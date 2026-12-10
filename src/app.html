@@ -213,6 +213,7 @@
   .bv-img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top; }
   .bv-img:not([src]) { visibility: hidden; }
   .bv-wait[hidden] { display: none; }
+  .bv-agent .st { font-family: inherit; font-size: 12.5px; line-height: 1.4; white-space: normal; }
   .bv-wait { position: absolute; inset: 0; display: grid; place-items: center; color: #7d8896; font-size: 13px; }
   .bv-now { padding: 10px 14px; font-size: 13.5px; line-height: 1.45; color: #e8ecf1; min-height: 20px; border-bottom: 1px solid rgba(255, 255, 255, 0.07); }
   .bv-err { color: #f2a196; }
@@ -1364,10 +1365,14 @@ const ICO_LAUNCH = `<svg class="tb-ico" width="18" height="18" viewBox="0 0 24 2
 function browseCard(plan) {
   const head = `<div class="plan-head"><div><div class="k">${NX.t("Tâche navigateur")}</div><div class="n">${esc(plan.task.length > 90 ? plan.task.slice(0, 88) + "…" : plan.task)}</div></div>
     <span class="badge slate">${NX.t("Observer · lecture seule")}</span></div>`;
-  if (plan.runId) return `<div class="plan browse">${head}<div class="bv-mount" data-run="${esc(plan.runId)}" data-code="${esc(plan.agentCode || "")}"></div></div>`;
+  if (plan.runId) return `<div class="plan browse">${head}
+    ${plan.agentCode ? `<div class="plan-agent bv-agent">${hex("#e09f5a")}<div class="info"><div class="nm">${esc(plan.agentName || "")}<span class="code">${esc(plan.agentCode)}</span></div>
+      <div class="st">${NX.t("Agent créé pour cette tâche · rouvre-le sur la carte pour revoir la tâche, la relancer ou la modifier")}</div></div></div>` : ""}
+    <div class="bv-mount" data-run="${esc(plan.runId)}" data-code="${esc(plan.agentCode || "")}"></div></div>`;
   return `<div class="plan browse">${head}
     ${plan.task.length > 90 ? `<div class="plan-reason">${esc(plan.task)}</div>` : ""}
     ${plan.url ? `<div class="plan-reason">${NX.t("Départ")} : <span data-no-tr>${esc(plan.url)}</span></div>` : ""}
+    ${plan.name ? `<div class="plan-reason">${NX.t("Nexus crée l'agent")} <b>${esc(plan.name)}</b> ${NX.t("et lui confie cette tâche. Il restera sur la carte pour la revoir, la relancer ou la modifier.")}</div>` : ""}
     <div class="plan-reason">${NX.t("L'agent lit les pages dans un vrai navigateur. Il ne se connecte à aucun compte, n'envoie rien et n'achète rien. Tu le suis en direct et tu peux l'arrêter à tout moment.")}</div>
     <div class="plan-actions">${plan.available === false ? `<div class="launched" style="color:var(--dim)">${NX.t("Le navigateur n'est pas encore activé sur ce serveur.")}</div>`
       : `<button class="btn-primary" data-plan="confirm">${ICO_LAUNCH}${NX.t("Lancer la tâche")}</button><button class="btn-ghost" data-plan="cancel">${NX.t("Annuler")}</button>`}</div>
@@ -1378,7 +1383,7 @@ function mountBrowserViews(root) {
   (root || document).querySelectorAll(".bv-mount:not([data-mounted])").forEach(el => {
     el.setAttribute("data-mounted", "1");
     const code = el.dataset.code;
-    NX.browserView(el, el.dataset.run, { onMap: code ? () => openMapAgent(code) : null, onDone: () => refreshData().catch(() => {}) });
+    NX.browserView(el, el.dataset.run, { onMap: code ? () => openMapAgent(code) : null, mapLabel: "Ouvrir l'agent", onDone: () => refreshData().catch(() => {}) });
   });
 }
 new MutationObserver(() => { if (document.querySelector(".bv-mount:not([data-mounted])")) mountBrowserViews(); }).observe(document.body, { childList: true, subtree: true });
